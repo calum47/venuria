@@ -1785,7 +1785,10 @@
     "lineSave": "Save",
     "lineCancel": "Cancel",
     "lineDelete": "Delete",
-    "lineOpen": "Open files, proposals and notes →"
+    "lineOpen": "Open files, proposals and notes →",
+    "lineAttach": "Attach files",
+    "lineAttachHint": "Optional: pictures or PDFs for the vendor (up to 10).",
+    "filesFailed": "The request was created, but some files did not upload. Add them inside the request:"
   },
   "VendorProjects": {
     "myProjects": "Projects",

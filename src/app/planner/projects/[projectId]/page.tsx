@@ -186,6 +186,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
         {!viewOnly && (
           <ProjectVendors
             projectId={projectId}
+            teamId={ctx.team.id}
             options={(vendorOptions ?? []) as { id: string; name: string }[]}
             addedIds={(vendorRows ?? []).map((r) => r.rental_company_id as string)}
             threads={(vendorThreadRows ?? []) as VendorThread[]}

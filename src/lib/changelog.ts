@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     roles: ['planner', 'rental'],
     items: [
       'The project card "Vendors on this project" is now "Vendors and requests". Under each vendor you describe what you need as a request, and there is a link to open its files, proposals and notes.',
+      'You can also attach pictures or PDFs while creating a request, from the project card.',
       'Inside each request in Payments → Contracts & other documents, planners can now attach pictures or PDFs for the vendor. They are shared with that vendor automatically.',
       'The files you send and the files the vendor sends now appear together inside the request, with Accept / Request changes, new versions and notes. Vendors also get a "Send a file in this request" button in each request.',
     ],

@@ -1785,7 +1785,10 @@
     "lineSave": "Guardar",
     "lineCancel": "Cancelar",
     "lineDelete": "Eliminar",
-    "lineOpen": "Abrir archivos, propuestas y notas →"
+    "lineOpen": "Abrir archivos, propuestas y notas →",
+    "lineAttach": "Adjuntar archivos",
+    "lineAttachHint": "Opcional: imágenes o PDF para el proveedor (hasta 10).",
+    "filesFailed": "La solicitud se creó, pero algunos archivos no se subieron. Añádelos dentro de la solicitud:"
   },
   "VendorProjects": {
     "myProjects": "Proyectos",

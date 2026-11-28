@@ -96,7 +96,7 @@ function cleanQty(qty: number | null): number | null {
 
 export async function addVendorThread(projectId: string, rentalCompanyId: string, title: string, quantity: number | null) {
   const supabase = await createClient()
-  const { error } = await supabase.rpc('add_vendor_thread', {
+  const { data, error } = await supabase.rpc('add_vendor_thread', {
     p_project: projectId,
     p_company: rentalCompanyId,
     p_title: title,
@@ -105,7 +105,7 @@ export async function addVendorThread(projectId: string, rentalCompanyId: string
   if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
   revalidatePath(`/planner/projects/${projectId}/payments`)
-  return { success: true }
+  return { success: true, threadId: data as string }
 }
 
 export async function updateVendorThread(projectId: string, threadId: string, title: string, quantity: number | null) {

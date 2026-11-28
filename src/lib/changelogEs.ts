@@ -15,6 +15,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: 'Solicitudes a proveedores: envía imágenes y PDF y ve todos los archivos en un solo lugar',
     items: [
       'La tarjeta del proyecto «Proveedores de este proyecto» ahora se llama «Proveedores y solicitudes». Bajo cada proveedor describes lo que necesitas como una solicitud, y hay un enlace para abrir sus archivos, propuestas y notas.',
+      'También puedes adjuntar imágenes o PDF al crear una solicitud, desde la tarjeta del proyecto.',
       'Dentro de cada solicitud, en Pagos → Contratos y otros documentos, los planificadores ahora pueden adjuntar imágenes o PDF para el proveedor. Se comparten con ese proveedor automáticamente.',
       'Los archivos que envías y los que envía el proveedor aparecen juntos dentro de la solicitud, con Aceptar / Pedir cambios, nuevas versiones y notas. Los proveedores también tienen un botón «Enviar un archivo en esta solicitud» en cada solicitud.',
     ],
