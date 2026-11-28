@@ -269,6 +269,35 @@ export type DbProjectDocument = {
   created_at: string
   version_group_id: string
   version: number
+  // Vendor exchange (migration 061)
+  thread_id: string | null
+  rental_company_id: string | null
+  shared_with_vendor: boolean
+  uploaded_by_vendor: boolean
+  status: 'pending' | 'accepted' | 'changes_requested' | null
+  decided_by: string | null
+  decided_at: string | null
+  decision_note: string | null
+}
+
+export type DbVendorThread = {
+  id: string
+  project_id: string
+  rental_company_id: string
+  title: string
+  quantity: number | null
+}
+
+export type DbThreadNote = {
+  id: string
+  thread_id: string
+  side: 'planner' | 'vendor'
+  kind: 'note' | 'decision'
+  decision: 'accepted' | 'changes_requested' | null
+  author_name: string
+  body: string
+  document_id: string | null
+  created_at: string
 }
 
 export type DbProjectZone = {

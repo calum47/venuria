@@ -30,14 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    id: '2026-11-28-vendor-request-lines',
+    id: '2026-11-28-vendor-threads',
     date: '2026-11-28',
-    title: 'Ask any vendor for anything, in your own words',
-    roles: ['planner', 'rental'],
+    title: 'Request threads, vendor notes and tagged documents',
+    roles: ['planner'],
     items: [
-      'On a project, under each vendor in "Vendors on this project", you can now write a request in your own words (for example "12 table centrepieces, white roses") with an optional quantity. It works for any vendor, including ones with no stock to rent, like a florist.',
-      'The vendor sees it on its Requests page and accepts or declines, with an optional note back. You see the answer and the note under that vendor on the project page. Editing a request asks the vendor again.',
-      'Removing a vendor from a project also removes its requests there.',
+      'On a project, under each vendor in "Vendors on this project", you can now open a thread per topic (for example "Flowers"), with an optional quantity. This replaces the one-line requests from the previous update, which had not been used yet.',
+      'In Payments → Contracts & other documents, threads show with a collapsible notes chat. Threads where the vendor wrote last, or has a proposal waiting, are shaded.',
+      'When you upload a document you can tag it to a vendor on the project (or type a name), link it to a thread and tick "Share with this vendor". Unticked files stay private to your team. New versions keep the tag and the older versions stay viewable.',
+      'Proposals and contract drafts uploaded by a vendor get Accept and Request changes, each with an optional note for the vendor.',
+      'Vendors cannot see threads, notes or documents yet. That part comes in the next update.',
     ],
   },
   {

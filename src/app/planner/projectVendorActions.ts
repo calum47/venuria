@@ -77,10 +77,10 @@ export async function removeProjectVendor(projectId: string, rentalCompanyId: st
 }
 
 /**
- * Free-text request lines to a vendor (migration 060). Written only through the database functions, which
- * check that the caller can edit the project; the vendor answers on its own Requests page.
+ * Request threads, notes and document decisions (migration 061). Written only through the database
+ * functions, which check that the caller can edit the project.
  */
-async function lineError(code: string | undefined, message: string) {
+async function threadError(code: string | undefined, message: string) {
   const t = await getTranslations('Errors')
   if (code === '42501') return t('vendorLineNotAllowed')
   if (code === '22023') return t('vendorLineInvalid')
@@ -94,35 +94,51 @@ function cleanQty(qty: number | null): number | null {
   return n >= 1 ? n : null
 }
 
-export async function addVendorLine(projectId: string, rentalCompanyId: string, description: string, quantity: number | null) {
+export async function addVendorThread(projectId: string, rentalCompanyId: string, title: string, quantity: number | null) {
   const supabase = await createClient()
-  const { error } = await supabase.rpc('add_vendor_line', {
+  const { error } = await supabase.rpc('add_vendor_thread', {
     p_project: projectId,
     p_company: rentalCompanyId,
-    p_description: description,
+    p_title: title,
     p_quantity: cleanQty(quantity),
   })
-  if (error) return { error: await lineError(error.code, error.message) }
+  if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/payments`)
   return { success: true }
 }
 
-export async function updateVendorLine(projectId: string, lineId: string, description: string, quantity: number | null) {
+export async function updateVendorThread(projectId: string, threadId: string, title: string, quantity: number | null) {
   const supabase = await createClient()
-  const { error } = await supabase.rpc('update_vendor_line', {
-    p_line: lineId,
-    p_description: description,
-    p_quantity: cleanQty(quantity),
-  })
-  if (error) return { error: await lineError(error.code, error.message) }
+  const { error } = await supabase.rpc('update_vendor_thread', { p_thread: threadId, p_title: title, p_quantity: cleanQty(quantity) })
+  if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/payments`)
   return { success: true }
 }
 
-export async function deleteVendorLine(projectId: string, lineId: string) {
+export async function deleteVendorThread(projectId: string, threadId: string) {
   const supabase = await createClient()
-  const { error } = await supabase.rpc('delete_vendor_line', { p_line: lineId })
-  if (error) return { error: await lineError(error.code, error.message) }
+  const { error } = await supabase.rpc('delete_vendor_thread', { p_thread: threadId })
+  if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/payments`)
+  return { success: true }
+}
+
+export async function addThreadNote(projectId: string, threadId: string, body: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('add_thread_note', { p_thread: threadId, p_body: body.slice(0, 1000) })
+  if (error) return { error: await threadError(error.code, error.message) }
+  revalidatePath(`/planner/projects/${projectId}/payments`)
+  return { success: true }
+}
+
+/** Accept a vendor's proposal / contract draft, or ask for changes, with an optional note the vendor can read. */
+export async function decideDocument(projectId: string, documentId: string, decision: 'accepted' | 'changes_requested', note: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('decide_document', { p_doc: documentId, p_decision: decision, p_note: note.slice(0, 500) })
+  if (error) return { error: await threadError(error.code, error.message) }
+  revalidatePath(`/planner/projects/${projectId}/payments`)
   return { success: true }
 }

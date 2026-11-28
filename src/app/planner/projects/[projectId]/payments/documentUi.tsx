@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import type { DbDocumentKind, DbProjectDocument } from '@/types/db'
+import type { DbDocumentKind, DbProjectDocument, DbVendorThread } from '@/types/db'
 import { uploadProjectDocument } from '@/lib/supabase/paymentQueries'
 import { ATTACHMENT_ACCEPT, PROJECT_DOC_KINDS, checkAttachment, formatBytes } from '@/lib/payments'
 
@@ -28,6 +28,8 @@ export function UploadForm({
   vendorName,
   defaultLabel,
   version,
+  vendorChoices,
+  threads,
   onUploaded,
   onCancel,
   onError,
@@ -40,6 +42,9 @@ export function UploadForm({
   defaultLabel?: string
   /** Upload the next version of an existing document: name, type and vendor are inherited, only the file is chosen. */
   version?: { groupId: string; version: number; label: string; kind: DbDocumentKind; vendorName: string | null }
+  /** Venuria vendors tagged on this project: offered as a tag (with optional request thread and share tick). */
+  vendorChoices?: { id: string; name: string }[]
+  threads?: DbVendorThread[]
   onUploaded: (d: DbProjectDocument) => void
   onCancel: () => void
   onError: (m: string | null) => void
@@ -49,6 +54,13 @@ export function UploadForm({
   const [label, setLabel] = useState(defaultLabel ?? '')
   const [kind, setKind] = useState<DbDocumentKind>(fixedKind ?? 'contract_draft')
   const [vendor, setVendor] = useState(vendorName ?? '')
+  // '' = no vendor, OTHER = free-text name, anything else = a Venuria vendor's company id.
+  const OTHER = '__other'
+  const [vendorPick, setVendorPick] = useState(vendorChoices && vendorChoices.length > 0 ? '' : OTHER)
+  const [threadId, setThreadId] = useState('')
+  const [share, setShare] = useState(false)
+  const tagged = vendorPick !== '' && vendorPick !== OTHER
+  const companyThreads = tagged ? (threads ?? []).filter((x) => x.rental_company_id === vendorPick) : []
   const [uploading, setUploading] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -77,7 +89,10 @@ export function UploadForm({
         file,
         kind: version ? version.kind : kind,
         label: version ? version.label : label.trim(),
-        vendorName: version ? version.vendorName : vendor.trim() || null,
+        vendorName: version ? version.vendorName : vendorPick === OTHER ? vendor.trim() || null : null,
+        rentalCompanyId: !version && tagged ? vendorPick : null,
+        threadId: !version && tagged && threadId ? threadId : null,
+        sharedWithVendor: !version && tagged && share,
         paymentId,
         ...(version ? { versionGroupId: version.groupId, version: version.version } : {}),
       }, t)
@@ -130,12 +145,48 @@ export function UploadForm({
             </select>
           </Labelled>
         )}
-        {!fixedKind && (
+        {!fixedKind && vendorChoices && vendorChoices.length > 0 && (
           <Labelled label={t('vendorOptional')}>
+            <select
+              value={vendorPick}
+              onChange={(e) => { setVendorPick(e.target.value); setThreadId(''); setShare(false) }}
+              className={`${input} w-full`}
+            >
+              <option value="">{t('vendorNone')}</option>
+              {vendorChoices.map((v) => (
+                <option key={v.id} value={v.id}>{v.name}</option>
+              ))}
+              <option value={OTHER}>{t('vendorOther')}</option>
+            </select>
+          </Labelled>
+        )}
+        {!fixedKind && vendorPick === OTHER && (
+          <Labelled label={vendorChoices && vendorChoices.length > 0 ? t('vendorNameLabel') : t('vendorOptional')}>
             <input value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${input} w-full`} maxLength={120} />
           </Labelled>
         )}
       </div>
+      )}
+      {!version && tagged && (
+        <div className="space-y-2 rounded-lg border border-gray-200 bg-white p-2">
+          {companyThreads.length > 0 && (
+            <Labelled label={t('threadLabel')}>
+              <select value={threadId} onChange={(e) => setThreadId(e.target.value)} className={`${input} w-full sm:w-64`}>
+                <option value="">{t('threadNone')}</option>
+                {companyThreads.map((x) => (
+                  <option key={x.id} value={x.id}>{x.title}</option>
+                ))}
+              </select>
+            </Labelled>
+          )}
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-0.5" />
+            <span>
+              {t('shareWithVendor')}
+              <span className="block text-xs text-gray-500">{t('shareHint')}</span>
+            </span>
+          </label>
+        </div>
       )}
       {formError && <p className="text-xs text-red-600">{formError}</p>}
       <div className="flex gap-2">

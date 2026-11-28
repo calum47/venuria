@@ -14,7 +14,7 @@ import { areaHint, summariseAreas } from '@/lib/hubAreas'
 import { capacityLine } from '@/lib/capacity'
 import type { DbProjectRoomSetting } from '@/types/db'
 import ProjectOrders from './ProjectOrders'
-import ProjectVendors, { type VendorLine } from './ProjectVendors'
+import ProjectVendors, { type VendorThread } from './ProjectVendors'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import { HubCard, hubCardClass as card } from '@/components/brand/HubCard'
@@ -58,10 +58,10 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
     .maybeSingle()
   if (!project) notFound()
   // Vendors (rental companies with the Vendor tag) that can be added to this project, and who already is.
-  const [{ data: vendorOptions }, { data: vendorRows }, { data: vendorLineRows }] = await Promise.all([
+  const [{ data: vendorOptions }, { data: vendorRows }, { data: vendorThreadRows }] = await Promise.all([
     supabase.from('rental_companies').select('id, name').eq('is_vendor', true).order('name'),
     supabase.from('project_vendors').select('rental_company_id').eq('project_id', projectId),
-    supabase.from('project_vendor_lines').select('id, rental_company_id, description, quantity, status, reply_note').eq('project_id', projectId).order('created_at'),
+    supabase.from('project_vendor_threads').select('id, rental_company_id, title, quantity').eq('project_id', projectId).order('created_at'),
   ])
   // 'view' = a Member looking at a Public project they are not assigned to (migration 038).
   const viewOnly = (await getProjectAccess(supabase, projectId)) === 'view'
@@ -188,7 +188,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
             projectId={projectId}
             options={(vendorOptions ?? []) as { id: string; name: string }[]}
             addedIds={(vendorRows ?? []).map((r) => r.rental_company_id as string)}
-            lines={(vendorLineRows ?? []) as VendorLine[]}
+            threads={(vendorThreadRows ?? []) as VendorThread[]}
           />
         )}
 

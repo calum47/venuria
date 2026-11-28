@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import type { DbDocumentKind, DbProjectDocument, DbProjectPayment } from '@/types/db'
+import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbThreadNote, DbVendorThread } from '@/types/db'
 import {
   createPayment,
   createPayments,
@@ -51,9 +51,13 @@ type Props = {
   initialDocuments: DbProjectDocument[]
   /** The team's vendor list (team_vendors): suggestions while typing, and the current name of linked vendors. */
   vendors: { id: string; name: string }[]
+  /** Venuria vendors tagged on this project, their request threads and notes (migration 061). */
+  projectVendors: { id: string; name: string }[]
+  threads: DbVendorThread[]
+  notes: DbThreadNote[]
 }
 
-export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialPayments, initialDocuments, vendors }: Props) {
+export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialPayments, initialDocuments, vendors, projectVendors, threads, notes }: Props) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const vendorNameById = useMemo(() => new Map(vendors.map((v) => [v.id, v.name])), [vendors])
@@ -531,6 +535,9 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         documents={generalDocs}
         setDocuments={setDocuments}
         onError={setError}
+        vendorChoices={projectVendors}
+        threads={threads}
+        notes={notes}
       />
     </div>
   )

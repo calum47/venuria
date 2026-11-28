@@ -101,6 +101,10 @@ export type DocumentUpload = {
   /** Set both to upload a new version of an existing document (migration 021). Omit for a brand-new document. */
   versionGroupId?: string
   version?: number
+  /** Tag the document to a Venuria vendor (and optionally a thread / share it with them). Migration 061. */
+  rentalCompanyId?: string | null
+  threadId?: string | null
+  sharedWithVendor?: boolean
 }
 
 /**
@@ -123,6 +127,9 @@ export async function uploadProjectDocument(u: DocumentUpload, t: Tr): Promise<D
       sizeBytes: u.file.size,
       versionGroupId: u.versionGroupId,
       version: u.version,
+      rentalCompanyId: u.rentalCompanyId,
+      threadId: u.threadId,
+      sharedWithVendor: u.sharedWithVendor,
     })
   } catch (error) {
     await removeStagedPdf(path)
@@ -178,6 +185,9 @@ export type DocumentRegistration = {
   sizeBytes: number
   versionGroupId?: string
   version?: number
+  rentalCompanyId?: string | null
+  threadId?: string | null
+  sharedWithVendor?: boolean
 }
 
 /** Records the database row for a file that is already in the bucket. */
@@ -193,6 +203,9 @@ export async function registerDocument(d: DocumentRegistration): Promise<DbProje
       storage_path: d.storagePath,
       size_bytes: d.sizeBytes,
       ...(d.versionGroupId && d.version ? { version_group_id: d.versionGroupId, version: d.version } : {}),
+      ...(d.rentalCompanyId ? { rental_company_id: d.rentalCompanyId } : {}),
+      ...(d.threadId ? { thread_id: d.threadId } : {}),
+      ...(d.sharedWithVendor ? { shared_with_vendor: true } : {}),
     })
     .select('*')
     .single()
@@ -234,13 +247,18 @@ export async function deleteProjectDocument(doc: Pick<DbProjectDocument, 'id' | 
   if (rmErr) console.warn('Document row deleted but file removal failed (orphaned object):', doc.storage_path, rmErr.message)
 }
 
-export type DocumentEdit = { label: string; kind: DbDocumentKind; vendorName: string | null }
+export type DocumentEdit = { label: string; kind: DbDocumentKind; vendorName: string | null; sharedWithVendor?: boolean }
 
 /** Edits the whole document (every version) so versions never disagree on name, type or vendor. */
 export async function updateDocumentGroup(groupId: string, e: DocumentEdit, t: Tr): Promise<DbProjectDocument[]> {
   const { data, error } = await supabase
     .from('project_documents')
-    .update({ label: e.label, kind: e.kind, vendor_name: e.vendorName })
+    .update({
+      label: e.label,
+      kind: e.kind,
+      vendor_name: e.vendorName,
+      ...(e.sharedWithVendor === undefined ? {} : { shared_with_vendor: e.sharedWithVendor }),
+    })
     .eq('version_group_id', groupId)
     .select('*')
   if (error) throw error

@@ -11,12 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
-  '2026-11-28-vendor-request-lines': {
-    title: 'Pide a cualquier proveedor lo que necesites, con tus propias palabras',
+  '2026-11-28-vendor-threads': {
+    title: 'Hilos de solicitud, notas con proveedores y documentos etiquetados',
     items: [
-      'En un proyecto, bajo cada proveedor de «Proveedores de este proyecto», ahora puedes escribir una solicitud con tus propias palabras (por ejemplo «12 centros de mesa, rosas blancas») y, si quieres, una cantidad. Funciona con cualquier proveedor, también con los que no tienen inventario para alquilar, como una floristería.',
-      'El proveedor la ve en su página de Solicitudes y la acepta o la rechaza, con una nota opcional para ti. Tú ves la respuesta y la nota bajo ese proveedor en la página del proyecto. Si editas una solicitud, el proveedor tiene que responder de nuevo.',
-      'Al quitar un proveedor de un proyecto, también se quitan sus solicitudes en ese proyecto.',
+      'En un proyecto, bajo cada proveedor de «Proveedores de este proyecto», ahora puedes abrir un hilo por tema (por ejemplo «Flores»), con una cantidad opcional. Sustituye a las solicitudes de una línea de la actualización anterior, que todavía no se habían usado.',
+      'En Pagos → Contratos y otros documentos, los hilos aparecen con un chat de notas desplegable. Los hilos en los que el proveedor escribió el último, o que tienen una propuesta esperando, aparecen sombreados.',
+      'Al subir un documento puedes etiquetarlo con un proveedor del proyecto (o escribir un nombre), vincularlo a un hilo y marcar «Compartir con este proveedor». Los archivos sin marcar siguen siendo privados para tu equipo. Las nuevas versiones conservan la etiqueta y las anteriores siguen disponibles.',
+      'Las propuestas y borradores de contrato que suba un proveedor tienen Aceptar y Solicitar cambios, cada uno con una nota opcional para el proveedor.',
+      'Los proveedores todavía no ven hilos, notas ni documentos. Eso llega en la próxima actualización.',
     ],
   },
   '2026-11-28-rsvp-readable-link': {

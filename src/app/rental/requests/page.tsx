@@ -4,7 +4,6 @@ import { getVendorContext } from '@/lib/supabase/vendorContext'
 import { projectTitle } from '@/lib/projectTitle'
 import VendorShell from '@/components/vendor/VendorShell'
 import RequestRow, { type RequestItem } from './RequestRow'
-import LineRow, { type RequestLine } from './LineRow'
 
 /** A planner asks this vendor for N of an item for a project; here the vendor accepts, accepts part, or declines. */
 export default async function VendorRequestsPage() {
@@ -45,27 +44,7 @@ export default async function VendorRequestsPage() {
   const pending = rows.filter((r) => r.status === 'pending').sort(byDate)
   const answered = rows.filter((r) => r.status !== 'pending').sort(byDate)
 
-  // Free-text requests (migration 060): custom items a planner asked this vendor for.
-  const { data: lineData } = await supabase
-    .from('project_vendor_lines')
-    .select('id, project_id, description, quantity, status, reply_note, projects(event_date, couple_names, venues(name))')
-    .eq('rental_company_id', ctx.companyId)
-  const lineRows: RequestLine[] = (lineData ?? []).map((l) => {
-    const p = l.projects as unknown as { event_date: string | null; couple_names: string | null; venues: { name: string } | null } | null
-    return {
-      id: l.id,
-      projectId: l.project_id,
-      description: l.description,
-      quantity: l.quantity,
-      projectTitle: projectTitle(p?.couple_names ?? null, p?.venues?.name ?? tc('unknownVenue')),
-      eventDate: p?.event_date ?? null,
-      status: l.status as RequestLine['status'],
-      replyNote: l.reply_note,
-    }
-  })
-  const pendingLines = lineRows.filter((r) => r.status === 'pending').sort(byDate)
-  const answeredLines = lineRows.filter((r) => r.status !== 'pending').sort(byDate)
-  const waitingCount = pending.length + pendingLines.length
+  const waitingCount = pending.length
 
   return (
     <VendorShell ctx={ctx}>
@@ -82,16 +61,14 @@ export default async function VendorRequestsPage() {
             ) : (
               <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
                 {pending.map((r) => <RequestRow key={`${r.projectId}:${r.itemId}`} r={r} />)}
-                {pendingLines.map((r) => <LineRow key={r.id} r={r} />)}
               </ul>
             )}
           </section>
-          {(answered.length > 0 || answeredLines.length > 0) && (
+          {answered.length > 0 && (
             <section>
               <h2 className="mb-2 text-sm font-semibold text-gray-900">{t('answered')}</h2>
               <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
                 {answered.map((r) => <RequestRow key={`${r.projectId}:${r.itemId}`} r={r} />)}
-                {answeredLines.map((r) => <LineRow key={r.id} r={r} />)}
               </ul>
             </section>
           )}

@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
-import type { DbDocumentKind, DbProjectDocument } from '@/types/db'
+import { useRouter } from 'next/navigation'
+import type { DbDocumentKind, DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db'
+import { addThreadNote, decideDocument } from '@/app/planner/projectVendorActions'
 import {
   deleteDocumentGroup,
   deleteProjectDocument,
@@ -32,10 +34,23 @@ type Props = {
   documents: DbProjectDocument[]
   setDocuments: Dispatch<SetStateAction<DbProjectDocument[]>>
   onError: (m: string | null) => void
+  /** Venuria vendors tagged on this project, their request threads and the notes chat (migration 061). */
+  vendorChoices: { id: string; name: string }[]
+  threads: DbVendorThread[]
+  notes: DbThreadNote[]
 }
 
-export default function DocumentsSection({ teamId, projectId, documents, setDocuments, onError }: Props) {
+const decisionBadge = {
+  pending: 'bg-amber-100 text-amber-800',
+  accepted: 'bg-green-100 text-green-800',
+  changes_requested: 'bg-blue-100 text-blue-800',
+} as const
+
+export default function DocumentsSection({ teamId, projectId, documents, setDocuments, onError, vendorChoices, threads, notes }: Props) {
   const t = useTranslations('Pay')
+  const router = useRouter()
+  const [answeringId, setAnsweringId] = useState<string | null>(null) // doc id
+  const [answerNote, setAnswerNote] = useState('')
   const locale = useLocale() as Locale
   const day = (d: DbProjectDocument) => formatDate(d.created_at.slice(0, 10), locale)
   const [adding, setAdding] = useState(false)
@@ -130,7 +145,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
     if (doc.version > 1) setExpanded((cur) => new Set(cur).add(doc.version_group_id))
   }
 
-  const saveEdit = (g: DocGroup, v: { label: string; kind: DbDocumentKind; vendorName: string | null }) =>
+  const saveEdit = (g: DocGroup, v: { label: string; kind: DbDocumentKind; vendorName: string | null; sharedWithVendor?: boolean }) =>
     run(g.id, async () => {
       const rows = await updateDocumentGroup(g.id, v, t)
       const byId = new Map(rows.map((r) => [r.id, r]))
@@ -153,6 +168,19 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
       setRemovingVersionId(null)
     })
 
+  const answer = (d: DbProjectDocument, decision: 'accepted' | 'changes_requested') =>
+    run(d.id, async () => {
+      const r = await decideDocument(projectId, d.id, decision, answerNote)
+      if (r.error) throw new Error(r.error)
+      const note = answerNote.trim().slice(0, 500) || null
+      setDocuments((cur) =>
+        cur.map((x) => (x.id === d.id ? { ...x, status: decision, decision_note: note, decided_at: new Date().toISOString() } : x)),
+      )
+      setAnsweringId(null)
+      setAnswerNote('')
+      router.refresh()
+    })
+
   const clearFilters = () => {
     setQuery('')
     setVendors(new Set())
@@ -172,7 +200,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
     const open = expanded.has(g.id)
     const isBusy = busy === d.id || busy === g.id
     return (
-      <li key={g.id} className="py-2">
+      <li key={g.id} className={`py-2 ${d.status === 'pending' ? '-mx-4 bg-amber-50/60 px-4' : ''}`}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-600">
           <span aria-hidden>📄</span>
           <button onClick={() => openDocument(d)} disabled={isBusy} className="text-left text-sm text-blue-600 hover:underline">
@@ -187,6 +215,16 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             {t(`docKind_${d.kind}`)}
             {d.vendor_name ? ` · ${d.vendor_name}` : ''} · {formatBytes(d.size_bytes)} · {day(d)}
           </span>
+          {d.rental_company_id && (
+            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">
+              {d.shared_with_vendor ? t('sharedBadge') : t('privateBadge')}
+            </span>
+          )}
+          {d.status && (
+            <span className={`rounded-full px-2 py-0.5 text-[11px] ${decisionBadge[d.status]}`}>
+              {d.status === 'pending' ? t('decisionPending') : d.status === 'accepted' ? t('decisionAccepted') : t('decisionChanges')}
+            </span>
+          )}
           <span className="ml-auto flex items-center gap-3">
             <button
               onClick={() => { setEditingId(g.id); setUpdatingId(null); setRemovingId(null) }}
@@ -229,6 +267,40 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             </button>
             <button onClick={() => setRemovingId(null)} className={btn}>{t('cancel')}</button>
           </div>
+        )}
+
+        {d.status && d.decision_note && answeringId !== d.id && (
+          <p className="mt-1 pl-6 text-xs text-gray-500">{t('yourNote', { note: d.decision_note })}</p>
+        )}
+        {d.uploaded_by_vendor && d.status && (d.kind === 'quote' || d.kind === 'contract_draft') && (
+          answeringId === d.id ? (
+            <div className="mt-2 space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+              <textarea
+                value={answerNote}
+                onChange={(e) => setAnswerNote(e.target.value)}
+                maxLength={500}
+                rows={2}
+                placeholder={t('answerNote')}
+                aria-label={t('answerNote')}
+                className={`${input} w-full`}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => answer(d, 'accepted')} disabled={isBusy} className={btnPrimary}>{t('acceptDoc')}</button>
+                <button onClick={() => answer(d, 'changes_requested')} disabled={isBusy} className={btn + ' !py-1.5 !text-sm'}>{t('requestChanges')}</button>
+                <button onClick={() => { setAnsweringId(null); setAnswerNote('') }} className={btn + ' !py-1.5 !text-sm'}>{t('cancel')}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-1 pl-6">
+              <button
+                onClick={() => { setAnsweringId(d.id); setAnswerNote(d.status === 'pending' ? '' : d.decision_note ?? '') }}
+                disabled={isBusy}
+                className={d.status === 'pending' ? btn + ' !border-amber-300 !text-amber-800' : 'text-xs text-gray-500 hover:text-gray-900'}
+              >
+                {d.status === 'pending' ? t('answer') : t('changeAnswer')}
+              </button>
+            </div>
+          )
         )}
 
         {editingId === g.id && (
@@ -312,12 +384,26 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
         {!adding && <button onClick={() => setAdding(true)} className={btnPrimary}>{t('addDocument')}</button>}
       </div>
 
+      {threads.length > 0 && (
+        <ThreadsPanel
+          projectId={projectId}
+          threads={threads}
+          notes={notes}
+          documents={documents}
+          vendorChoices={vendorChoices}
+          busy={busy}
+          run={run}
+        />
+      )}
+
       {adding && (
         <div className="border-b border-gray-100 bg-gray-50 px-4 py-3">
           <UploadForm
             teamId={teamId}
             projectId={projectId}
             paymentId={null}
+            vendorChoices={vendorChoices}
+            threads={threads}
             onUploaded={onUploaded}
             onCancel={() => setAdding(false)}
             onError={onError}
@@ -434,7 +520,7 @@ function EditForm({
 }: {
   group: DocGroup
   busy: boolean
-  onSave: (v: { label: string; kind: DbDocumentKind; vendorName: string | null }) => void
+  onSave: (v: { label: string; kind: DbDocumentKind; vendorName: string | null; sharedWithVendor?: boolean }) => void
   onCancel: () => void
 }) {
   const t = useTranslations('Pay')
@@ -442,6 +528,8 @@ function EditForm({
   const [label, setLabel] = useState(d.label)
   const [kind, setKind] = useState<DbDocumentKind>(d.kind)
   const [vendor, setVendor] = useState(d.vendor_name ?? '')
+  const tagged = d.rental_company_id !== null
+  const [share, setShare] = useState(d.shared_with_vendor)
   const [formError, setFormError] = useState<string | null>(null)
   // 'receipt' is not offered for new project-level documents, but a receipt whose payment
   // was deleted lands here — keep its own type selectable so the dropdown never shows blank.
@@ -451,7 +539,7 @@ function EditForm({
     e.preventDefault()
     if (!label.trim()) return setFormError(t('nameDocument'))
     setFormError(null)
-    onSave({ label: label.trim(), kind, vendorName: vendor.trim() || null })
+    onSave({ label: label.trim(), kind, vendorName: tagged ? d.vendor_name : vendor.trim() || null, ...(tagged ? { sharedWithVendor: share } : {}) })
   }
 
   return (
@@ -467,10 +555,25 @@ function EditForm({
             ))}
           </select>
         </Labelled>
-        <Labelled label={t('vendorOptional')}>
-          <input value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${input} w-full`} maxLength={120} />
-        </Labelled>
+        {tagged ? (
+          <Labelled label={t('vendorOptional')}>
+            <p className="py-1 text-sm text-gray-700">{d.vendor_name}</p>
+          </Labelled>
+        ) : (
+          <Labelled label={t('vendorOptional')}>
+            <input value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${input} w-full`} maxLength={120} />
+          </Labelled>
+        )}
       </div>
+      {tagged && (
+        <label className="flex items-start gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="mt-0.5" />
+          <span>
+            {t('shareWithVendor')}
+            <span className="block text-xs text-gray-500">{t('shareHint')}</span>
+          </span>
+        </label>
+      )}
       {group.previous.length > 0 && (
         <p className="text-xs text-gray-500">{t('appliesToAll', { count: group.previous.length + 1 })}</p>
       )}
@@ -480,5 +583,122 @@ function EditForm({
         <button type="button" onClick={onCancel} disabled={busy} className={btn + ' !py-1.5 !text-sm'}>{t('cancel')}</button>
       </div>
     </form>
+  )
+}
+
+/**
+ * Request threads with each tagged vendor (e.g. "Flowers") and the notes chat under each: collapsed by
+ * default. A thread is shaded while the ball is in the planner's court: the vendor wrote last, or a
+ * proposal / contract draft of theirs is waiting for an answer.
+ */
+function ThreadsPanel({
+  projectId,
+  threads,
+  notes,
+  documents,
+  vendorChoices,
+  busy,
+  run,
+}: {
+  projectId: string
+  threads: DbVendorThread[]
+  notes: DbThreadNote[]
+  documents: DbProjectDocument[]
+  vendorChoices: { id: string; name: string }[]
+  busy: string | null
+  run: (key: string, fn: () => Promise<void>) => Promise<void>
+}) {
+  const t = useTranslations('Pay')
+  const locale = useLocale() as Locale
+  const router = useRouter()
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const nameOf = new Map(vendorChoices.map((v) => [v.id, v.name]))
+  const labelOf = new Map(documents.map((d) => [d.id, d.label]))
+  const visible = threads.filter((x) => nameOf.has(x.rental_company_id))
+  if (visible.length === 0) return null
+
+  const send = (threadId: string) =>
+    run(threadId, async () => {
+      const body = (draft[threadId] ?? '').trim()
+      if (!body) return
+      const r = await addThreadNote(projectId, threadId, body)
+      if (r.error) throw new Error(r.error)
+      setDraft((cur) => ({ ...cur, [threadId]: '' }))
+      router.refresh()
+    })
+
+  return (
+    <div className="space-y-2 border-b border-gray-100 px-4 py-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t('threadsTitle')}</h3>
+      <ul className="space-y-2">
+        {visible.map((th) => {
+          const mine = notes.filter((n) => n.thread_id === th.id)
+          const last = mine[mine.length - 1]
+          const docs = documents.filter((d) => d.thread_id === th.id)
+          const waiting = last?.side === 'vendor' || docs.some((d) => d.status === 'pending')
+          const isOpen = open.has(th.id)
+          const panel = `thread-${th.id}`
+          return (
+            <li key={th.id} className={`rounded-lg border px-3 py-2 ${waiting ? 'border-amber-200 bg-amber-50/60' : 'border-gray-200 bg-white'}`}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panel}
+                onClick={() => setOpen((cur) => { const n = new Set(cur); if (n.has(th.id)) n.delete(th.id); else n.add(th.id); return n })}
+                className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left text-sm"
+              >
+                <span aria-hidden className={`text-xs text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`}>▶</span>
+                <span className="font-medium text-gray-900">{th.quantity !== null ? `${th.quantity} × ` : ''}{th.title}</span>
+                <span className="text-xs text-gray-500">{nameOf.get(th.rental_company_id)}</span>
+                <span className="text-xs text-gray-400">
+                  · {t('threadDocs', { count: docs.length })} · {t('notesCount', { count: mine.length })}
+                </span>
+                {waiting && <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">{t('waitingForYou')}</span>}
+              </button>
+              {isOpen && (
+                <div id={panel} className="mt-2 space-y-2">
+                  {mine.length === 0 ? (
+                    <p className="text-xs text-gray-400">{t('noNotes')}</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {mine.map((n) => {
+                        const doc = n.document_id ? labelOf.get(n.document_id) ?? t('aDocument') : null
+                        const when = new Date(n.created_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+                        return (
+                          <li key={n.id} className={`rounded-lg px-2.5 py-1.5 text-sm ${n.side === 'planner' ? 'bg-brand-50 text-gray-900' : 'bg-gray-100 text-gray-900'}`}>
+                            <p className="text-[11px] text-gray-500">
+                              {n.author_name} · {when}
+                            </p>
+                            {n.kind === 'decision' && doc && (
+                              <p className="text-xs font-medium text-gray-700">{t(n.decision === 'accepted' ? 'decisionLineAccepted' : 'decisionLineChanges', { doc })}</p>
+                            )}
+                            {n.body && <p className="whitespace-pre-wrap">{n.body}</p>}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  <div className="flex items-end gap-2">
+                    <textarea
+                      value={draft[th.id] ?? ''}
+                      onChange={(e) => setDraft((cur) => ({ ...cur, [th.id]: e.target.value }))}
+                      maxLength={1000}
+                      rows={2}
+                      placeholder={t('noteInput')}
+                      aria-label={t('noteInput')}
+                      className={`${input} min-w-0 flex-1`}
+                    />
+                    <button onClick={() => send(th.id)} disabled={busy === th.id || (draft[th.id] ?? '').trim() === ''} className={btnPrimary}>
+                      {t('sendNote')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
