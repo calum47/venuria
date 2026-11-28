@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
 import type { DbDocumentKind, DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db'
 import { addThreadNote, decideDocument } from '@/app/planner/projectVendorActions'
@@ -11,8 +11,9 @@ import {
   deleteProjectDocument,
   getDocumentUrl,
   updateDocumentGroup,
+  uploadProjectDocument,
 } from '@/lib/supabase/paymentQueries'
-import { PROJECT_DOC_KINDS, formatBytes } from '@/lib/payments'
+import { ATTACHMENT_ACCEPT, PROJECT_DOC_KINDS, checkAttachment, formatBytes } from '@/lib/payments'
 import {
   docSortLabel,
   NO_VENDOR,
@@ -76,9 +77,16 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
   // One collapsible section per vendor (A–Z, "No vendor" last); order inside follows the chosen sort.
   const [openSections, setOpenSections] = useState<ReadonlySet<string>>(new Set())
+  // Documents that belong to a request thread of a vendor on this project are shown inside that thread.
+  const threadIds = useMemo(() => {
+    const names = new Set(vendorChoices.map((v) => v.id))
+    return new Set(threads.filter((x) => names.has(x.rental_company_id)).map((x) => x.id))
+  }, [threads, vendorChoices])
+  const threadGroups = useMemo(() => shown.filter((g) => g.current.thread_id !== null && threadIds.has(g.current.thread_id)), [shown, threadIds])
   const sections = useMemo(() => {
     const m = new Map<string, { key: string; name: string; groups: DocGroup[] }>()
     for (const g of shown) {
+      if (g.current.thread_id !== null && threadIds.has(g.current.thread_id)) continue
       const key = vendorKey(g.current.vendor_name)
       const sec = m.get(key)
       if (sec) sec.groups.push(g)
@@ -87,7 +95,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
     return [...m.values()].sort((a, b) =>
       a.key === NO_VENDOR ? 1 : b.key === NO_VENDOR ? -1 : a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
     )
-  }, [shown, t])
+  }, [shown, t, threadIds])
   const isSectionOpen = (sec: { key: string; groups: DocGroup[] }) =>
     openSections.has(sec.key) ||
     // Keep a section open while searching (so matches are visible) or while one of its documents has a form open.
@@ -401,12 +409,17 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
       {threads.length > 0 && (
         <ThreadsPanel
           projectId={projectId}
+          teamId={teamId}
           threads={threads}
           notes={notes}
           documents={documents}
+          groups={threadGroups}
+          renderGroup={renderGroup}
           vendorChoices={vendorChoices}
           busy={busy}
           run={run}
+          onUploaded={(doc) => setDocuments((cur) => [doc, ...cur])}
+          onError={onError}
         />
       )}
 
@@ -607,30 +620,45 @@ function EditForm({
  */
 function ThreadsPanel({
   projectId,
+  teamId,
   threads,
   notes,
   documents,
+  groups,
+  renderGroup,
   vendorChoices,
   busy,
   run,
+  onUploaded,
+  onError,
 }: {
   projectId: string
+  teamId: string
   threads: DbVendorThread[]
   notes: DbThreadNote[]
   documents: DbProjectDocument[]
+  /** The (filtered) documents that belong to a thread, one entry per document with its versions. */
+  groups: DocGroup[]
+  renderGroup: (g: DocGroup) => React.ReactNode
   vendorChoices: { id: string; name: string }[]
   busy: string | null
   run: (key: string, fn: () => Promise<void>) => Promise<void>
+  onUploaded: (doc: DbProjectDocument) => void
+  onError: (m: string | null) => void
 }) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const router = useRouter()
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const [attaching, setAttaching] = useState<{ threadId: string; done: number; total: number } | null>(null)
+  const attachInput = useRef<HTMLInputElement>(null)
+  const attachFor = useRef<DbVendorThread | null>(null)
   const nameOf = new Map(vendorChoices.map((v) => [v.id, v.name]))
   const labelOf = new Map(documents.map((d) => [d.id, d.label]))
   const visible = threads.filter((x) => nameOf.has(x.rental_company_id))
   if (visible.length === 0) return null
+  const threadDocs = (id: string) => groups.filter((g) => g.current.thread_id === id)
 
   const send = (threadId: string) =>
     run(threadId, async () => {
@@ -643,8 +671,58 @@ function ThreadsPanel({
       router.refresh()
     })
 
+  /** Pictures and PDFs for the vendor: each becomes a document in this thread, shared with the vendor. */
+  const attach = async (th: DbVendorThread, files: File[]) => {
+    onError(null)
+    const failed: string[] = []
+    setAttaching({ threadId: th.id, done: 0, total: files.length })
+    for (const [i, file] of files.entries()) {
+      try {
+        const problem = await checkAttachment(file, t)
+        if (problem) throw new Error(problem)
+        const doc = await uploadProjectDocument(
+          {
+            teamId,
+            projectId,
+            file,
+            kind: 'other',
+            label: file.name.replace(/\.(pdf|jpe?g|png|webp)$/i, '').slice(0, 150) || file.name.slice(0, 150),
+            vendorName: null,
+            paymentId: null,
+            rentalCompanyId: th.rental_company_id,
+            threadId: th.id,
+            sharedWithVendor: true,
+          },
+          t,
+        )
+        onUploaded(doc)
+        void markThreadSeen(th.id)
+      } catch (e) {
+        failed.push(`${file.name}: ${errMsg(e, t('somethingWrong'))}`)
+      }
+      setAttaching({ threadId: th.id, done: i + 1, total: files.length })
+    }
+    setAttaching(null)
+    if (failed.length > 0) onError(failed.join(' · '))
+  }
+
   return (
     <div className="space-y-2 border-b border-gray-100 px-4 py-3">
+      <input
+        ref={attachInput}
+        type="file"
+        multiple
+        accept={ATTACHMENT_ACCEPT}
+        hidden
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []).slice(0, 10)
+          e.target.value = ''
+          const th = attachFor.current
+          if (th && files.length > 0) void attach(th, files)
+        }}
+      />
       <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{t('threadsTitle')}</h3>
       <ul className="space-y-2">
         {visible.map((th) => {
@@ -674,6 +752,20 @@ function ThreadsPanel({
                 </span>
                 {waiting && <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">{t('waitingForYou')}</span>}
               </button>
+              {threadDocs(th.id).length > 0 && <ul className="mt-2 divide-y divide-gray-100 border-t border-gray-100">{threadDocs(th.id).map((g) => renderGroup(g))}</ul>}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={attaching !== null}
+                  onClick={() => { attachFor.current = th; attachInput.current?.click() }}
+                  className={btn}
+                >
+                  {t('attachFiles')}
+                </button>
+                <span className="text-xs text-gray-400" aria-live="polite">
+                  {attaching?.threadId === th.id ? t('attachingProgress', { done: attaching.done, total: attaching.total }) : t('attachHint')}
+                </span>
+              </div>
               {isOpen && (
                 <div id={panel} className="mt-2 space-y-2">
                   {mine.length === 0 ? (

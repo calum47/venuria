@@ -172,10 +172,12 @@ export default function VendorDocuments({ projectId, teamId, companyName, thread
         {uploading && !uploading.group && (
           <div className="bg-gray-50 px-4 py-3">
             <UploadPanel
+              key={uploading.threadId ?? 'none'}
               projectId={projectId}
               teamId={teamId}
               companyName={companyName}
               threads={threads}
+              presetThreadId={uploading.threadId}
               fixed={null}
               onDone={() => { setUploading(null); requestBellRefresh(); router.refresh() }}
               onCancel={() => setUploading(null)}
@@ -208,6 +210,9 @@ export default function VendorDocuments({ projectId, teamId, companyName, thread
             </button>
             <div className="border-t border-gray-100 px-4">
               {docs.length > 0 && <ul className="divide-y divide-gray-100">{docs.map(renderGroup)}</ul>}
+              <div className="py-2">
+                <button type="button" onClick={() => setUploading({ threadId: th.id })} className={btn}>{t('sendInThread')}</button>
+              </div>
             </div>
             {isOpen && (
               <div className="space-y-2 border-t border-gray-100 px-4 py-3">
@@ -263,6 +268,7 @@ function UploadPanel({
   teamId,
   companyName,
   threads,
+  presetThreadId,
   fixed,
   onDone,
   onCancel,
@@ -271,6 +277,7 @@ function UploadPanel({
   teamId: string
   companyName: string
   threads: DbVendorThread[]
+  presetThreadId?: string | null
   /** Set for "new version": name, type and thread come from the document being updated. */
   fixed: { threadId: string | null; group: DocGroup } | null
   onDone: () => void
@@ -281,7 +288,7 @@ function UploadPanel({
   const [file, setFile] = useState<File | null>(null)
   const [label, setLabel] = useState('')
   const [kind, setKind] = useState<(typeof KINDS)[number]>('quote')
-  const [threadId, setThreadId] = useState(fixed?.threadId ?? '')
+  const [threadId, setThreadId] = useState(fixed?.threadId ?? presetThreadId ?? '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)

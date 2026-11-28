@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import {
   addProjectVendor,
@@ -143,6 +144,9 @@ function VendorThreads({
   return (
     <div className="space-y-2 rounded-xl bg-gray-50 p-3">
       <p className="text-xs text-gray-500">{t('lineHelp')}</p>
+      {threads.length > 0 && (
+        <Link href={`/planner/projects/${projectId}/payments`} className="inline-block text-xs text-blue-600 hover:underline">{t('lineOpen')}</Link>
+      )}
       {threads.length === 0 ? (
         <p className="text-xs text-gray-400">{t('lineNone')}</p>
       ) : (

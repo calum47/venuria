@@ -1201,7 +1201,10 @@
     "aDocument": "a document",
     "decisionLineAccepted": "Accepted: {doc}",
     "decisionLineChanges": "Changes requested: {doc}",
-    "importPaymentsFromDoc": "Add payments from this document (AI)"
+    "importPaymentsFromDoc": "Add payments from this document (AI)",
+    "attachFiles": "Attach files for the vendor",
+    "attachHint": "Pictures or PDFs. The vendor sees them in this request.",
+    "attachingProgress": "Uploading {done} of {total}…"
   },
   "Timetable": {
     "startInvalid": "Start time is not a time (try 18:30).",
@@ -1765,23 +1768,24 @@
     "settingsBody": "Your name, password and company details live here too. You can also change the style of your PDFs from here before you download them. Replay this tour any time with this button."
   },
   "ProjectVendors": {
-    "title": "Vendors on this project",
-    "help": "Vendors you add can look at this project, read-only: the materials, the 2D map, the timetable and the run-down. They never see guests or payments, and only see a document if you tag it to them and tick “Share with this vendor”. They also appear in your vendor list for the timetable and run-down, with the contact details they entered. Vendors without a Venuria account are added there with “+ New vendor”.",
+    "title": "Vendors and requests",
+    "help": "Add the vendors working on this event. Vendors can look at this project read-only (the materials, the 2D map, the timetable and the run-down). They never see guests or payments, and only see a document or picture if you share it with them. Under each vendor, add a request for each thing you need from them. Vendors also appear in your vendor list for the timetable and run-down, with the contact details they entered. Vendors without a Venuria account are added there with “+ New vendor”.",
     "none": "No vendors added yet.",
     "remove": "Remove",
     "choose": "Choose a vendor…",
     "add": "Add",
     "noVendorsExist": "No vendors exist yet. An admin gives the Vendor tag in Admin → Vendor access.",
-    "lineHelp": "Open a thread for each topic with this vendor, e.g. “Flowers”. Their proposals, contracts and the notes chat live in Payments → Contracts & other documents.",
-    "lineNone": "No threads yet.",
-    "linePlaceholder": "e.g. Flowers, table centrepieces",
+    "lineHelp": "Describe what you need from this vendor, one request per topic, e.g. “12 centrepieces per table, blue and white, 1 m high”. Their proposals, the files you send them and your notes are inside each request.",
+    "lineNone": "No requests yet.",
+    "linePlaceholder": "What do you need? e.g. 12 centrepieces, blue and white",
     "lineQuantity": "Qty",
     "lineQty": "{count} ×",
-    "lineAdd": "Open thread",
+    "lineAdd": "Add request",
     "lineEdit": "Edit",
     "lineSave": "Save",
     "lineCancel": "Cancel",
-    "lineDelete": "Delete"
+    "lineDelete": "Delete",
+    "lineOpen": "Open files, proposals and notes →"
   },
   "VendorProjects": {
     "myProjects": "Projects",
@@ -1892,6 +1896,7 @@
     "aiRead": "Read with AI",
     "aiReading": "Reading…",
     "aiFilled": "Name and type filled in from the PDF. Please check them before sending.",
-    "aiNothing": "The PDF did not tell us a name or type. Fill them in by hand."
+    "aiNothing": "The PDF did not tell us a name or type. Fill them in by hand.",
+    "sendInThread": "Send a file in this request"
   }
 }

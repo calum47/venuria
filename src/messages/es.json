@@ -1201,7 +1201,10 @@
     "aDocument": "un documento",
     "decisionLineAccepted": "Aceptado: {doc}",
     "decisionLineChanges": "Cambios solicitados: {doc}",
-    "importPaymentsFromDoc": "Añadir pagos desde este documento (IA)"
+    "importPaymentsFromDoc": "Añadir pagos desde este documento (IA)",
+    "attachFiles": "Adjuntar archivos para el proveedor",
+    "attachHint": "Imágenes o PDF. El proveedor los ve en esta solicitud.",
+    "attachingProgress": "Subiendo {done} de {total}…"
   },
   "Timetable": {
     "startInvalid": "La hora de inicio no es una hora válida (prueba con 18:30).",
@@ -1765,23 +1768,24 @@
     "settingsBody": "Aquí también están tu nombre, tu contraseña y los datos de tu empresa. Además puedes cambiar el estilo de tus PDF antes de descargarlos. Repite este recorrido cuando quieras con este botón."
   },
   "ProjectVendors": {
-    "title": "Proveedores de este proyecto",
-    "help": "Los proveedores que añadas pueden consultar este proyecto, solo en lectura: los materiales, el plano 2D, el cronograma y el guion del día. Nunca ven invitados ni pagos, y solo ven un documento si lo etiquetas con su nombre y marcas «Compartir con este proveedor». También aparecen en tu lista de proveedores del cronograma y del guion del día, con los datos de contacto que ellos han introducido. Los proveedores sin cuenta de Venuria se añaden allí con «+ Nuevo proveedor».",
+    "title": "Proveedores y solicitudes",
+    "help": "Añade los proveedores que trabajan en este evento. Los proveedores pueden consultar este proyecto en solo lectura (los materiales, el plano 2D, el cronograma y el guion del día). Nunca ven invitados ni pagos, y solo ven un documento o una imagen si los compartes con ellos. Bajo cada proveedor, añade una solicitud por cada cosa que necesites. Los proveedores también aparecen en tu lista de proveedores del cronograma y del guion del día, con los datos de contacto que ellos han introducido. Los proveedores sin cuenta de Venuria se añaden allí con «+ Nuevo proveedor».",
     "none": "Todavía no has añadido proveedores.",
     "remove": "Quitar",
     "choose": "Elige un proveedor…",
     "add": "Añadir",
     "noVendorsExist": "Todavía no hay proveedores. Un administrador asigna la etiqueta de proveedor en Administración → Acceso de proveedores.",
-    "lineHelp": "Abre un hilo por cada tema con este proveedor, p. ej. «Flores». Sus propuestas, contratos y el chat de notas están en Pagos → Contratos y otros documentos.",
-    "lineNone": "Todavía no hay hilos.",
-    "linePlaceholder": "p. ej. Flores, centros de mesa",
+    "lineHelp": "Describe lo que necesitas de este proveedor, una solicitud por tema, p. ej. «12 centros de mesa por mesa, azules y blancos, de 1 m de alto». Sus propuestas, los archivos que le envías y tus notas están dentro de cada solicitud.",
+    "lineNone": "Todavía no hay solicitudes.",
+    "linePlaceholder": "¿Qué necesitas? p. ej. 12 centros de mesa, azules y blancos",
     "lineQuantity": "Cant.",
     "lineQty": "{count} ×",
-    "lineAdd": "Abrir hilo",
+    "lineAdd": "Añadir solicitud",
     "lineEdit": "Editar",
     "lineSave": "Guardar",
     "lineCancel": "Cancelar",
-    "lineDelete": "Eliminar"
+    "lineDelete": "Eliminar",
+    "lineOpen": "Abrir archivos, propuestas y notas →"
   },
   "VendorProjects": {
     "myProjects": "Proyectos",
@@ -1892,6 +1896,7 @@
     "aiRead": "Leer con IA",
     "aiReading": "Leyendo…",
     "aiFilled": "Nombre y tipo rellenados a partir del PDF. Revísalos antes de enviar.",
-    "aiNothing": "El PDF no indica un nombre ni un tipo. Rellénalos a mano."
+    "aiNothing": "El PDF no indica un nombre ni un tipo. Rellénalos a mano.",
+    "sendInThread": "Enviar un archivo en esta solicitud"
   }
 }
