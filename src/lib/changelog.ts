@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-vendor-request-lines',
+    date: '2026-11-28',
+    title: 'Ask any vendor for anything, in your own words',
+    roles: ['planner', 'rental'],
+    items: [
+      'On a project, under each vendor in "Vendors on this project", you can now write a request in your own words (for example "12 table centrepieces, white roses") with an optional quantity. It works for any vendor, including ones with no stock to rent, like a florist.',
+      'The vendor sees it on its Requests page and accepts or declines, with an optional note back. You see the answer and the note under that vendor on the project page. Editing a request asks the vendor again.',
+      'Removing a vendor from a project also removes its requests there.',
+    ],
+  },
+  {
     id: '2026-11-28-rsvp-readable-link',
     date: '2026-11-28',
     title: 'RSVP link: shorter and readable',

@@ -234,7 +234,10 @@
     "thatVendorLoginWasNotFound": "That vendor login was not found.",
     "nameIsAlreadyAPlanner": "{name} is already a planner.",
     "requestAcceptedTooMany": "You can't accept more than was requested.",
-    "requestNotFound": "That request no longer exists."
+    "requestNotFound": "That request no longer exists.",
+    "vendorLineNotAllowed": "Only people who can edit this project can change a vendor’s requests.",
+    "vendorLineInvalid": "Write what you need (up to 300 characters). The quantity, if any, must be 1 or more.",
+    "vendorLineTooMany": "That vendor already has 50 requests on this project."
   },
   "Capacity": {
     "seated": "Seated",
@@ -1735,7 +1738,23 @@
     "remove": "Remove",
     "choose": "Choose a vendor…",
     "add": "Add",
-    "noVendorsExist": "No vendors exist yet. An admin gives the Vendor tag in Admin → Vendor access."
+    "noVendorsExist": "No vendors exist yet. An admin gives the Vendor tag in Admin → Vendor access.",
+    "removeConfirm": "Remove this vendor? Its {count, plural, one {# request} other {# requests}} on this project will be removed too.",
+    "lineHelp": "Ask this vendor for anything, in your own words. They accept or decline, and can reply with a note.",
+    "lineNone": "No requests yet.",
+    "linePlaceholder": "e.g. table centrepieces, white roses",
+    "lineQuantity": "Qty",
+    "lineQty": "{count} ×",
+    "lineAdd": "Request",
+    "lineEdit": "Edit",
+    "lineSave": "Save",
+    "lineCancel": "Cancel",
+    "lineDelete": "Delete",
+    "lineEditedHint": "Saving asks the vendor to answer again.",
+    "lineReply": "Reply: {note}",
+    "statusPending": "Waiting for answer",
+    "statusAccepted": "Accepted",
+    "statusDeclined": "Declined"
   },
   "VendorProjects": {
     "myProjects": "Projects",
@@ -1787,7 +1806,7 @@
   },
   "VendorRequests": {
     "title": "Requests",
-    "intro": "Planners ask you for items (chairs, tables, plates…) for their events. Accept all, accept only part of the quantity, or decline. The planner sees your answer in their project summary.",
+    "intro": "Planners ask you for items (chairs, tables, plates…) for their events. Accept all, accept only part of the quantity, or decline. The planner sees your answer in their project summary. Planners can also send custom requests in their own words: accept or decline them, with an optional note.",
     "waiting": "Waiting for your answer ({count})",
     "nothingWaiting": "No requests waiting.",
     "answered": "Answered",
@@ -1801,6 +1820,9 @@
     "accept": "Accept",
     "acceptPart": "Accept {count} of {asked}",
     "decline": "Decline",
-    "overFree": "Only {free} are free that day."
+    "overFree": "Only {free} are free that day.",
+    "customTag": "Custom request",
+    "noteLabel": "Note for the planner (optional)",
+    "notePlaceholder": "Note for the planner (optional), e.g. I can bring 14"
   }
 }

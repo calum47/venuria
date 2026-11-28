@@ -11,6 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-11-28-vendor-request-lines': {
+    title: 'Pide a cualquier proveedor lo que necesites, con tus propias palabras',
+    items: [
+      'En un proyecto, bajo cada proveedor de «Proveedores de este proyecto», ahora puedes escribir una solicitud con tus propias palabras (por ejemplo «12 centros de mesa, rosas blancas») y, si quieres, una cantidad. Funciona con cualquier proveedor, también con los que no tienen inventario para alquilar, como una floristería.',
+      'El proveedor la ve en su página de Solicitudes y la acepta o la rechaza, con una nota opcional para ti. Tú ves la respuesta y la nota bajo ese proveedor en la página del proyecto. Si editas una solicitud, el proveedor tiene que responder de nuevo.',
+      'Al quitar un proveedor de un proyecto, también se quitan sus solicitudes en ese proyecto.',
+    ],
+  },
   '2026-11-28-rsvp-readable-link': {
     title: 'Enlace de confirmación: más corto y legible',
     items: [

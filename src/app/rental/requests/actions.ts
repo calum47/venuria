@@ -16,3 +16,14 @@ export async function respondToRequest(projectId: string, catalogItemId: string,
   revalidatePath(`/editor/${projectId}/summary`)
   return { success: true }
 }
+
+/** The vendor answers a planner's free-text request line (migration 060): accept or decline, with an optional note. */
+export async function respondToLine(projectId: string, lineId: string, accept: boolean, note: string) {
+  const t = await getTranslations('Errors')
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('respond_to_vendor_line', { p_line: lineId, p_accept: accept, p_note: note.slice(0, 300) })
+  if (error) return { error: error.code === '42501' ? t('requestNotFound') : error.message }
+  revalidatePath('/rental/requests')
+  revalidatePath(`/planner/projects/${projectId}`)
+  return { success: true }
+}

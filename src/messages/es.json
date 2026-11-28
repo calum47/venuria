@@ -234,7 +234,10 @@
     "thatVendorLoginWasNotFound": "No se ha encontrado ese acceso de proveedor.",
     "nameIsAlreadyAPlanner": "{name} ya es planificador.",
     "requestAcceptedTooMany": "No puedes aceptar más de lo solicitado.",
-    "requestNotFound": "Esa solicitud ya no existe."
+    "requestNotFound": "Esa solicitud ya no existe.",
+    "vendorLineNotAllowed": "Solo quien puede editar este proyecto puede cambiar las solicitudes a un proveedor.",
+    "vendorLineInvalid": "Escribe lo que necesitas (hasta 300 caracteres). La cantidad, si la hay, debe ser 1 o más.",
+    "vendorLineTooMany": "Ese proveedor ya tiene 50 solicitudes en este proyecto."
   },
   "Capacity": {
     "seated": "Sentados",
@@ -1735,7 +1738,23 @@
     "remove": "Quitar",
     "choose": "Elige un proveedor…",
     "add": "Añadir",
-    "noVendorsExist": "Todavía no hay proveedores. Un administrador asigna la etiqueta de proveedor en Administración → Acceso de proveedores."
+    "noVendorsExist": "Todavía no hay proveedores. Un administrador asigna la etiqueta de proveedor en Administración → Acceso de proveedores.",
+    "removeConfirm": "¿Quitar este proveedor? También se {count, plural, one {quitará # solicitud} other {quitarán # solicitudes}} de este proyecto.",
+    "lineHelp": "Pide a este proveedor lo que necesites, con tus propias palabras. Acepta o rechaza, y puede responder con una nota.",
+    "lineNone": "Todavía no hay solicitudes.",
+    "linePlaceholder": "p. ej. centros de mesa, rosas blancas",
+    "lineQuantity": "Cant.",
+    "lineQty": "{count} ×",
+    "lineAdd": "Solicitar",
+    "lineEdit": "Editar",
+    "lineSave": "Guardar",
+    "lineCancel": "Cancelar",
+    "lineDelete": "Eliminar",
+    "lineEditedHint": "Al guardar, el proveedor tendrá que responder de nuevo.",
+    "lineReply": "Respuesta: {note}",
+    "statusPending": "Pendiente de respuesta",
+    "statusAccepted": "Aceptada",
+    "statusDeclined": "Rechazada"
   },
   "VendorProjects": {
     "myProjects": "Proyectos",
@@ -1787,7 +1806,7 @@
   },
   "VendorRequests": {
     "title": "Solicitudes",
-    "intro": "Los planificadores te piden artículos (sillas, mesas, platos…) para sus eventos. Acepta todo, acepta solo parte de la cantidad o recházalo. El planificador ve tu respuesta en el resumen de su proyecto.",
+    "intro": "Los planificadores te piden artículos (sillas, mesas, platos…) para sus eventos. Acepta todo, acepta solo parte de la cantidad o recházalo. El planificador ve tu respuesta en el resumen de su proyecto. También pueden enviarte solicitudes personalizadas con sus propias palabras: acéptalas o recházalas, con una nota opcional.",
     "waiting": "Pendientes de tu respuesta ({count})",
     "nothingWaiting": "No hay solicitudes pendientes.",
     "answered": "Respondidas",
@@ -1801,6 +1820,9 @@
     "accept": "Aceptar",
     "acceptPart": "Aceptar {count} de {asked}",
     "decline": "Rechazar",
-    "overFree": "Solo hay {free} libres ese día."
+    "overFree": "Solo hay {free} libres ese día.",
+    "customTag": "Solicitud personalizada",
+    "noteLabel": "Nota para el planificador (opcional)",
+    "notePlaceholder": "Nota para el planificador (opcional), p. ej. puedo llevar 14"
   }
 }

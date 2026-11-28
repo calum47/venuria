@@ -75,3 +75,54 @@ export async function removeProjectVendor(projectId: string, rentalCompanyId: st
   revalidatePath(`/planner/projects/${projectId}`)
   return { success: true }
 }
+
+/**
+ * Free-text request lines to a vendor (migration 060). Written only through the database functions, which
+ * check that the caller can edit the project; the vendor answers on its own Requests page.
+ */
+async function lineError(code: string | undefined, message: string) {
+  const t = await getTranslations('Errors')
+  if (code === '42501') return t('vendorLineNotAllowed')
+  if (code === '22023') return t('vendorLineInvalid')
+  if (code === '54000') return t('vendorLineTooMany')
+  return message
+}
+
+function cleanQty(qty: number | null): number | null {
+  if (qty === null || !Number.isFinite(qty)) return null
+  const n = Math.floor(qty)
+  return n >= 1 ? n : null
+}
+
+export async function addVendorLine(projectId: string, rentalCompanyId: string, description: string, quantity: number | null) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('add_vendor_line', {
+    p_project: projectId,
+    p_company: rentalCompanyId,
+    p_description: description,
+    p_quantity: cleanQty(quantity),
+  })
+  if (error) return { error: await lineError(error.code, error.message) }
+  revalidatePath(`/planner/projects/${projectId}`)
+  return { success: true }
+}
+
+export async function updateVendorLine(projectId: string, lineId: string, description: string, quantity: number | null) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('update_vendor_line', {
+    p_line: lineId,
+    p_description: description,
+    p_quantity: cleanQty(quantity),
+  })
+  if (error) return { error: await lineError(error.code, error.message) }
+  revalidatePath(`/planner/projects/${projectId}`)
+  return { success: true }
+}
+
+export async function deleteVendorLine(projectId: string, lineId: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('delete_vendor_line', { p_line: lineId })
+  if (error) return { error: await lineError(error.code, error.message) }
+  revalidatePath(`/planner/projects/${projectId}`)
+  return { success: true }
+}
