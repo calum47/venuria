@@ -6,8 +6,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import type { DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db'
 import { getDocumentUrl } from '@/lib/supabase/paymentQueries'
-import { uploadVendorDocument } from '@/lib/supabase/vendorDocQueries'
-import { ATTACHMENT_ACCEPT, checkAttachment, formatBytes } from '@/lib/payments'
+import { describeStagedDocument, uploadVendorDocument } from '@/lib/supabase/vendorDocQueries'
+import { removeStagedPdf, uploadDocumentObject } from '@/lib/supabase/paymentQueries'
+import { ATTACHMENT_ACCEPT, checkAttachment, detectAttachment, formatBytes } from '@/lib/payments'
 import { groupDocuments, type DocGroup } from '@/lib/documents'
 import { formatDate } from '@/lib/projectDates'
 import { requestBellRefresh } from '@/lib/notifications'
@@ -26,12 +27,13 @@ const badge = {
 type Props = {
   projectId: string
   teamId: string
+  companyName: string
   threads: DbVendorThread[]
   documents: DbProjectDocument[]
   notes: DbThreadNote[]
 }
 
-export default function VendorDocuments({ projectId, teamId, threads, documents, notes }: Props) {
+export default function VendorDocuments({ projectId, teamId, companyName, threads, documents, notes }: Props) {
   const t = useTranslations('VendorDocs')
   const tp = useTranslations('Pay')
   const locale = useLocale() as Locale
@@ -136,6 +138,7 @@ export default function VendorDocuments({ projectId, teamId, threads, documents,
           <UploadPanel
             projectId={projectId}
             teamId={teamId}
+            companyName={companyName}
             threads={threads}
             fixed={{ threadId: d.thread_id, group: g }}
             onDone={() => { setUploading(null); requestBellRefresh(); router.refresh() }}
@@ -171,6 +174,7 @@ export default function VendorDocuments({ projectId, teamId, threads, documents,
             <UploadPanel
               projectId={projectId}
               teamId={teamId}
+              companyName={companyName}
               threads={threads}
               fixed={null}
               onDone={() => { setUploading(null); requestBellRefresh(); router.refresh() }}
@@ -257,6 +261,7 @@ export default function VendorDocuments({ projectId, teamId, threads, documents,
 function UploadPanel({
   projectId,
   teamId,
+  companyName,
   threads,
   fixed,
   onDone,
@@ -264,6 +269,7 @@ function UploadPanel({
 }: {
   projectId: string
   teamId: string
+  companyName: string
   threads: DbVendorThread[]
   /** Set for "new version": name, type and thread come from the document being updated. */
   fixed: { threadId: string | null; group: DocGroup } | null
@@ -279,15 +285,54 @@ function UploadPanel({
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  // "Read with AI" uploads the PDF first. Until Send, that file is only a staged object the vendor may delete.
+  const [staged, setStaged] = useState<string | null>(null)
+  const [isPdf, setIsPdf] = useState(false)
+  const [reading, setReading] = useState(false)
+  const [aiNote, setAiNote] = useState<string | null>(null)
+
+  const dropStaged = async (path: string | null) => {
+    if (path) await removeStagedPdf(path)
+  }
 
   const pick = async (f: File | null) => {
+    const old = staged
+    setStaged(null)
+    setAiNote(null)
+    void dropStaged(old)
     setFile(null)
+    setIsPdf(false)
     setErr(null)
     if (!f) return
     const problem = await checkAttachment(f, tp)
     if (problem) return setErr(problem)
     setFile(f)
+    setIsPdf((await detectAttachment(f))?.ext === 'pdf')
     if (!label && !fixed) setLabel(f.name.replace(/\.(pdf|jpe?g|png|webp)$/i, ''))
+  }
+
+  const readWithAi = async () => {
+    if (!file) return
+    setReading(true)
+    setErr(null)
+    setAiNote(null)
+    try {
+      const path = staged ?? (await uploadDocumentObject(teamId, projectId, file, tp))
+      setStaged(path)
+      const d = await describeStagedDocument(path, tp)
+      if (d.label) setLabel(d.label)
+      if (d.kind) setKind(d.kind)
+      setAiNote(d.label || d.kind ? t('aiFilled') : t('aiNothing'))
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : tp('somethingWrong'))
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const cancel = () => {
+    void dropStaged(staged)
+    onCancel()
   }
 
   const submit = async (e: React.FormEvent) => {
@@ -306,6 +351,7 @@ function UploadPanel({
           label: fixed ? fixed.group.current.label : label.trim(),
           threadId: fixed ? null : threadId || null,
           versionGroupId: fixed ? fixed.group.id : null,
+          stagedPath: staged,
         },
         tp,
       )
@@ -337,9 +383,19 @@ function UploadPanel({
           {file ? tp('changeFile') : tp('chooseFile')}
         </button>
         <span className="text-sm text-gray-600" aria-live="polite">{file ? `${file.name} · ${formatBytes(file.size)}` : tp('noFileChosen')}</span>
+        {!fixed && file && isPdf && (
+          <button type="button" onClick={readWithAi} disabled={busy || reading} className={btn + ' !py-1.5 !text-sm'}>
+            {reading ? t('aiReading') : t('aiRead')}
+          </button>
+        )}
       </div>
+      {aiNote && <p className="text-xs text-gray-500">{aiNote}</p>}
       {!fixed && (
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-4">
+          <label className="block text-xs text-gray-600">
+            {t('vendorBox')}
+            <input value={companyName} readOnly aria-readonly="true" className={`${input} mt-0.5 w-full bg-gray-100 text-gray-600`} />
+          </label>
           <label className="block text-xs text-gray-600">
             {tp('name')}
             <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={150} className={`${input} mt-0.5 w-full`} />
@@ -365,7 +421,7 @@ function UploadPanel({
       {err && <p className="text-xs text-red-600">{err}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={busy || !file} className={btnPrimary}>{busy ? tp('uploading') : t('sendNow')}</button>
-        <button type="button" onClick={onCancel} disabled={busy} className={btn + ' !py-1.5 !text-sm'}>{tp('cancel')}</button>
+        <button type="button" onClick={cancel} disabled={busy} className={btn + ' !py-1.5 !text-sm'}>{tp('cancel')}</button>
       </div>
     </form>
   )

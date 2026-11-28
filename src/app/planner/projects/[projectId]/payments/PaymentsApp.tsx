@@ -35,7 +35,7 @@ import { DateField } from '@/components/DateField'
 import DocumentsSection from './DocumentsSection'
 import PaymentForm, { type PendingPdf } from './PaymentForm'
 import PdfImportReview from './PdfImportReview'
-import { stagePdf, type StagedPdf } from './pdfStaging'
+import { stageFromDocument, stagePdf, type StagedPdf } from './pdfStaging'
 import { UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import { requestBellRefresh } from '@/lib/notifications'
 
@@ -187,6 +187,21 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     setImporting({ stage: 'reading', fileName: file.name })
     try {
       setImporting({ stage: 'review', staged: await stagePdf(file, teamId, projectId, t) })
+    } catch (e) {
+      setError(errMsg(e, t('somethingWrong')))
+      setImporting(null)
+    }
+  }
+
+  /** "Add payments from this document" on a document a vendor sent: same review window, vendor already filled in. */
+  const importFromDocument = async (doc: DbProjectDocument) => {
+    setError(null)
+    setShowAdd(false)
+    setEditingId(null)
+    setImporting({ stage: 'reading', fileName: doc.label })
+    try {
+      setImporting({ stage: 'review', staged: await stageFromDocument(doc, t) })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (e) {
       setError(errMsg(e, t('somethingWrong')))
       setImporting(null)
@@ -535,6 +550,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         documents={generalDocs}
         setDocuments={setDocuments}
         onError={setError}
+        onImportPayments={importing ? undefined : importFromDocument}
         vendorChoices={projectVendors}
         threads={threads}
         notes={notes}

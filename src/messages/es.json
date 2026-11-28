@@ -1200,7 +1200,8 @@
     "sendNote": "Enviar",
     "aDocument": "un documento",
     "decisionLineAccepted": "Aceptado: {doc}",
-    "decisionLineChanges": "Cambios solicitados: {doc}"
+    "decisionLineChanges": "Cambios solicitados: {doc}",
+    "importPaymentsFromDoc": "Añadir pagos desde este documento (IA)"
   },
   "Timetable": {
     "startInvalid": "La hora de inicio no es una hora válida (prueba con 18:30).",
@@ -1886,6 +1887,11 @@
     "otherDocs": "Otros documentos",
     "thread": "Solicitud",
     "noThread": "Sin solicitud",
-    "newVersionHint": "Nueva versión de «{label}»: será la v{next}. El nombre y el tipo no cambian."
+    "newVersionHint": "Nueva versión de «{label}»: será la v{next}. El nombre y el tipo no cambian.",
+    "vendorBox": "Proveedor",
+    "aiRead": "Leer con IA",
+    "aiReading": "Leyendo…",
+    "aiFilled": "Nombre y tipo rellenados a partir del PDF. Revísalos antes de enviar.",
+    "aiNothing": "El PDF no indica un nombre ni un tipo. Rellénalos a mano."
   }
 }

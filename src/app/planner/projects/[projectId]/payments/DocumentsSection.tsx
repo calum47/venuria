@@ -36,6 +36,8 @@ type Props = {
   documents: DbProjectDocument[]
   setDocuments: Dispatch<SetStateAction<DbProjectDocument[]>>
   onError: (m: string | null) => void
+  /** Opens the payments import on a vendor's document (undefined while an import is already open). */
+  onImportPayments?: (doc: DbProjectDocument) => void
   /** Venuria vendors tagged on this project, their request threads and the notes chat (migration 061). */
   vendorChoices: { id: string; name: string }[]
   threads: DbVendorThread[]
@@ -48,7 +50,7 @@ const decisionBadge = {
   changes_requested: 'bg-blue-100 text-blue-800',
 } as const
 
-export default function DocumentsSection({ teamId, projectId, documents, setDocuments, onError, vendorChoices, threads, notes }: Props) {
+export default function DocumentsSection({ teamId, projectId, documents, setDocuments, onError, onImportPayments, vendorChoices, threads, notes }: Props) {
   const t = useTranslations('Pay')
   const router = useRouter()
   const [answeringId, setAnsweringId] = useState<string | null>(null) // doc id
@@ -276,6 +278,13 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
         {d.status && d.decision_note && answeringId !== d.id && (
           <p className="mt-1 pl-6 text-xs text-gray-500">{t('yourNote', { note: d.decision_note })}</p>
+        )}
+        {onImportPayments && d.rental_company_id && d.storage_path.toLowerCase().endsWith('.pdf') && (d.kind === 'quote' || d.kind === 'contract_draft' || d.kind === 'invoice') && (
+          <div className="mt-1 pl-6">
+            <button onClick={() => onImportPayments(d)} disabled={isBusy} className="text-xs text-gray-500 hover:text-gray-900">
+              {t('importPaymentsFromDoc')}
+            </button>
+          </div>
         )}
         {d.uploaded_by_vendor && d.status && (d.kind === 'quote' || d.kind === 'contract_draft') && (
           answeringId === d.id ? (

@@ -56,7 +56,7 @@ export default function PdfImportReview({
   const locale = useLocale() as Locale
   const initial = useMemo<Row[]>(() => {
     const found = staged.result?.payments ?? []
-    if (found.length === 0) return [{ key: 0, include: true, draft: EMPTY_DRAFT, from: {}, dueText: null, dueCalc: null, notFound: new Set(REQUIRED) }]
+    if (found.length === 0) return [{ key: 0, include: true, draft: { ...EMPTY_DRAFT, vendor: staged.vendorName ?? '' }, from: {}, dueText: null, dueCalc: null, notFound: new Set(REQUIRED.filter((f) => f !== 'vendor' || !staged.vendorName)) }]
     return found.map((p, i) => {
       const { draft, from, dueCalc } = draftFromExtracted(p, eventDate, { t, tDates, locale })
       return { key: i, include: true, draft, from, dueText: p.dueText, dueCalc, notFound: new Set(REQUIRED.filter((f) => draft[f] === '')) }
@@ -64,7 +64,7 @@ export default function PdfImportReview({
   }, [staged, eventDate, t, tDates, locale])
 
   const [rows, setRows] = useState<Row[]>(initial)
-  const [kind, setKind] = useState<DbDocumentKind>('invoice')
+  const [kind, setKind] = useState<DbDocumentKind>(staged.kind && PROJECT_DOC_KINDS.includes(staged.kind) ? staged.kind : 'invoice')
   const [label, setLabel] = useState(fileLabel(staged.fileName))
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -83,7 +83,7 @@ export default function PdfImportReview({
   const addRow = () =>
     setRows((cur) => [
       ...cur,
-      { key: Math.max(-1, ...cur.map((r) => r.key)) + 1, include: true, draft: EMPTY_DRAFT, from: {}, dueText: null, dueCalc: null, notFound: new Set<DraftField>() },
+      { key: Math.max(-1, ...cur.map((r) => r.key)) + 1, include: true, draft: { ...EMPTY_DRAFT, vendor: staged.vendorName ?? '' }, from: {}, dueText: null, dueCalc: null, notFound: new Set<DraftField>() },
     ])
 
   const submit = (e: React.FormEvent) => {

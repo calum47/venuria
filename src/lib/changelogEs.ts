@@ -11,6 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-11-28-vendor-ai': {
+    title: 'Leer con IA para proveedores y pagos desde documentos de proveedores',
+    items: [
+      'Cuando un proveedor envía un PDF, «Leer con IA» sugiere el nombre y el tipo del documento a partir del PDF. El campo de proveedor muestra el nombre de la empresa y no se puede cambiar. El proveedor revisa las sugerencias antes de enviar.',
+      'En un PDF que ha enviado un proveedor (propuesta, borrador de contrato o factura), los planificadores tienen «Añadir pagos desde este documento (IA)». Abre la misma ventana de revisión que «Añadir pago desde PDF», con el proveedor ya rellenado. No se guarda nada hasta que pulses Guardar, y el archivo del proveedor nunca se modifica.',
+      'Los proveedores ya pueden quitar un archivo que han subido pero aún no han enviado. Una vez enviado, solo se puede sustituir por una nueva versión.',
+    ],
+  },
   '2026-11-28-vendor-documents': {
     title: 'Los proveedores ya pueden enviar documentos y responder en notas',
     items: [

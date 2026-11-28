@@ -47,6 +47,7 @@ export default async function VendorDocumentsPage({ params }: { params: Promise<
           <VendorDocuments
             projectId={projectId}
             teamId={(teamRow?.team_id as string | undefined) ?? ''}
+            companyName={ctx.companyName}
             threads={(threads ?? []) as DbVendorThread[]}
             documents={(documents ?? []) as DbProjectDocument[]}
             notes={(notes ?? []) as DbThreadNote[]}

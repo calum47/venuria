@@ -1200,7 +1200,8 @@
     "sendNote": "Send",
     "aDocument": "a document",
     "decisionLineAccepted": "Accepted: {doc}",
-    "decisionLineChanges": "Changes requested: {doc}"
+    "decisionLineChanges": "Changes requested: {doc}",
+    "importPaymentsFromDoc": "Add payments from this document (AI)"
   },
   "Timetable": {
     "startInvalid": "Start time is not a time (try 18:30).",
@@ -1886,6 +1887,11 @@
     "otherDocs": "Other documents",
     "thread": "Request",
     "noThread": "No request",
-    "newVersionHint": "New version of “{label}”: this will be v{next}. Name and type stay the same."
+    "newVersionHint": "New version of “{label}”: this will be v{next}. Name and type stay the same.",
+    "vendorBox": "Vendor",
+    "aiRead": "Read with AI",
+    "aiReading": "Reading…",
+    "aiFilled": "Name and type filled in from the PDF. Please check them before sending.",
+    "aiNothing": "The PDF did not tell us a name or type. Fill them in by hand."
   }
 }

@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-vendor-ai',
+    date: '2026-11-28',
+    title: 'Read with AI for vendors, and payments from vendor documents',
+    roles: ['planner', 'rental'],
+    items: [
+      'When a vendor sends a PDF, "Read with AI" suggests the document name and type from the PDF. The vendor box shows the company name and cannot be changed. The vendor checks the suggestions before sending.',
+      'On a PDF a vendor sent (proposal, contract draft or invoice), planners get "Add payments from this document (AI)". It opens the same review window as "Add payment from PDF", with the vendor already filled in. Nothing is saved until you press Save, and the vendor\'s own file is never touched.',
+      'Vendors can now remove a file they uploaded but have not sent yet. Once sent, it can only be replaced by a new version.',
+    ],
+  },
+  {
     id: '2026-11-28-vendor-documents',
     date: '2026-11-28',
     title: 'Vendors can now send documents and reply in notes',
