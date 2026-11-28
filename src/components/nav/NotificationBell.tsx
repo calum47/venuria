@@ -20,6 +20,7 @@ const POLL_MS = 120_000
  */
 export default function NotificationBell() {
   const t = useTranslations('Bell')
+  const tp = useTranslations('Pay')
   const locale = useLocale() as Locale
   const pathname = usePathname()
   const [bell, setBell] = useState<BellData>(EMPTY_BELL)
@@ -70,14 +71,14 @@ export default function NotificationBell() {
         setBell((b) => ({
           ...b,
           payments: b.payments.map((p) => ({ ...p, seenToday: true })),
-          unseen: b.reviews.length,
+          unseen: b.reviews.length + b.vendorDocs.length + b.vendorNotes.length,
         }))
         markPaymentsSeen(unseen).catch(() => {})
       }
     }
   }
 
-  const total = bell.reviews.length + bell.payments.length
+  const total = bell.reviews.length + bell.payments.length + bell.vendorDocs.length + bell.vendorNotes.length
 
   return (
     <div ref={rootRef} className="relative">
@@ -120,6 +121,39 @@ export default function NotificationBell() {
                             {t('guestsToReview', { count: r.count })}
                           </span>
                           <span className="block text-xs text-gray-500">{r.projectLabel}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {(bell.vendorDocs.length > 0 || bell.vendorNotes.length > 0) && (
+                <section>
+                  <h3 className="px-3 pt-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('vendorGroup')}</h3>
+                  <ul>
+                    {bell.vendorDocs.map((d) => (
+                      <li key={d.docId}>
+                        <Link
+                          href={`/planner/projects/${d.projectId}/payments`}
+                          onClick={() => setOpen(false)}
+                          className="block px-3 py-2 text-sm hover:bg-gray-50"
+                        >
+                          <span className="block truncate text-gray-900">{t('vendorSent', { vendor: d.vendorName || '—', label: d.label })}</span>
+                          <span className="block text-xs text-gray-500">
+                            {tp(`docKind_${d.docKind}` as 'docKind_other')}{d.version > 1 ? ` · v${d.version}` : ''} · {d.projectLabel}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                    {bell.vendorNotes.map((n) => (
+                      <li key={n.threadId}>
+                        <Link
+                          href={`/planner/projects/${n.projectId}/payments`}
+                          onClick={() => setOpen(false)}
+                          className="block px-3 py-2 text-sm hover:bg-gray-50"
+                        >
+                          <span className="block truncate text-gray-900">{t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })}</span>
+                          <span className="block text-xs text-gray-500">{n.title} · {n.projectLabel}</span>
                         </Link>
                       </li>
                     ))}

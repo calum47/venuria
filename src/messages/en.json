@@ -89,11 +89,14 @@
     "rsvpsToReview": "RSVPs to review",
     "guestsToReview": "{count, plural, one {# guest} other {# guests}} to review",
     "payments": "Payments",
-    "footer": "Payment reminders start 7 days before the due date, daily until paid.",
+    "footer": "Payment reminders start 7 days before the due date, daily until paid. Vendor documents stay here until you open or answer them.",
     "overdueDays": "{count, plural, one {# day overdue} other {# days overdue}}",
     "dueToday": "Due today",
     "dueTomorrow": "Due tomorrow",
-    "dueInDays": "Due in {count} days"
+    "dueInDays": "Due in {count} days",
+    "vendorGroup": "Vendor documents and replies",
+    "vendorSent": "{vendor}: {label}",
+    "vendorNotes": "{count, plural, one {# new note} other {# new notes}} from {vendor}"
   },
   "Dates": {
     "today": "Today",
@@ -237,7 +240,8 @@
     "requestNotFound": "That request no longer exists.",
     "vendorLineNotAllowed": "Only people who can edit this project can change a vendor’s requests.",
     "vendorLineInvalid": "Write what you need (up to 300 characters). The quantity, if any, must be 1 or more.",
-    "vendorLineTooMany": "That vendor already has 50 requests on this project."
+    "vendorLineTooMany": "That vendor already has 50 requests on this project.",
+    "vendorNoteInvalid": "Write a note (up to 1000 characters)."
   },
   "Capacity": {
     "seated": "Seated",
@@ -1761,7 +1765,7 @@
   },
   "ProjectVendors": {
     "title": "Vendors on this project",
-    "help": "Vendors you add can look at this project, read-only: the materials, the 2D map, the timetable and the run-down. They never see guests, payments or documents. They also appear in your vendor list for the timetable and run-down, with the contact details they entered. Vendors without a Venuria account are added there with “+ New vendor”.",
+    "help": "Vendors you add can look at this project, read-only: the materials, the 2D map, the timetable and the run-down. They never see guests or payments, and only see a document if you tag it to them and tick “Share with this vendor”. They also appear in your vendor list for the timetable and run-down, with the contact details they entered. Vendors without a Venuria account are added there with “+ New vendor”.",
     "none": "No vendors added yet.",
     "remove": "Remove",
     "choose": "Choose a vendor…",
@@ -1788,7 +1792,7 @@
     "none": "No planner has added you to a project yet.",
     "noDate": "No event date",
     "backToProjects": "← Projects",
-    "readOnlyNote": "You can look at this project but not change it. Guests, payments and documents are not shown.",
+    "readOnlyNote": "You can look at this project but not change it. Guests and payments are not shown. Documents appear only when the planner shares them with you.",
     "map": "2D map",
     "mapHint": "See where everything is placed in each room",
     "materials": "Materials",
@@ -1808,7 +1812,9 @@
     "requestPending": "Waiting for your answer",
     "requestAccepted": "You accepted",
     "requestAcceptedPart": "You accepted {granted} of {asked}",
-    "requestDeclined": "You declined"
+    "requestDeclined": "You declined",
+    "documents": "Documents and notes",
+    "documentsHint": "Proposals, contracts and notes with the planner"
   },
   "VendorSettings": {
     "title": "Settings",
@@ -1843,5 +1849,43 @@
     "acceptPart": "Accept {count} of {asked}",
     "decline": "Decline",
     "overFree": "Only {free} are free that day."
+  },
+  "VendorBell": {
+    "aria": "Notifications",
+    "ariaNew": "Notifications, {count} new",
+    "empty": "Nothing needs your attention.",
+    "sharedFile": "The planner shared {label}",
+    "newNotes": "{count, plural, one {# new note} other {# new notes}} from the planner"
+  },
+  "VendorDocs": {
+    "title": "Documents and notes",
+    "intro": "Send proposals, contract drafts and invoices to the planner, and talk about them in the notes. You only see what the planner shared with you. Sending a new version keeps the older ones viewable.",
+    "send": "Send a document",
+    "sendButton": "Send a document",
+    "sendNow": "Send",
+    "nothingYet": "Nothing here yet. The planner opens a thread for each topic, e.g. Flowers. You can also send a document without one.",
+    "somethingWrong": "Something went wrong. Please try again.",
+    "sentByYou": "Sent by you",
+    "fromPlanner": "From the planner",
+    "statusPending": "Waiting for the planner",
+    "statusAccepted": "Accepted",
+    "statusChanges": "Changes requested",
+    "plannerNote": "Planner’s note: {note}",
+    "newVersion": "Send new version",
+    "previousVersions": "{count, plural, one {# previous version} other {# previous versions}}",
+    "open": "Open",
+    "waitingForYou": "Waiting for you",
+    "docCount": "{count, plural, =0 {No documents} one {# document} other {# documents}}",
+    "noteCount": "{count, plural, =0 {No notes} one {# note} other {# notes}}",
+    "noNotes": "No notes yet.",
+    "noteInput": "Write a note for the planner…",
+    "sendNote": "Send",
+    "aDocument": "a document",
+    "decisionAccepted": "Accepted: {doc}",
+    "decisionChanges": "Changes requested: {doc}",
+    "otherDocs": "Other documents",
+    "thread": "Request",
+    "noThread": "No request",
+    "newVersionHint": "New version of “{label}”: this will be v{next}. Name and type stay the same."
   }
 }

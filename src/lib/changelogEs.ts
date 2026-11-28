@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-11-28-vendor-documents': {
+    title: 'Los proveedores ya pueden enviar documentos y responder en notas',
+    items: [
+      'Los proveedores añadidos a un proyecto tienen una nueva página «Documentos y notas». Ven sus propios hilos de solicitud, el chat de notas y solo los archivos que hayas etiquetado con su nombre y marcado «Compartir con este proveedor». Nunca ven a otros proveedores, archivos privados, invitados ni pagos.',
+      'Los proveedores pueden enviar propuestas, borradores de contrato, facturas y otros archivos, escribir notas y enviar una nueva versión de su propio documento. Las versiones anteriores siguen disponibles. No pueden eliminar nada.',
+      'Tu campana tiene un grupo nuevo, «Documentos y respuestas de proveedores». Un documento de proveedor se queda ahí hasta que lo abras o lo respondas (Aceptar o Solicitar cambios). Las notas nuevas de proveedores se quedan hasta que abras ese hilo.',
+      'Los proveedores tienen su propia campana para tus notas, tus decisiones y los archivos que compartes. Los hilos en los que le toca responder a la otra parte aparecen sombreados en ambos lados.',
+    ],
+  },
   '2026-11-28-vendor-threads': {
     title: 'Hilos de solicitud, notas con proveedores y documentos etiquetados',
     items: [

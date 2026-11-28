@@ -4,6 +4,7 @@ import { SignOutButton } from '@/components/auth/SignOutButton'
 import { Rings } from '@/components/brand/Rings'
 import type { VendorContext } from '@/lib/supabase/vendorContext'
 import { createClient } from '@/lib/supabase/server'
+import VendorBell from './VendorBell'
 
 /** Header for the vendor's project pages (/rental/projects/…): works for pure vendor logins, which have no planner nav. */
 export default async function VendorShell({ ctx, children }: { ctx: VendorContext; children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export default async function VendorShell({ ctx, children }: { ctx: VendorContex
             {ctx.isPlanner && <Link href="/planner" className={pill}>{t('plannerSide')}</Link>}
           </nav>
           <div className="ml-auto flex items-center gap-3">
+            <VendorBell />
             <span className="hidden sm:block text-sm text-gray-500">{ctx.companyName}</span>
             <SignOutButton />
           </div>

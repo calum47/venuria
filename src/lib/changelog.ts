@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-vendor-documents',
+    date: '2026-11-28',
+    title: 'Vendors can now send documents and reply in notes',
+    roles: ['planner', 'rental'],
+    items: [
+      'Vendors added to a project get a new "Documents and notes" page. They see their own request threads, the notes chat, and only the files you tagged to them and ticked "Share with this vendor". They never see other vendors, private files, guests or payments.',
+      'Vendors can send proposals, contract drafts, invoices and other files, write notes, and send a new version of their own document. The older versions stay viewable. They cannot delete anything.',
+      'Your bell has a new group, "Vendor documents and replies". A vendor document stays there until you open it or answer it (Accept or Request changes). New vendor notes stay until you open that thread.',
+      'Vendors get their own bell for your notes, your decisions and files you share. Threads where it is the other side\'s turn are shaded on both sides.',
+    ],
+  },
+  {
     id: '2026-11-28-vendor-threads',
     date: '2026-11-28',
     title: 'Request threads, vendor notes and tagged documents',

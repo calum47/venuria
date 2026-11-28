@@ -35,15 +35,55 @@ export type PaymentNotification = {
   seenToday: boolean
 }
 
+/** A document a vendor uploaded that this planner has neither opened nor answered yet (migration 062). */
+export type VendorDocNotification = {
+  docId: string
+  projectId: string
+  projectLabel: string
+  vendorName: string
+  label: string
+  docKind: string
+  version: number
+}
+
+/** Notes a vendor wrote in a thread since this planner last opened it. */
+export type VendorNoteNotification = {
+  threadId: string
+  projectId: string
+  projectLabel: string
+  vendorName: string
+  title: string
+  count: number
+}
+
 export type BellData = {
   currency: string
   reviews: ReviewNotification[]
   payments: PaymentNotification[]
-  /** Badge number: reviews still open + payment reminders not yet seen today. */
+  vendorDocs: VendorDocNotification[]
+  vendorNotes: VendorNoteNotification[]
+  /** Badge number: reviews still open + payment reminders not yet seen today + vendor documents and replies. */
   unseen: number
 }
 
-export const EMPTY_BELL: BellData = { currency: 'EUR', reviews: [], payments: [], unseen: 0 }
+export const EMPTY_BELL: BellData = { currency: 'EUR', reviews: [], payments: [], vendorDocs: [], vendorNotes: [], unseen: 0 }
+
+type DocRow = { id: string; version_group_id: string; version: number; kind: string; status: string | null }
+
+/**
+ * Vendor-uploaded documents that still need this planner: the LATEST version of each document, not yet
+ * opened by this user, and (for proposals and contract drafts) not yet answered. Opening it, downloading
+ * it or answering it removes it from the bell.
+ */
+export function pendingVendorDocs<T extends DocRow>(rows: T[], opened: ReadonlySet<string>): T[] {
+  const latest = new Map<string, number>()
+  for (const r of rows) latest.set(r.version_group_id, Math.max(latest.get(r.version_group_id) ?? 0, r.version))
+  return rows.filter((r) => {
+    if (r.version !== latest.get(r.version_group_id) || opened.has(r.id)) return false
+    const answerable = r.kind === 'quote' || r.kind === 'contract_draft'
+    return answerable ? r.status === 'pending' : true
+  })
+}
 
 type PaymentRow = {
   id: string
@@ -96,7 +136,7 @@ export function buildBell(input: {
     .sort((a, b) => a.daysLeft - b.daysLeft || a.vendorName.localeCompare(b.vendorName))
 
   const unseen = reviews.length + payments.filter((p) => !p.seenToday).length
-  return { currency, reviews, payments, unseen }
+  return { currency, reviews, payments, vendorDocs: [], vendorNotes: [], unseen }
 }
 
 /** `t` = translator for "Bell". */

@@ -1,7 +1,13 @@
 /** Small outline icons for the project hub cards (24px grid, drawn for Venuria). */
-export type HubIconName = 'editor' | 'summary' | 'payments' | 'timetable' | 'rundown' | 'guests'
+export type HubIconName = 'editor' | 'summary' | 'payments' | 'timetable' | 'rundown' | 'guests' | 'documents'
 
 const PATHS: Record<HubIconName, React.ReactNode> = {
+  documents: (
+    <>
+      <path d="M7 3h7l5 5v13H7z" />
+      <path d="M14 3v5h5M10 13h6M10 17h6" />
+    </>
+  ),
   editor: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />

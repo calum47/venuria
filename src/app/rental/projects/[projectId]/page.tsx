@@ -8,7 +8,7 @@ import { HubCard } from '@/components/brand/HubCard'
 import VendorShell from '@/components/vendor/VendorShell'
 import { loadVendorProject } from './loadVendorProject'
 
-/** What a vendor sees of a project it was added to: four read-only views. No guests, payments or documents. */
+/** What a vendor sees of a project it was added to: four read-only views, plus the documents the planner shares. No guests or payments. */
 export default async function VendorProjectHubPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
   const t = await getTranslations('VendorProjects')
@@ -44,6 +44,7 @@ export default async function VendorProjectHubPage({ params }: { params: Promise
             <HubCard href={`/editor/${projectId}`} icon="editor" title={t('map')} hint={t('mapHint')} />
             <HubCard href={`/rental/projects/${projectId}/materials`} icon="summary" title={t('materials')} hint={t('materialsHint')} />
             <HubCard href={`/rental/projects/${projectId}/timetable`} icon="timetable" title={t('timetable')} hint={t('timetableHint')} />
+            <HubCard href={`/rental/projects/${projectId}/documents`} icon="documents" title={t('documents')} hint={t('documentsHint')} />
             <HubCard href={`/rental/projects/${projectId}/rundown`} icon="rundown" title={t('rundown')} hint={t('rundownHint')} />
           </div>
         </div>

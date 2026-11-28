@@ -89,11 +89,14 @@
     "rsvpsToReview": "Confirmaciones por revisar",
     "guestsToReview": "{count, plural, one {# invitado} other {# invitados}} por revisar",
     "payments": "Pagos",
-    "footer": "Los recordatorios de pago empiezan 7 días antes del vencimiento y se repiten cada día hasta que se pague.",
+    "footer": "Los recordatorios de pago empiezan 7 días antes del vencimiento, cada día hasta que se paguen. Los documentos de proveedores se quedan aquí hasta que los abras o los respondas.",
     "overdueDays": "{count, plural, one {Vencido hace # día} other {Vencido hace # días}}",
     "dueToday": "Vence hoy",
     "dueTomorrow": "Vence mañana",
-    "dueInDays": "Vence en {count} días"
+    "dueInDays": "Vence en {count} días",
+    "vendorGroup": "Documentos y respuestas de proveedores",
+    "vendorSent": "{vendor}: {label}",
+    "vendorNotes": "{count, plural, one {# nota nueva} other {# notas nuevas}} de {vendor}"
   },
   "Dates": {
     "today": "Hoy",
@@ -237,7 +240,8 @@
     "requestNotFound": "Esa solicitud ya no existe.",
     "vendorLineNotAllowed": "Solo quien puede editar este proyecto puede cambiar las solicitudes a un proveedor.",
     "vendorLineInvalid": "Escribe lo que necesitas (hasta 300 caracteres). La cantidad, si la hay, debe ser 1 o más.",
-    "vendorLineTooMany": "Ese proveedor ya tiene 50 solicitudes en este proyecto."
+    "vendorLineTooMany": "Ese proveedor ya tiene 50 solicitudes en este proyecto.",
+    "vendorNoteInvalid": "Escribe una nota (hasta 1000 caracteres)."
   },
   "Capacity": {
     "seated": "Sentados",
@@ -1761,7 +1765,7 @@
   },
   "ProjectVendors": {
     "title": "Proveedores de este proyecto",
-    "help": "Los proveedores que añadas pueden consultar este proyecto, solo en lectura: los materiales, el plano 2D, el cronograma y el guion del día. Nunca ven invitados, pagos ni documentos. También aparecen en tu lista de proveedores del cronograma y del guion del día, con los datos de contacto que ellos han introducido. Los proveedores sin cuenta de Venuria se añaden allí con «+ Nuevo proveedor».",
+    "help": "Los proveedores que añadas pueden consultar este proyecto, solo en lectura: los materiales, el plano 2D, el cronograma y el guion del día. Nunca ven invitados ni pagos, y solo ven un documento si lo etiquetas con su nombre y marcas «Compartir con este proveedor». También aparecen en tu lista de proveedores del cronograma y del guion del día, con los datos de contacto que ellos han introducido. Los proveedores sin cuenta de Venuria se añaden allí con «+ Nuevo proveedor».",
     "none": "Todavía no has añadido proveedores.",
     "remove": "Quitar",
     "choose": "Elige un proveedor…",
@@ -1788,7 +1792,7 @@
     "none": "Todavía ningún planificador te ha añadido a un proyecto.",
     "noDate": "Sin fecha de evento",
     "backToProjects": "← Proyectos",
-    "readOnlyNote": "Puedes consultar este proyecto, pero no modificarlo. No se muestran invitados, pagos ni documentos.",
+    "readOnlyNote": "Puedes consultar este proyecto, pero no modificarlo. No se muestran invitados ni pagos. Los documentos aparecen solo cuando el planificador los comparte contigo.",
     "map": "Plano 2D",
     "mapHint": "Mira dónde está colocado todo en cada sala",
     "materials": "Materiales",
@@ -1808,7 +1812,9 @@
     "requestPending": "Pendiente de tu respuesta",
     "requestAccepted": "Aceptado",
     "requestAcceptedPart": "Has aceptado {granted} de {asked}",
-    "requestDeclined": "Rechazado"
+    "requestDeclined": "Rechazado",
+    "documents": "Documentos y notas",
+    "documentsHint": "Propuestas, contratos y notas con el planificador"
   },
   "VendorSettings": {
     "title": "Ajustes",
@@ -1843,5 +1849,43 @@
     "acceptPart": "Aceptar {count} de {asked}",
     "decline": "Rechazar",
     "overFree": "Solo hay {free} libres ese día."
+  },
+  "VendorBell": {
+    "aria": "Notificaciones",
+    "ariaNew": "Notificaciones, {count} nuevas",
+    "empty": "Nada requiere tu atención.",
+    "sharedFile": "El planificador compartió {label}",
+    "newNotes": "{count, plural, one {# nota nueva} other {# notas nuevas}} del planificador"
+  },
+  "VendorDocs": {
+    "title": "Documentos y notas",
+    "intro": "Envía propuestas, borradores de contrato y facturas al planificador, y habla de ellos en las notas. Solo ves lo que el planificador ha compartido contigo. Al enviar una nueva versión, las anteriores siguen disponibles.",
+    "send": "Enviar un documento",
+    "sendButton": "Enviar un documento",
+    "sendNow": "Enviar",
+    "nothingYet": "Todavía no hay nada. El planificador abre un hilo por cada tema, p. ej. Flores. También puedes enviar un documento sin hilo.",
+    "somethingWrong": "Algo salió mal. Inténtalo de nuevo.",
+    "sentByYou": "Enviado por ti",
+    "fromPlanner": "Del planificador",
+    "statusPending": "Pendiente del planificador",
+    "statusAccepted": "Aceptado",
+    "statusChanges": "Cambios solicitados",
+    "plannerNote": "Nota del planificador: {note}",
+    "newVersion": "Enviar nueva versión",
+    "previousVersions": "{count, plural, one {# versión anterior} other {# versiones anteriores}}",
+    "open": "Abrir",
+    "waitingForYou": "Pendiente de ti",
+    "docCount": "{count, plural, =0 {Sin documentos} one {# documento} other {# documentos}}",
+    "noteCount": "{count, plural, =0 {Sin notas} one {# nota} other {# notas}}",
+    "noNotes": "Todavía no hay notas.",
+    "noteInput": "Escribe una nota para el planificador…",
+    "sendNote": "Enviar",
+    "aDocument": "un documento",
+    "decisionAccepted": "Aceptado: {doc}",
+    "decisionChanges": "Cambios solicitados: {doc}",
+    "otherDocs": "Otros documentos",
+    "thread": "Solicitud",
+    "noThread": "Sin solicitud",
+    "newVersionHint": "Nueva versión de «{label}»: será la v{next}. El nombre y el tipo no cambian."
   }
 }

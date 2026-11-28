@@ -4,6 +4,8 @@ import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
 import type { DbDocumentKind, DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db'
 import { addThreadNote, decideDocument } from '@/app/planner/projectVendorActions'
+import { markDocumentOpened, markThreadSeen } from '@/app/planner/notificationActions'
+import { requestBellRefresh } from '@/lib/notifications'
 import {
   deleteDocumentGroup,
   deleteProjectDocument,
@@ -112,6 +114,8 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
   const openDocument = (doc: DbProjectDocument) =>
     run(doc.id, async () => {
+      // A vendor's document leaves the bell once it is opened (migration 062).
+      if (doc.uploaded_by_vendor) void markDocumentOpened(doc.id).then(requestBellRefresh)
       // Open the tab synchronously (inside the click) so popup blockers allow it,
       // then point it at the short-lived signed URL.
       const w = window.open('', '_blank')
@@ -178,6 +182,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
       )
       setAnsweringId(null)
       setAnswerNote('')
+      requestBellRefresh()
       router.refresh()
     })
 
@@ -625,6 +630,7 @@ function ThreadsPanel({
       const r = await addThreadNote(projectId, threadId, body)
       if (r.error) throw new Error(r.error)
       setDraft((cur) => ({ ...cur, [threadId]: '' }))
+      requestBellRefresh()
       router.refresh()
     })
 
@@ -645,7 +651,10 @@ function ThreadsPanel({
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={panel}
-                onClick={() => setOpen((cur) => { const n = new Set(cur); if (n.has(th.id)) n.delete(th.id); else n.add(th.id); return n })}
+                onClick={() => {
+                  if (!isOpen) void markThreadSeen(th.id).then(requestBellRefresh)
+                  setOpen((cur) => { const n = new Set(cur); if (n.has(th.id)) n.delete(th.id); else n.add(th.id); return n })
+                }}
                 className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left text-sm"
               >
                 <span aria-hidden className={`text-xs text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`}>▶</span>
