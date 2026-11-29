@@ -117,10 +117,50 @@ export default async function LandingTestPage() {
         {/* Product showcase */}
         <section className="mx-auto max-w-6xl space-y-16 px-4 pb-16 md:space-y-24 md:pb-24">
           {([
-            { k: 'f3', visual: <SeatingMockup label={t('f3Title')} /> },
-            { k: 'f4', visual: <RsvpMockup label={t('f4Title')} yes={t('mockYes')} no={t('mockNo')} diet={t('mockDiet')} names={t('mockCoupleNames')} /> },
-            { k: 'f5', visual: <PaymentsMockup label={t('f5Title')} paid={t('mockPaid')} due={t('mockDue')} /> },
-            { k: 'f7', visual: <TimetableMockup label={t('f7Title')} items={[['12:00', t('mockCeremony')], ['13:30', t('mockCocktail')], ['15:00', t('mockDinner')], ['19:00', t('mockDance')]]} /> },
+            {
+              k: 's1',
+              visual: <SeatingMockup label={t('s1Title')} guests={t('mockGuests')} names={['Anna L.', 'Marc B.', 'Pau R.', 'Clara E.']} />,
+            },
+            {
+              k: 's2',
+              visual: (
+                <RsvpMockup
+                  label={t('s2Title')} invited={t('mockInvited')} names={t('mockCoupleNames')} venueDate={t('mockVenueDate')}
+                  yes={t('mockYes')} no={t('mockNo')} programme={t('mockProgramme')}
+                  days={[[t('mockDay1'), t('mockDay1Text')], [t('mockDay2'), t('mockDay2Text')], [t('mockDay3'), t('mockDay3Text')]]}
+                  hotels={t('mockHotels')} hotelList={[['Hotel Mirador', t('mockMin')], ['Casa del Mar', t('mockMin2')]]} map={t('mockMap')}
+                  replies={t('mockReplies')} accepted={t('mockAccepted')} declined={t('mockDeclined')} allergy={t('mockAllergy')}
+                />
+              ),
+            },
+            {
+              k: 's3',
+              visual: (
+                <PaymentsMockup
+                  label={t('s3Title')}
+                  rows={[
+                    { vendor: 'Casa Flora', kind: t('mockDepositKind'), amount: '\u20ac1,200', status: t('mockPaid'), paid: true },
+                    { vendor: 'Catering Sol', kind: t('mockFirstKind'), amount: '\u20ac4,800', status: t('mockPaid'), paid: true },
+                    { vendor: 'DJ Marea', kind: t('mockDepositKind'), amount: '\u20ac900', status: t('mockDueIn', { days: 6 }), paid: false },
+                    { vendor: 'Rentals Norte', kind: t('mockFinalKind'), amount: '\u20ac650', status: t('mockDueIn', { days: 21 }), paid: false },
+                  ]}
+                />
+              ),
+            },
+            {
+              k: 's4',
+              visual: (
+                <TimetableMockup
+                  label={t('s4Title')}
+                  items={[
+                    { time: '12:00', title: t('mockCeremony') },
+                    { time: '13:30', title: t('mockCocktail') },
+                    { time: '15:00', title: t('mockDinner'), vendor: 'Catering Sol' },
+                    { time: '19:00', title: t('mockDanceParty'), vendor: 'DJ Marea' },
+                  ]}
+                />
+              ),
+            },
           ] as const).map(({ k, visual }, i) => (
             <div key={k} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
               <div className={i % 2 === 1 ? 'md:order-2' : ''}>

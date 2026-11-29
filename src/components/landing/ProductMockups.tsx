@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import Image from 'next/image'
 
 /** Illustrated product mockups for the landing page. Hand-built, not screenshots; names and figures are invented. */
 function Frame({ children, label }: { children: ReactNode; label: string }) {
@@ -9,71 +10,131 @@ function Frame({ children, label }: { children: ReactNode; label: string }) {
         <span className="h-2.5 w-2.5 rounded-full bg-gray-300" />
         <span className="h-2.5 w-2.5 rounded-full bg-gray-300" />
       </div>
-      <div aria-hidden="true" className="p-5">{children}</div>
+      <div aria-hidden="true">{children}</div>
     </div>
   )
 }
 
-const NAMES = ['JM', 'FK', 'AL', 'PR', 'SO', 'DT', 'MB', 'CE']
+function Cursor({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden="true">
+      <path d="M5 3l14 8-6 1.8L9.8 19z" fill="#221e1c" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
-export function SeatingMockup({ label }: { label: string }) {
+const SEATS = ['JM', 'FK', 'AL', 'PR', 'SO', 'DT', 'MB', 'CE']
+
+export function SeatingMockup({ label, guests, names }: { label: string; guests: string; names: string[] }) {
+  const cx = 110, cy = 110
   return (
     <Frame label={label}>
-      <svg viewBox="0 0 320 220" className="w-full">
-        {[[80, 110, 3], [240, 110, 5]].map(([cx, cy, vip]) => (
-          <g key={cx}>
-            <circle cx={cx} cy={cy} r={36} className="fill-white stroke-brand-500" strokeWidth={1.5} />
-            {NAMES.map((n, i) => {
+      <div className="grid grid-cols-[1.25fr_1fr]">
+        <div className="relative bg-gray-50 p-3">
+          <svg viewBox="0 0 220 220" className="w-full">
+            <circle cx={cx} cy={cy} r={34} className="fill-white stroke-brand-500" strokeWidth={1.5} />
+            {SEATS.map((n, i) => {
               const a = (i / 8) * Math.PI * 2 - Math.PI / 2
-              const x = cx + Math.cos(a) * 56
-              const y = cy + Math.sin(a) * 56
-              const filled = i < (vip as number) + 2
+              const x = cx + Math.cos(a) * 54
+              const y = cy + Math.sin(a) * 54
+              const selected = i === 2
+              const filled = i < 2 || i === 6 || i === 7
               return (
                 <g key={n}>
-                  <circle cx={x} cy={y} r={14} className={filled ? 'fill-brand-100 stroke-brand-400' : 'fill-gray-50 stroke-gray-300'} strokeWidth={1} />
+                  <circle
+                    cx={x} cy={y} r={14}
+                    className={selected ? 'fill-brand-500 stroke-brand-700' : filled ? 'fill-brand-100 stroke-brand-400' : 'fill-white stroke-gray-300'}
+                    strokeWidth={selected ? 2 : 1}
+                  />
                   {filled && <text x={x} y={y + 3.5} textAnchor="middle" className="fill-brand-800" style={{ fontSize: 9, fontWeight: 600 }}>{n}</text>}
                 </g>
               )
             })}
-          </g>
-        ))}
-      </svg>
-    </Frame>
-  )
-}
-
-export function RsvpMockup({ label, yes, no, diet, names }: { label: string; yes: string; no: string; diet: string; names: string }) {
-  return (
-    <Frame label={label}>
-      <div className="mx-auto max-w-xs space-y-4 text-center">
-        <p className="font-serif text-3xl font-semibold text-gray-900">{names}</p>
-        <p className="text-xs uppercase tracking-widest text-brand-600">14.06.2027</p>
-        <div className="grid grid-cols-2 gap-2">
-          <span className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white">{yes}</span>
-          <span className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700">{no}</span>
+          </svg>
+          {/* Mouse pointer resting on the selected chair (right of the table) */}
+          <Cursor className="absolute h-8 w-8 drop-shadow-md" style={{ left: '72%', top: '46%' }} />
         </div>
-        <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-left text-xs text-gray-500">{diet}</div>
+        <div className="border-l border-gray-200 bg-white p-3">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{guests}</p>
+          <ul className="space-y-1.5 text-sm">
+            {names.map((n, i) => (
+              <li key={n} className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${i === 0 ? 'border-brand-400 bg-brand-50 text-brand-800' : 'border-gray-200 text-gray-700'}`}>
+                <span className={`h-2 w-2 rounded-full ${i === 0 ? 'bg-brand-500' : 'bg-gray-300'}`} />
+                {n}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </Frame>
   )
 }
 
-export function PaymentsMockup({ label, paid, due }: { label: string; paid: string; due: string }) {
-  const rows: [string, string, boolean][] = [
-    ['Casa Flora', '€1,200', true],
-    ['Catering Sol', '€4,800', true],
-    ['DJ Marea', '€900', false],
-    ['Rentals Norte', '€650', false],
-  ]
+export function RsvpMockup(p: {
+  label: string; invited: string; names: string; venueDate: string; yes: string; no: string
+  programme: string; days: [string, string][]; hotels: string; hotelList: [string, string][]; map: string
+  replies: string; accepted: string; declined: string; allergy: string
+}) {
+  return (
+    <Frame label={p.label}>
+      <div className="relative h-64 w-full">
+        <Image src="/landing/rsvp-hero.jpg" alt="" fill sizes="(min-width: 768px) 560px, 100vw" className="object-cover object-[30%_20%]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+        <div className="absolute inset-x-0 bottom-3 text-center text-white">
+          <p className="text-[10px] uppercase tracking-[0.2em]">{p.invited}</p>
+          <p className="font-serif text-3xl font-semibold leading-tight">{p.names}</p>
+          <p className="text-[11px]">{p.venueDate}</p>
+        </div>
+      </div>
+      <div className="space-y-4 p-5">
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <span className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white">{p.yes}</span>
+          <span className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-700">{p.no}</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-gray-200 p-3">
+            <p className="mb-2 text-xs font-semibold text-gray-800">{p.programme}</p>
+            <ul className="space-y-1.5 text-xs text-gray-600">
+              {p.days.map(([d, t]) => (
+                <li key={d}><span className="font-medium text-brand-700">{d}</span> · {t}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-lg border border-gray-200 p-3">
+            <p className="mb-2 text-xs font-semibold text-gray-800">{p.hotels}</p>
+            <ul className="space-y-1.5 text-xs text-gray-600">
+              {p.hotelList.map(([h, d]) => (
+                <li key={h} className="flex justify-between gap-2"><span>{h}</span><span className="text-gray-400">{d}</span></li>
+              ))}
+            </ul>
+            <p className="mt-2 inline-block rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700">{p.map}</p>
+          </div>
+        </div>
+        <div className="rounded-lg bg-gray-50 p-3">
+          <p className="mb-2 text-xs font-semibold text-gray-800">{p.replies}</p>
+          <ul className="space-y-1.5 text-xs">
+            <li className="flex flex-wrap items-center gap-2"><span className="font-medium text-gray-800">Sara P.</span><span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">{p.accepted}</span><span className="text-gray-500">{p.allergy}</span></li>
+            <li className="flex flex-wrap items-center gap-2"><span className="font-medium text-gray-800">Tom R.</span><span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700">{p.declined}</span></li>
+          </ul>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
+export function PaymentsMockup({ label, rows }: { label: string; rows: { vendor: string; kind: string; amount: string; status: string; paid: boolean }[] }) {
   return (
     <Frame label={label}>
-      <ul className="divide-y divide-gray-200 text-sm">
-        {rows.map(([name, amount, isPaid]) => (
-          <li key={name} className="flex items-center justify-between py-3">
-            <span className="font-medium text-gray-800">{name}</span>
+      <ul className="divide-y divide-gray-200 p-5 text-sm">
+        {rows.map((r) => (
+          <li key={r.vendor} className="flex items-center justify-between gap-3 py-3">
+            <span>
+              <span className="block font-medium text-gray-800">{r.vendor}</span>
+              <span className="block text-xs text-gray-500">{r.kind}</span>
+            </span>
             <span className="flex items-center gap-3">
-              <span className="text-gray-600">{amount}</span>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${isPaid ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>{isPaid ? paid : due}</span>
+              <span className="text-gray-600">{r.amount}</span>
+              <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${r.paid ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
             </span>
           </li>
         ))}
@@ -82,14 +143,17 @@ export function PaymentsMockup({ label, paid, due }: { label: string; paid: stri
   )
 }
 
-export function TimetableMockup({ label, items }: { label: string; items: [string, string][] }) {
+export function TimetableMockup({ label, items }: { label: string; items: { time: string; title: string; vendor?: string }[] }) {
   return (
     <Frame label={label}>
-      <ol className="space-y-3">
-        {items.map(([time, title]) => (
-          <li key={time} className="flex items-center gap-4">
-            <span className="w-12 text-sm font-medium tabular-nums text-brand-700">{time}</span>
-            <span className="flex-1 rounded-lg border-l-4 border-brand-400 bg-brand-50 px-3 py-2 text-sm text-gray-800">{title}</span>
+      <ol className="space-y-3 p-5">
+        {items.map((it) => (
+          <li key={it.time} className="flex items-center gap-4">
+            <span className="w-12 text-sm font-medium tabular-nums text-brand-700">{it.time}</span>
+            <span className="flex flex-1 items-center justify-between gap-2 rounded-lg border-l-4 border-brand-400 bg-brand-50 px-3 py-2 text-sm text-gray-800">
+              {it.title}
+              {it.vendor && <span className="rounded-full bg-white px-2 py-0.5 text-xs text-brand-700 shadow-sm">{it.vendor}</span>}
+            </span>
           </li>
         ))}
       </ol>
