@@ -57,13 +57,12 @@ export default function SourcingCell({
 
   return (
     <div className="space-y-1.5">
-      <p className="text-xs text-gray-600">
-        {t('fromVenue', { count: fromVenue })}
-        {stillShort > 0 && <span className="ml-2 font-medium text-amber-700">{t('notCoveredYet', { count: stillShort })}</span>}
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-600">
+        <span>{t('fromVenue', { count: fromVenue })}</span>
+        {stillShort > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800">{t('notCoveredYet', { count: stillShort })}</span>}
+        {options.length === 0 && stillShort > 0 && <span className="text-red-500">{t('noRentalStock')}</span>}
       </p>
-      {options.length === 0 ? (
-        stillShort > 0 && <p className="text-xs text-red-500">{t('noRentalStock')}</p>
-      ) : (
+      {options.length === 0 ? null : (
         options.map((o) => {
           const available = Math.max(0, o.stock - o.committed)
           const cap = available
@@ -77,7 +76,7 @@ export default function SourcingCell({
                   onBlur={(e) => save(o, e.target.value)}
                   disabled={pending}
                   aria-label={t('rentFrom', { company: o.companyName })}
-                  className="w-16 rounded border border-gray-300 px-2 py-1 text-right"
+                  className="w-16 rounded-lg border border-gray-200 px-2 py-1 text-right"
                 />
               ) : (
                 <span className="font-medium">{values[o.companyId] ?? 0}</span>

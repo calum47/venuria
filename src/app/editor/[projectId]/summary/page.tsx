@@ -160,13 +160,13 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
     <SummaryShell projectId={projectId} title={title}>
       {exportData && <ExportPanel data={exportData} />}
       {totalShortfallItems > 0 && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
           {t('exceed', { count: totalShortfallItems, venue: venueName })}
         </div>
       )}
 
-      <table className="w-full text-sm bg-white rounded-xl border border-gray-100 overflow-hidden">
-        <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
+      <table className="w-full text-sm bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <thead className="bg-gray-50/70 text-gray-400 text-[11px] uppercase tracking-wide">
           <tr>
             <th className="text-left px-4 py-2 font-medium">{t('colItem')}</th>
             <th className="text-right px-4 py-2 font-medium">{t('colPlaced')}</th>
@@ -176,8 +176,8 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
         </thead>
         <tbody className="divide-y divide-gray-100">
           {rows.map((row) => (
-            <tr key={row.id} className={row.shortfall > 0 ? 'bg-amber-50' : undefined}>
-              <td className="px-4 py-2.5 text-gray-900">
+            <tr key={row.id} className={row.shortfall > 0 ? 'bg-amber-50/60' : undefined}>
+              <td className="px-4 py-2 text-gray-900">
                 {row.name}
                 {row.onTables > 0 && (
                   <span className="ml-2 text-xs text-gray-400">
@@ -185,11 +185,11 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
                   </span>
                 )}
               </td>
-              <td className="px-4 py-2.5 text-right text-gray-700">{row.used}</td>
-              <td className="px-4 py-2.5 text-right text-gray-700">
+              <td className="px-4 py-2 text-right tabular-nums text-gray-700">{row.used}</td>
+              <td className="px-4 py-2 text-right tabular-nums text-gray-700">
                 {row.isStockTracked ? row.venueStock : <span className="text-gray-300">{t('notTracked')}</span>}
               </td>
-              <td className="px-4 py-2.5">
+              <td className="px-4 py-2">
                 {row.isStockTracked ? (
                   <SourcingCell
                     projectId={projectId} itemId={row.id} used={row.used} venueStock={row.venueStock}
@@ -215,9 +215,9 @@ function ZoneLegend({ zones, roomNameById }: { zones: ProjectZone[]; roomNameByI
   const byRoom = new Map<string, ProjectZone[]>()
   for (const z of zones) byRoom.set(z.roomId, [...(byRoom.get(z.roomId) ?? []), z])
   return (
-    <section className="mt-8">
-      <h2 className="text-sm font-semibold text-gray-900 mb-2">{t('zones')}</h2>
-      <div className="bg-white rounded-xl border border-gray-100 divide-y divide-gray-100">
+    <section className="mt-6">
+      <h2 className="text-lg font-medium text-gray-900 mb-2">{t('zones')}</h2>
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm divide-y divide-gray-100">
         {[...byRoom.entries()].map(([roomId, roomZones]) => (
           <div key={roomId} className="px-4 py-3">
             <p className="text-xs text-gray-400 uppercase tracking-wide mb-1.5">{roomNameById.get(roomId) ?? t('room')}</p>
@@ -248,15 +248,13 @@ function SummaryShell({
 }) {
   const t = useTranslations('Summary')
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex items-center justify-between mb-2">
-          <h1 className="text-3xl font-semibold text-gray-900">{t('title', { title })}</h1>
-          <Link href={`/editor/${projectId}`} className="text-sm text-blue-600 hover:underline">
-            {t('backToEditor')}
-          </Link>
-        </div>
-        <p className="text-sm text-gray-500 mb-6">
+    <main className="min-h-screen bg-gray-50 px-4 sm:px-6 py-10">
+      <div className="max-w-5xl mx-auto">
+        <Link href={`/editor/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">
+          {t('backToEditor')}
+        </Link>
+        <h1 className="mt-3 text-3xl font-semibold text-gray-900">{t('title', { title })}</h1>
+        <p className="mt-1 mb-6 max-w-3xl text-sm text-gray-500">
           {t('intro')}
         </p>
         {children}
