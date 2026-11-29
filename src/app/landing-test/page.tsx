@@ -3,11 +3,10 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { Rings } from '@/components/brand/Rings'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
+import { DemoForm } from '@/components/landing/DemoForm'
+import { LogoCarousel, type LogoItem } from '@/components/landing/LogoCarousel'
 import { FloorPlanMock } from '@/components/landing/FloorPlanMock'
 import { PaymentsMockup, RsvpMockup, SeatingMockup, TimetableMockup } from '@/components/landing/ProductMockups'
-
-// TODO before launch: this mailbox must exist (no email system is configured yet), or point it at a form.
-const CONTACT_EMAIL = 'hello@venuria.app'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Landing')
@@ -24,6 +23,11 @@ const PLANS = [
   { key: 'planVenue', featured: false },
   { key: 'planRental', featured: false },
 ] as const
+// Placeholder slots until real logos are added (with each company's permission): see LogoCarousel.
+const LOGOS: LogoItem[] = [
+  { name: 'Planner', kind: 'planner' }, { name: 'Vendor', kind: 'vendor' }, { name: 'Planner', kind: 'planner' }, { name: 'Vendor', kind: 'vendor' },
+  { name: 'Planner', kind: 'planner' }, { name: 'Vendor', kind: 'vendor' }, { name: 'Planner', kind: 'planner' }, { name: 'Vendor', kind: 'vendor' },
+]
 const FAQS = ['faq1', 'faq2', 'faq3', 'faq4', 'faq5'] as const
 
 function Icon({ d }: { d: string }) {
@@ -47,7 +51,6 @@ const ICONS = [
 
 export default async function LandingTestPage() {
   const t = await getTranslations('Landing')
-  const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t('mailSubject'))}`
   const btnPrimary =
     'inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40'
   const btnSecondary =
@@ -71,7 +74,7 @@ export default async function LandingTestPage() {
           <div className="flex items-center gap-3">
             <LanguageSwitcher className="hidden sm:inline-flex" />
             <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-brand-700">{t('navLogin')}</Link>
-            <a href={mail} className={`${btnPrimary} hidden sm:inline-flex`}>{t('navCta')}</a>
+            <a href="#demo" className={`${btnPrimary} hidden sm:inline-flex`}>{t('navCta')}</a>
           </div>
         </nav>
       </header>
@@ -82,16 +85,22 @@ export default async function LandingTestPage() {
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
             <div>
               <p className="text-xs font-medium uppercase tracking-widest text-brand-600">{t('heroEyebrow')}</p>
-              <h1 className="mt-4 font-serif text-5xl font-semibold leading-tight md:text-6xl">{t('heroTitle')}</h1>
+              <h1 className="mt-4 font-serif text-5xl font-semibold leading-tight md:text-5xl">{t('heroTitle')}</h1>
               <p className="mt-5 max-w-xl text-lg text-gray-600">{t('heroBody')}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <a href={mail} className={btnPrimary}>{t('heroCta')}</a>
+                <a href="#demo" className={btnPrimary}>{t('heroCta')}</a>
                 <a href="#features" className={btnSecondary}>{t('heroSecondary')}</a>
               </div>
               <p className="mt-4 text-sm text-gray-500">{t('heroNote')}</p>
             </div>
             <FloorPlanMock title={t('mockTitle')} seated={t('mockSeated')} tables={t('mockTables')} />
           </div>
+        </section>
+
+        {/* Used by */}
+        <section className="border-b border-gray-200 bg-white py-8">
+          <p className="mb-5 text-center text-xs font-medium uppercase tracking-widest text-gray-500">{t('usedByTitle')}</p>
+          <LogoCarousel items={LOGOS} placeholders={{ planner: t('usedByPlanner'), vendor: t('usedByVendor') }} />
         </section>
 
         {/* Features */}
@@ -226,7 +235,7 @@ export default async function LandingTestPage() {
                     </li>
                   ))}
                 </ul>
-                <a href={mail} className={`${featured ? btnPrimary : btnSecondary} mt-6`}>{t('planCta')}</a>
+                <a href="#demo" className={`${featured ? btnPrimary : btnSecondary} mt-6`}>{t('planCta')}</a>
               </div>
             ))}
           </div>
@@ -250,16 +259,18 @@ export default async function LandingTestPage() {
           </div>
         </section>
 
-        {/* Closing CTA */}
-        <section className="bg-gradient-to-b from-brand-50 to-gray-50">
-          <div className="mx-auto max-w-3xl px-4 py-16 text-center md:py-20">
-            <h2 className="font-serif text-4xl font-semibold">{t('ctaTitle')}</h2>
-            <p className="mt-3 text-gray-600">{t('ctaBody')}</p>
-            <a href={mail} className={`${btnPrimary} mt-6`}>{t('ctaButton')}</a>
-            <p className="mt-5 text-sm text-gray-500">
-              {t('loginPrompt')}{' '}
-              <Link href="/login" className="font-medium text-brand-700 hover:underline">{t('loginLink')}</Link>
-            </p>
+        {/* Request a demo */}
+        <section id="demo" className="scroll-mt-20 bg-gradient-to-b from-brand-50 to-gray-50">
+          <div className="mx-auto grid max-w-5xl items-start gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
+            <div>
+              <h2 className="font-serif text-4xl font-semibold">{t('ctaTitle')}</h2>
+              <p className="mt-3 text-gray-600">{t('ctaBody')}</p>
+              <p className="mt-6 text-sm text-gray-500">
+                {t('loginPrompt')}{' '}
+                <Link href="/login" className="font-medium text-brand-700 hover:underline">{t('loginLink')}</Link>
+              </p>
+            </div>
+            <DemoForm />
           </div>
         </section>
       </main>
