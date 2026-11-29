@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getVendorContext } from '@/lib/supabase/vendorContext'
 import { formatDate, countdownLabel } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
-import { hubCardClass as card } from '@/components/brand/HubCard'
+import { daysUntil } from '@/lib/projectDates'
 import VendorShell from '@/components/vendor/VendorShell'
 
 /** The projects a planner has added this vendor to. RLS only returns those. */
@@ -36,29 +36,40 @@ export default async function VendorProjectsPage() {
 
   return (
     <VendorShell ctx={ctx}>
-      <main className="px-4 sm:px-6 py-10">
-        <div className="max-w-5xl mx-auto space-y-6">
+      <main className="px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-4xl space-y-5">
           <div>
             <h1 className="text-3xl font-semibold text-gray-900">{t('title')}</h1>
             <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
           </div>
           {projects.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-gray-300 bg-white px-4 py-8 text-center text-sm text-gray-500">{t('none')}</p>
+            <p className="rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center text-sm text-gray-500">{t('none')}</p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
               {projects.map((p) => {
                 const venue = p.venues?.name ?? tc('unknownVenue')
+                const past = p.event_date ? daysUntil(p.event_date) < 0 : false
                 return (
-                  <Link key={p.id} href={`/rental/projects/${p.id}`} className={card}>
-                    <p className="font-medium text-gray-900">{projectTitle(p.couple_names, venue)}</p>
-                    <p className="mt-1 text-sm text-gray-500">
-                      {p.couple_names?.trim() ? `${venue} · ` : ''}
-                      {p.event_date ? `${formatDate(p.event_date, locale)} · ${countdownLabel(p.event_date, tdates)}` : t('noDate')}
-                    </p>
-                  </Link>
+                  <li key={p.id}>
+                    <Link href={`/rental/projects/${p.id}`} className={`flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50/70 ${past ? 'opacity-50' : ''}`}>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-gray-900">{projectTitle(p.couple_names, venue)}</p>
+                        <p className="truncate text-sm text-gray-500">
+                          {p.couple_names?.trim() ? `${venue} · ` : ''}
+                          {p.event_date ? formatDate(p.event_date, locale) : t('noDate')}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        {p.event_date && (
+                          <span className={`rounded-full px-2.5 py-0.5 text-xs ${past ? 'bg-gray-100 text-gray-500' : 'bg-brand-50 text-brand-800'}`}>{countdownLabel(p.event_date, tdates)}</span>
+                        )}
+                        <span aria-hidden className="text-gray-300">›</span>
+                      </div>
+                    </Link>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           )}
         </div>
       </main>
