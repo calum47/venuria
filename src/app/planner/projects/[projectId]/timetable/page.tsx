@@ -49,8 +49,8 @@ export default async function TimetablePage({ params }: { params: Promise<Params
   const title = projectTitle(project.couple_names, venueName)
 
   return (
-    <main className="p-8">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <main className="px-4 py-10 sm:px-6">
+      <div className="max-w-6xl mx-auto space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
@@ -60,7 +60,7 @@ export default async function TimetablePage({ params }: { params: Promise<Params
               {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}
             </p>
           </div>
-          <Link href={`/planner/projects/${projectId}/rundown`} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
+          <Link href={`/planner/projects/${projectId}/rundown`} className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
             {t('openRundown')}
           </Link>
         </div>

@@ -22,7 +22,6 @@ import {
   formatMin,
   formatRange,
   layoutColumns,
-  readableText,
   resizeEnd,
   resolveTimes,
   shiftBlock,
@@ -65,6 +64,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
   const [activeDayId, setActiveDayId] = useState<string | null>(initialDays[0]?.id ?? null)
   const [editing, setEditing] = useState<Editing>(null)
   const [showVendors, setShowVendors] = useState(false)
+  const [editDayId, setEditDayId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -182,9 +182,9 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           <button
             key={d.id}
             type="button"
-            onClick={() => { setActiveDayId(d.id); setEditing(null) }}
+            onClick={() => { setActiveDayId(d.id); setEditing(null); setEditDayId(null) }}
             aria-pressed={d.id === day?.id}
-            className={`rounded-full border px-3 py-1 text-sm ${d.id === day?.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}
+            className={`rounded-full border px-3 py-1 text-sm ${d.id === day?.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
           >
             {d.label}{d.day_date ? ` · ${shortDay(d.day_date, locale)}` : ''}
           </button>
@@ -202,26 +202,36 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
         </div>
       ) : (
         <>
-          {!readOnly && <DayBar key={day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {vendors.length > 0 && (
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600" aria-label={tr('vendorColours')}>
+                {vendors.map((v) => (
+                  <span key={v.id} className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: v.colour }} />
+                    {v.name}
+                  </span>
+                ))}
+              </div>
+            )}
+            <span className="flex-1" />
+            {!readOnly && <p className="text-[11px] text-gray-400">{tr('gridHelp')}</p>}
+            {!readOnly && (
+              <button
+                type="button"
+                aria-expanded={editDayId === day.id}
+                onClick={() => setEditDayId(editDayId === day.id ? null : day.id)}
+                className="rounded-full px-2.5 py-1 text-xs text-gray-500 hover:text-gray-800"
+              >
+                {tr('editDay')}
+              </button>
+            )}
+          </div>
 
-          {vendors.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 text-xs text-gray-600" aria-label={tr('vendorColours')}>
-              {vendors.map((v) => (
-                <span key={v.id} className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: v.colour }} />
-                  {v.name}
-                </span>
-              ))}
-            </div>
-          )}
+          {!readOnly && <DayBar key={day.id} open={editDayId === day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
 
-          {!readOnly && <p className="text-xs text-gray-500">
-            {tr('gridHelp', { min: DRAG_SNAP_MIN })}
-          </p>}
-
-          <div data-tour="timetable-grid" className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+          <div data-tour="timetable-grid" className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
             <div className="flex" style={{ minWidth: 480 }}>
-              <div className="relative w-20 shrink-0 border-r border-gray-100" style={{ height: heightPx }} aria-hidden>
+              <div className="relative w-16 shrink-0 border-r border-gray-100" style={{ height: heightPx }} aria-hidden>
                 {hours.map((m) => (
                   <span key={m} className="absolute right-2 -translate-y-1/2 text-xs text-gray-400" style={{ top: (m - range.from) * PX_PER_MIN }}>
                     {m === range.from ? '' : formatMin(m)}
@@ -230,14 +240,15 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
               </div>
               <div ref={gridRef} className={`relative flex-1 ${readOnly ? '' : 'cursor-cell'}`} style={{ height: heightPx }} onClick={onGridClick} data-testid="timetable-grid">
                 {hours.map((m) => (
-                  <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-gray-100" style={{ top: (m - range.from) * PX_PER_MIN }} />
+                  <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-gray-100/80" style={{ top: (m - range.from) * PX_PER_MIN }} />
                 ))}
                 {dayBlocks.map((b) => {
                   const t = previewTimes(b)
                   const layout = columns.get(b.id) ?? { col: 0, cols: 1 }
                   const v = b.vendor_id ? vendorById.get(b.vendor_id) : undefined
-                  const bg = v?.colour ?? NO_VENDOR_COLOUR
-                  const fg = v ? readableText(v.colour) : '#111827'
+                  const bar = v?.colour ?? NO_VENDOR_COLOUR
+                  // A light tint of the vendor's colour (hex + 22% alpha) with a solid bar on the left: dark text always reads.
+                  const bg = v && /^#[0-9a-f]{6}$/i.test(v.colour) ? `${v.colour}38` : '#f3f4f6'
                   const height = Math.max(MIN_BLOCK_PX, (t.end - t.start) * PX_PER_MIN)
                   const isDragging = drag?.id === b.id
                   return (
@@ -251,15 +262,16 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                       onPointerMove={onPointerMove}
                       onPointerUp={() => onPointerUp(b)}
                       onPointerCancel={onPointerCancel}
-                      className={`absolute touch-none select-none overflow-hidden rounded-lg border text-left shadow-sm ${isDragging ? 'z-20 cursor-grabbing opacity-90 ring-2 ring-brand-600' : readOnly ? '' : 'cursor-grab'} ${editing?.kind === 'block' && editing.id === b.id ? 'ring-2 ring-brand-600' : ''}`}
+                      className={`absolute touch-none select-none overflow-hidden rounded-lg border text-left ${isDragging ? 'z-20 cursor-grabbing opacity-90 ring-2 ring-brand-600' : readOnly ? '' : 'cursor-grab'} ${editing?.kind === 'block' && editing.id === b.id ? 'ring-2 ring-brand-600' : ''}`}
                       style={{
                         top: (t.start - range.from) * PX_PER_MIN,
                         height,
                         left: `calc(${(layout.col / layout.cols) * 100}% + 2px)`,
                         width: `calc(${100 / layout.cols}% - 4px)`,
                         background: bg,
-                        color: fg,
-                        borderColor: 'rgba(0,0,0,0.15)',
+                        color: '#111827',
+                        borderColor: 'rgba(0,0,0,0.08)',
+                        borderLeft: `4px solid ${bar}`,
                       }}
                     >
                       <div className="px-2 py-1 text-xs leading-tight">
@@ -271,10 +283,12 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                         onPointerMove={onPointerMove}
                         onPointerUp={() => onPointerUp(b)}
                         onPointerCancel={onPointerCancel}
-                        className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize bg-black/10 hover:bg-black/25"
+                        className="group absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize items-end justify-center pb-0.5"
                         aria-hidden
                         title={tr('dragToResize')}
-                      />
+                      >
+                        <span className="h-0.5 w-6 rounded-full bg-black/20 group-hover:bg-black/40" />
+                      </div>
                     </div>
                   )
                 })}
@@ -320,6 +334,7 @@ function DayBar(p: {
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
   setActiveDayId: (id: string | null) => void
   run: (fn: () => Promise<void>) => Promise<void>
+  open: boolean
 }) {
   const tr = useTranslations('Timetable')
   const { day } = p
@@ -343,8 +358,10 @@ function DayBar(p: {
       p.setActiveDayId(null)
     })
 
+  if (!p.open) return null
+
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm">
       <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} aria-label={tr('dayName')} className={input + ' w-44'} />
       <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={tr('dayDate')} className={input} />
       {dirty && <button type="button" onClick={save} className={btn}>{tr('saveDay')}</button>}
@@ -443,7 +460,7 @@ function BlockPanel(p: {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">{block ? tr('editBlock') : tr('newBlock')}</h2>
+          <h2 className="text-lg font-medium text-gray-900">{block ? tr('editBlock') : tr('newBlock')}</h2>
           <button type="button" onClick={p.onClose} className={btn} aria-label={tr('close')}>✕</button>
         </div>
 
@@ -534,9 +551,9 @@ function VendorManager(p: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={p.onClose}>
-      <div role="dialog" aria-label={tr('vendors')} className="max-h-[85vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-lg bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label={tr('vendors')} className="max-h-[85vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">{tr('vendors')}</h2>
+          <h2 className="text-lg font-medium text-gray-900">{tr('vendors')}</h2>
           <button type="button" onClick={p.onClose} className={btn} aria-label={tr('close')}>✕</button>
         </div>
         <p className="text-xs text-gray-500">{tr('vendorsShared')}</p>

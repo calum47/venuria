@@ -1253,7 +1253,7 @@
     "noDaysYet": "Todavía no hay días.",
     "addFirstDay": "Añadir el primer día",
     "vendorColours": "Colores de los proveedores",
-    "gridHelp": "Haz clic en un hueco vacío para añadir un bloque. Arrastra un bloque hacia arriba o hacia abajo para moverlo (se ajusta a {min} min), arrastra su borde inferior para cambiar su duración o haz clic en él para escribir las horas exactas.",
+    "gridHelp": "Clic en un hueco vacío para añadir · arrastra para mover · arrastra el borde inferior para cambiar la duración · clic para editar",
     "blockAria": "{title}, {range}",
     "dragToResize": "Arrastra para cambiar la duración",
     "dayNeedsName": "Un día necesita un nombre.",
@@ -1283,7 +1283,7 @@
     "confirmDelete": "Confirmar eliminación",
     "delete": "Eliminar",
     "vendors": "Proveedores",
-    "vendorsShared": "Compartidos con todo tu equipo. El color de un proveedor tiñe sus bloques en el cronograma; los datos de contacto y el Instagram aparecen en el guion del día.",
+    "vendorsShared": "Compartidos con tu equipo. El color de un proveedor tiñe sus bloques; los datos de contacto y el Instagram aparecen en el guion del día.",
     "edit": "Editar",
     "noVendorsYet": "Todavía no hay proveedores.",
     "addVendor": "Añadir proveedor",
@@ -1304,7 +1304,8 @@
     "linkedVendorHint": "Este proveedor tiene una cuenta de Venuria. Su nombre y sus datos de contacto vienen del propio proveedor y se actualizan solos; aun así puedes cambiar el color y las notas.",
     "materialPending": "{count} × {item} (pendiente de confirmar por {vendor})",
     "materialPartial": "{count} × {item} (confirmadas; se habían pedido {asked})",
-    "materialConfirmed": "{count} × {item}"
+    "materialConfirmed": "{count} × {item}",
+    "editDay": "Editar día"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto...",

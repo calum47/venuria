@@ -1253,7 +1253,7 @@
     "noDaysYet": "No days yet.",
     "addFirstDay": "Add the first day",
     "vendorColours": "Vendor colours",
-    "gridHelp": "Click an empty slot to add a block. Drag a block up or down to shift it (snaps to {min} min), drag its bottom edge to change its length, or click it to type exact times.",
+    "gridHelp": "Click an empty slot to add · drag to move · drag the bottom edge to resize · click to edit",
     "blockAria": "{title}, {range}",
     "dragToResize": "Drag to change the length",
     "dayNeedsName": "A day needs a name.",
@@ -1283,7 +1283,7 @@
     "confirmDelete": "Confirm delete",
     "delete": "Delete",
     "vendors": "Vendors",
-    "vendorsShared": "Shared with your whole team. A vendor’s colour tints its blocks on the timetable; contact details and Instagram appear in the run-down.",
+    "vendorsShared": "Shared with your team. A vendor’s colour tints its blocks; contact details and Instagram appear in the run-down.",
     "edit": "Edit",
     "noVendorsYet": "No vendors yet.",
     "addVendor": "Add vendor",
@@ -1304,7 +1304,8 @@
     "linkedVendorHint": "This vendor has a Venuria account. Its name and contact details come from the vendor and update automatically; you can still change the colour and notes.",
     "materialPending": "{count} × {item} (waiting for {vendor} to confirm)",
     "materialPartial": "{count} × {item} (confirmed; {asked} were requested)",
-    "materialConfirmed": "{count} × {item}"
+    "materialConfirmed": "{count} × {item}",
+    "editDay": "Edit day"
   },
   "Editor": {
     "loadingProject": "Loading project...",
