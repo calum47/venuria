@@ -28,10 +28,10 @@ export default function SettingsForms({ plannerName, email, plannerCode, role, t
   const t = useTranslations('Settings')
   return (
     <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
+        <div className="flex flex-col gap-5">
           <AccountCard initial={plannerName} email={email} plannerCode={plannerCode} />
-          <Card title={t('preferences')}>
+          <Card title={t('preferences')} className="flex-1">
             <div className="divide-y divide-gray-100">
               <div className="flex items-center justify-between gap-4 pb-3">
                 <p className="text-sm text-gray-900" title={t('languageHelp')}>{t('language')}</p>
@@ -61,9 +61,9 @@ export default function SettingsForms({ plannerName, email, plannerCode, role, t
   )
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className={`space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm ${className}`}>
       <h2 className="text-base font-medium text-gray-900">{title}</h2>
       {children}
     </section>
@@ -183,9 +183,9 @@ function TeamForm({ team, canEdit }: { team: { id: string; name: string; currenc
   const tc = useTranslations('Common')
   const { run, isPending, error, saved } = useAction(updateMyTeam)
   return (
-    <Card title={t('team')}>
+    <Card title={t('team')} className="flex flex-col">
       {!canEdit && <p className="text-xs text-gray-400">{t('onlyTheTeamManagerCan')}</p>}
-      <form action={run} className="space-y-3">
+      <form action={run} className="flex flex-1 flex-col space-y-3">
         <input type="hidden" name="teamId" value={team.id} />
         <div className="flex gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -207,7 +207,7 @@ function TeamForm({ team, canEdit }: { team: { id: string; name: string; currenc
           <input name="contactEmail" type="email" defaultValue={team.contactEmail ?? ''} maxLength={200} placeholder="hello@yourcompany.com" disabled={!canEdit} className={field} />
         </div>
         {canEdit && (
-          <div className="flex items-center gap-3">
+          <div className="mt-auto flex items-center gap-3 pt-1">
             <button type="submit" disabled={isPending} className={primary}>{isPending ? tc('saving') : tc('save')}</button>
             {saved && <span className="text-xs text-green-600">{t('saved')}</span>}
           </div>
