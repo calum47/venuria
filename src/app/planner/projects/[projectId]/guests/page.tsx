@@ -143,6 +143,8 @@ export default async function GuestsPage({
           initialRsvpHotels={rsvpHotels}
           initialRsvpEvents={rsvpEvents}
           initialRsvpUrls={rsvpUrls}
+          coupleNames={project.couple_names}
+          venueName={(project.venues as unknown as { name: string } | null)?.name ?? null}
           origin={origin}
           hasContactEmail={!!ctx.team.contactEmail}
         />

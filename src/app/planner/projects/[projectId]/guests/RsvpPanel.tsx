@@ -32,6 +32,9 @@ type Props = {
   initialUrls: Record<string, string>
   /** Whether the team has a contact email for guests' data requests (Settings). */
   hasContactEmail: boolean
+  /** For the cover preview: the couple's names and the venue, as the guest page shows them. */
+  coupleNames: string | null
+  venueName: string | null
 }
 
 /**
@@ -39,7 +42,7 @@ type Props = {
  * running counts. One link per project; anyone holding it can answer, so a
  * guest's FIRST answer is the only one the link accepts (changes are made here).
  */
-export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail }: Props) {
+export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName }: Props) {
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
@@ -119,7 +122,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
         <div className="space-y-4 border-t border-gray-100 px-4 py-4">
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-100 sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
             {([
               [t('statAttending'), sum.attending],
               [t('statDeclined'), sum.declined],
@@ -127,9 +130,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               [t('statPending'), sum.pending],
               [t('statDietary'), sum.dietaryAmongComing],
             ] as const).map(([label, n]) => (
-              <div key={label} className="bg-white px-3 py-2">
-                <p className="text-base font-semibold tabular-nums text-gray-900">{n}</p>
-                <p className="text-[11px] text-gray-500">{label}</p>
+              <div key={label} className="rounded-lg border border-gray-100 bg-gray-50 px-2 py-2">
+                <p className="text-lg font-semibold text-gray-900">{n}</p>
+                <p className="text-[11px] uppercase tracking-wide text-gray-500">{label}</p>
               </div>
             ))}
           </div>
@@ -219,6 +222,8 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
             initialEvents={initialEvents}
             eventDate={eventDate}
             initialUrls={initialUrls}
+            coupleNames={coupleNames}
+            venueName={venueName}
           />
         </div>
       )}

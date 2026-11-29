@@ -26,6 +26,8 @@ import { prepareGuestPhoto } from '@/lib/guestPhoto'
 import { useTranslations } from 'next-intl'
 import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_EDGE, normalizeWebUrl } from '@/lib/rsvpContent'
 import { rsvpPath } from '@/lib/rsvp'
+import { viewOf, type CoverView } from '@/lib/coverFrame'
+import CoverEditor from './CoverEditor'
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
@@ -67,6 +69,8 @@ type Props = {
   eventDate: string | null
   /** Signed URLs (path → URL) for the images already saved. */
   initialUrls: Record<string, string>
+  coupleNames: string | null
+  venueName: string | null
 }
 
 /** A button that opens the file picker; resets so the same file can be picked twice. */
@@ -102,7 +106,7 @@ function Thumb({ url, alt, className }: { url: string | undefined; alt: string; 
  * section can be switched off without losing what was typed. Hotels here are a
  * list on the page only; a guest's own hotel per night stays free text.
  */
-export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls }: Props) {
+export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName }: Props) {
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')
   const [urls, setUrls] = useState<Record<string, string>>(initialUrls)
@@ -216,6 +220,11 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
     })
 
   const toggle = (key: 'show_details' | 'show_schedule' | 'show_area' | 'show_hotels', value: boolean) => run(`toggle-${key}`, () => save({ [key]: value }))
+
+  const saveCoverView = (v: CoverView) =>
+    run('cover-view', async () => {
+      await save({ cover_zoom: v.zoom, cover_x: v.x, cover_y: v.y, cover_rotation: v.rotation })
+    })
 
   const pickCover = (file: File) =>
     run('cover', async () => {
@@ -392,6 +401,19 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
         {cfg?.cover_path && <button type="button" className={btn} disabled={busy !== null} onClick={dropCover}>{t('remove')}</button>}
         {busy === 'cover' && <span className="text-xs text-gray-500">{t('working')}</span>}
       </div>
+      {cfg?.cover_path && urls[cfg.cover_path] && (
+        <CoverEditor
+          key={cfg.cover_path}
+          url={urls[cfg.cover_path]}
+          saved={viewOf(cfg)}
+          lang={cfg.default_lang}
+          coupleNames={coupleNames}
+          venueName={venueName}
+          eventDate={eventDate}
+          disabled={busy !== null}
+          onSave={saveCoverView}
+        />
+      )}
 
       {/* Day by day */}
       <div className={section}>

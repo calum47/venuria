@@ -66,6 +66,8 @@ type Props = {
   initialRsvpHotels: DbRsvpHotel[]
   initialRsvpEvents: DbRsvpEvent[]
   initialRsvpUrls: Record<string, string>
+  coupleNames: string | null
+  venueName: string | null
   /** From ?guest=ID (the editor's "Edit details" link): open this guest's panel on load. */
   initialSelectedId?: string | null
   /** View-only access (a Member on a Public project they are not assigned to): nothing here can be changed. */
@@ -82,7 +84,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, initialSelectedId = null, readOnly = false }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, initialSelectedId = null, readOnly = false }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
@@ -215,6 +217,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
         eventDate={eventDate}
         initialUrls={initialRsvpUrls}
         hasContactEmail={hasContactEmail}
+        coupleNames={coupleNames}
+        venueName={venueName}
       />
       </fieldset>
 

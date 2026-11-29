@@ -114,6 +114,11 @@ export type DbProjectRsvp = {
   // Migration 026: page content
   /** Path in the private `rsvp-media` bucket. */
   cover_path: string | null
+  // Migration 065: how the cover is framed (see lib/coverFrame.ts)
+  cover_zoom: number
+  cover_x: number
+  cover_y: number
+  cover_rotation: number
   /** One line per row, e.g. "17:00 Ceremony". */
   schedule: string | null
   dress_code: string | null
