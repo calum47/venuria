@@ -26,6 +26,7 @@ type Props = {
 const STAGE_PADDING = 40
 const MIN_ZOOM = 0.1
 const MAX_ZOOM = 3
+const FRAME_MAX_HEIGHT = 600
 
 /**
  * NOTE: the parent (RoomFloorPlanManager) renders this with `key={room.id}`,
@@ -73,6 +74,37 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
   const imageWidthPx = room.floor_plan_image_width_px ?? image?.naturalWidth ?? 0
   const imageHeightPx = room.floor_plan_image_height_px ?? image?.naturalHeight ?? 0
   const cmPerPx = room.cm_per_px
+
+  // Fit the whole plan into the visible frame (centred, as large as it allows), like the planner editor.
+  // Done once per room / uploaded image; after that the zoom buttons are the manager's.
+  const [frameEl, setFrameEl] = useState<HTMLDivElement | null>(null)
+  const [frameWidth, setFrameWidth] = useState(0)
+  useEffect(() => {
+    if (!frameEl) return
+    const measure = () => setFrameWidth(frameEl.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(frameEl)
+    return () => ro.disconnect()
+  }, [frameEl])
+
+  const fitZoom = useCallback((): number | null => {
+    if (frameWidth < 50 || !imageWidthPx || !imageHeightPx) return null
+    const z = Math.min(
+      frameWidth / (imageWidthPx + STAGE_PADDING * 2),
+      (FRAME_MAX_HEIGHT - 2) / (imageHeightPx + STAGE_PADDING * 2),
+    )
+    return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.floor(z * 100) / 100))
+  }, [frameWidth, imageWidthPx, imageHeightPx])
+
+  const fittedKey = useRef<string | null>(null)
+  useEffect(() => {
+    const z = fitZoom()
+    const key = `${room.id}:${imageWidthPx}x${imageHeightPx}`
+    if (z === null || fittedKey.current === key) return
+    fittedKey.current = key
+    setZoom(z)
+  }, [fitZoom, room.id, imageWidthPx, imageHeightPx])
 
   // ─── Upload ────────────────────────────────────────────────────────────────
 
@@ -409,13 +441,14 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
               +
             </button>
             <button
-              onClick={() => setZoom(1)}
+              onClick={() => setZoom(fitZoom() ?? 1)}
               className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 hover:bg-gray-50"
             >
               {t('fpReset')}
             </button>
           </div>
-          <div className="overflow-auto rounded-xl border border-gray-200" style={{ maxHeight: 600 }}>
+          <div ref={setFrameEl} className="overflow-auto rounded-xl border border-gray-200" style={{ maxHeight: FRAME_MAX_HEIGHT }}>
+            <div className="mx-auto w-fit">
             <Stage
               width={(imageWidthPx + STAGE_PADDING * 2) * zoom}
               height={(imageHeightPx + STAGE_PADDING * 2) * zoom}
@@ -566,6 +599,7 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
                 ))}
             </Layer>
           </Stage>
+            </div>
           </div>
         </>
       )}
