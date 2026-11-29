@@ -59,16 +59,16 @@ export default function ProjectVendors({
   }
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm" aria-labelledby="pv-h">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="pv-h" className="text-xl font-medium text-gray-900">{t('title')}</h2>
+    <section className="rounded-2xl border border-gray-200 bg-white shadow-sm" aria-labelledby="pv-h">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+        <h2 id="pv-h" className="mr-auto text-base font-medium text-gray-900">{t('title')}</h2>
         {available.length > 0 && (
-          <div className="flex items-center gap-2">
+          <>
             <select
               value={pick}
               onChange={(e) => setPick(e.target.value)}
               aria-label={t('choose')}
-              className="w-44 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900"
+              className="w-40 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-800"
             >
               <option value="">{t('choose')}</option>
               {available.map((o) => (
@@ -79,46 +79,41 @@ export default function ProjectVendors({
               type="button"
               disabled={pending || !pick}
               onClick={() => { const id = pick; setPick(''); run(() => addProjectVendor(projectId, id)) }}
-              className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-40"
+              className="rounded-full bg-brand-600 px-3 py-1 text-xs text-white hover:bg-brand-700 disabled:opacity-40"
             >
               {t('add')}
             </button>
-          </div>
+          </>
         )}
       </div>
 
-      <details className="group mt-2">
+      <details className="group px-4 pb-2">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-gray-400 hover:text-gray-600">
           <span className="transition group-open:rotate-90">›</span> {t('howItWorks')}
         </summary>
-        <div className="mt-2 space-y-2 rounded-xl bg-gray-50 p-3 text-xs leading-relaxed text-gray-500">
+        <div className="mt-2 space-y-2 rounded-lg bg-gray-50 p-3 text-xs leading-relaxed text-gray-500">
           <p>{t('help')}</p>
           <p>{t('lineHelp')}</p>
         </div>
       </details>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p className="px-4 pb-2 text-sm text-red-600">{error}</p>}
 
       {added.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-400">
+        <p className="border-t border-gray-100 px-4 py-4 text-sm text-gray-400">
           {options.length === 0 ? t('noVendorsExist') : t('none')}
         </p>
       ) : (
-        <ul className="mt-4 grid gap-3 lg:grid-cols-2">
+        <ul className="divide-y divide-gray-100 border-t border-gray-100">
           {added.map((v) => {
             const mine = threads.filter((l) => l.rental_company_id === v.id)
             return (
-              <li key={v.id} className="rounded-xl border border-gray-200 p-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-medium text-brand-600" aria-hidden>
-                    {v.name.trim().charAt(0).toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-gray-900">{v.name}</p>
-                    <p className="text-xs text-gray-500">{t('requestCount', { count: mine.length })}</p>
-                  </div>
+              <li key={v.id} className="px-4 py-2.5">
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="min-w-0 truncate font-medium text-gray-900">{v.name}</span>
+                  <span className="shrink-0 text-xs text-gray-400">{t('requestCount', { count: mine.length })}</span>
                   {mine.length > 0 && (
-                    <Link href={`/planner/projects/${projectId}/payments`} className="shrink-0 text-xs text-brand-600 hover:underline">
+                    <Link href={`/planner/projects/${projectId}/payments`} className="ml-auto shrink-0 text-xs text-brand-600 hover:underline">
                       {t('lineOpen')}
                     </Link>
                   )}
@@ -128,9 +123,9 @@ export default function ProjectVendors({
                     onClick={() => run(() => removeProjectVendor(projectId, v.id))}
                     aria-label={`${t('remove')} ${v.name}`}
                     title={t('remove')}
-                    className="shrink-0 rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+                    className={`${mine.length > 0 ? '' : 'ml-auto '}shrink-0 rounded-full p-1 text-gray-300 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50`}
                   >
-                    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
+                    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 5l10 10M15 5L5 15" /></svg>
                   </button>
                 </div>
                 <VendorThreads projectId={projectId} teamId={teamId} companyId={v.id} threads={mine} pending={pending} run={run} />
@@ -166,6 +161,7 @@ function VendorThreads({
   const [files, setFiles] = useState<File[]>([])
   const [fileKey, setFileKey] = useState(0)
   const [editId, setEditId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const [editDesc, setEditDesc] = useState('')
   const [editQty, setEditQty] = useState('')
 
@@ -174,12 +170,12 @@ function VendorThreads({
   const textBtn = 'rounded-md px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50'
 
   return (
-    <div className="mt-3 space-y-2">
+    <div className="mt-1 space-y-1 pl-3">
       {threads.length > 0 && (
-        <ul className="divide-y divide-gray-100">
+        <ul>
           {threads.map((l) =>
             editId === l.id ? (
-              <li key={l.id} className="flex flex-wrap items-center gap-2 py-2">
+              <li key={l.id} className="flex flex-wrap items-center gap-2 py-1">
                 <input
                   value={editDesc} maxLength={300} onChange={(e) => setEditDesc(e.target.value)}
                   aria-label={t('linePlaceholder')} className={`${input} min-w-0 flex-1`}
@@ -202,13 +198,13 @@ function VendorThreads({
                 <button type="button" className={textBtn} onClick={() => setEditId(null)}>{t('lineCancel')}</button>
               </li>
             ) : (
-              <li key={l.id} className="group/row flex items-center gap-2 py-2 text-sm">
+              <li key={l.id} className="group/row flex items-center gap-2 py-0.5 text-sm">
                 {l.quantity !== null && (
-                  <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                  <span className="shrink-0 text-xs font-medium text-brand-700">
                     {t('lineQty', { count: l.quantity })}
                   </span>
                 )}
-                <span className="min-w-0 flex-1 text-gray-900">{l.title}</span>
+                <span className="min-w-0 flex-1 truncate text-gray-700" title={l.title}>{l.title}</span>
                 <span className="flex shrink-0 items-center opacity-100 transition sm:opacity-0 sm:group-hover/row:opacity-100 sm:group-focus-within/row:opacity-100">
                   <button
                     type="button" disabled={pending} className={textBtn}
@@ -229,9 +225,15 @@ function VendorThreads({
         </ul>
       )}
 
+      {!adding ? (
+        <button type="button" onClick={() => setAdding(true)} className="py-0.5 text-xs text-gray-400 hover:text-gray-800 hover:underline">
+          + {t('lineAdd')}
+        </button>
+      ) : (
       <div className="flex items-center gap-2">
         <input
-          value={desc} maxLength={300} onChange={(e) => setDesc(e.target.value)}
+          value={desc} maxLength={300} onChange={(e) => setDesc(e.target.value)} autoFocus
+          onKeyDown={(e) => { if (e.key === 'Escape') setAdding(false) }}
           aria-label={t('linePlaceholder')} placeholder={t('linePlaceholder')} className={`${input} min-w-0 flex-1`}
         />
         <input
@@ -279,7 +281,7 @@ function VendorThreads({
                 failed.push(`${f.name}: ${e instanceof Error ? e.message : t('filesFailed')}`)
               }
             }
-            setDesc(''); setQty(''); setFiles([]); setFileKey((k) => k + 1)
+            setDesc(''); setQty(''); setFiles([]); setFileKey((k) => k + 1); setAdding(false)
             if (failed.length > 0) router.refresh() // the request exists even though some files failed
             return failed.length > 0 ? { error: `${t('filesFailed')} ${failed.join(' · ')}` } : r
           })}
@@ -288,6 +290,7 @@ function VendorThreads({
           {t('lineAdd')}
         </button>
       </div>
+      )}
       {files.length > 0 && <p className="truncate text-xs text-gray-500">{files.map((f) => f.name).join(', ')}</p>}
     </div>
   )
