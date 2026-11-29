@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { useTranslations } from 'next-intl'
+import { card, field, labelCls, hintCls, primary, heading, Feedback } from './adminUi'
 
 type Venue = { id: string; name: string }
 type RentalCompany = { id: string; name: string }
@@ -62,140 +63,69 @@ export function CreateAccountForm({ venues, rentalCompanies }: { venues: Venue[]
     router.refresh()
   }
 
+  const pill = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`
+
   return (
-    <form onSubmit={handleSubmit} className="bg-white border border-gray-100 rounded-xl p-6 space-y-4">
-      <h2 className="text-sm font-semibold text-gray-900">{t('createLoginAccount')}</h2>
+    <form onSubmit={handleSubmit} className={`${card} space-y-4`}>
+      <h2 className={heading}>{t('createLoginAccount')}</h2>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {success && <p className="text-sm text-green-600">{success}</p>}
+      <Feedback error={error} success={success} />
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setTargetRole('venue_manager')}
-          className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-            targetRole === 'venue_manager'
-              ? 'bg-brand-600 text-white border-brand-600'
-              : 'border-gray-200 text-gray-600'
-          }`}
-        >
-          {t('venueManager3')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTargetRole('rental_manager')}
-          className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-            targetRole === 'rental_manager'
-              ? 'bg-brand-600 text-white border-brand-600'
-              : 'border-gray-200 text-gray-600'
-          }`}
-        >
-          {t('rentalManager2')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTargetRole('planner')}
-          className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
-            targetRole === 'planner'
-              ? 'bg-brand-600 text-white border-brand-600'
-              : 'border-gray-200 text-gray-600'
-          }`}
-        >
-          {t('planner2')}
-        </button>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" aria-pressed={targetRole === 'venue_manager'} onClick={() => setTargetRole('venue_manager')} className={pill(targetRole === 'venue_manager')}>{t('venueManager3')}</button>
+        <button type="button" aria-pressed={targetRole === 'rental_manager'} onClick={() => setTargetRole('rental_manager')} className={pill(targetRole === 'rental_manager')}>{t('rentalManager2')}</button>
+        <button type="button" aria-pressed={targetRole === 'planner'} onClick={() => setTargetRole('planner')} className={pill(targetRole === 'planner')}>{t('planner2')}</button>
       </div>
 
       {targetRole === 'venue_manager' && (
         <div className="space-y-1">
-          <label className="text-xs text-gray-500">{tc('venue')}</label>
-          <select
-            required
-            value={venueId}
-            onChange={(e) => setVenueId(e.target.value)}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white"
-          >
-            <option value="" disabled>
-              {t('selectAVenue')}
-            </option>
+          <label className={labelCls}>{tc('venue')}</label>
+          <select required value={venueId} onChange={(e) => setVenueId(e.target.value)} className={field}>
+            <option value="" disabled>{t('selectAVenue')}</option>
             {venues.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
+              <option key={v.id} value={v.id}>{v.name}</option>
             ))}
           </select>
-          {venues.length === 0 && (
-            <p className="text-xs text-amber-600">{t('noVenuesCreatedYetCreate')}</p>
-          )}
+          {venues.length === 0 && <p className="text-xs text-amber-600">{t('noVenuesCreatedYetCreate')}</p>}
         </div>
       )}
 
       {targetRole === 'rental_manager' && (
         <div className="space-y-1">
-          <label className="text-xs text-gray-500">{t('rentalCompany')}</label>
-          <select
-            required
-            value={rentalCompanyId}
-            onChange={(e) => setRentalCompanyId(e.target.value)}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white"
-          >
-            <option value="" disabled>
-              {t('selectARentalCompany')}
-            </option>
+          <label className={labelCls}>{t('rentalCompany')}</label>
+          <select required value={rentalCompanyId} onChange={(e) => setRentalCompanyId(e.target.value)} className={field}>
+            <option value="" disabled>{t('selectARentalCompany')}</option>
             {rentalCompanies.map((rc) => (
-              <option key={rc.id} value={rc.id}>
-                {rc.name}
-              </option>
+              <option key={rc.id} value={rc.id}>{rc.name}</option>
             ))}
           </select>
-          {rentalCompanies.length === 0 && (
-            <p className="text-xs text-amber-600">{t('noRentalCompaniesCreatedYet')}</p>
-          )}
+          {rentalCompanies.length === 0 && <p className="text-xs text-amber-600">{t('noRentalCompaniesCreatedYet')}</p>}
         </div>
       )}
 
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">
-          {targetRole === 'planner' ? tc('name') : t('managerSName')}
-        </label>
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900"
-        />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label className={labelCls}>{targetRole === 'planner' ? tc('name') : t('managerSName')}</label>
+          <input required value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </div>
+        <div className="space-y-1">
+          <label className={labelCls}>{t('loginEmail')}</label>
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+        </div>
       </div>
 
       <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('loginEmail')}</label>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900"
-        />
-      </div>
-
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('temporaryPassword')}</label>
+        <label className={labelCls}>{t('temporaryPassword')}</label>
         {/* Plain text on purpose — you need to actually read this back to hand it to them */}
-        <input
-          type="text"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 font-mono"
-        />
-        <p className="text-xs text-gray-400">{tp('hint')}</p>
+        <input type="text" required value={password} onChange={(e) => setPassword(e.target.value)} className={`${field} font-mono`} />
+        <p className={hintCls}>{tp('hint')}</p>
       </div>
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full bg-brand-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-      >
-        {isLoading ? tc('creating') : t('createRole', { role: roleLabel.toLowerCase() })}
-      </button>
+      <div className="flex justify-end">
+        <button type="submit" disabled={isLoading} className={primary}>
+          {isLoading ? tc('creating') : t('createRole', { role: roleLabel.toLowerCase() })}
+        </button>
+      </div>
     </form>
   )
 }

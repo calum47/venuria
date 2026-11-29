@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { addPlannerRole } from './actions'
+import { card, field, labelCls, hintCls, primary, heading, Feedback, InfoNote } from './adminUi'
 
 type VendorLogin = { id: string; name: string; email: string | null; company: string }
 
@@ -32,24 +33,25 @@ export function AddPlannerRoleForm({ vendors, plannerNames }: { vendors: VendorL
   }
 
   return (
-    <form ref={formRef} action={handleSubmit} className="bg-white border border-gray-100 rounded-xl p-6 space-y-4">
-      <h2 className="text-sm font-semibold text-gray-900">{t('makeAVendorAlsoAPlanner')}</h2>
-      <p className="text-xs text-gray-400">{t('makePlannerHelp')}</p>
-      {plannerNames.length > 0 && <p className="text-xs text-gray-400">{t('alreadyPlanners', { names: plannerNames.join(', ') })}</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {success && <p className="text-sm text-green-600">{success}</p>}
+    <form ref={formRef} action={handleSubmit} className={`${card} space-y-3`}>
       <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('vendorLogin')}</label>
-        <select name="rentalManagerId" required defaultValue="" className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900">
-          <option value="" disabled>{t('selectAVendorLogin')}</option>
-          {vendors.map((v) => (
-            <option key={v.id} value={v.id}>{v.company} — {v.name}{v.email ? ` (${v.email})` : ''}</option>
-          ))}
-        </select>
+        <h2 className={heading}>{t('makeAVendorAlsoAPlanner')}</h2>
+        <InfoNote label={t('howItWorks')}><p>{t('makePlannerHelp')}</p></InfoNote>
+        {plannerNames.length > 0 && <p className={hintCls}>{t('alreadyPlanners', { names: plannerNames.join(', ') })}</p>}
       </div>
-      <button type="submit" disabled={isLoading || vendors.length === 0} className="rounded-lg bg-gray-900 px-4 py-2 text-sm text-white disabled:opacity-40">
-        {isLoading ? tc('saving') : t('makePlanner')}
-      </button>
+      <Feedback error={error} success={success} />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[12rem] flex-1 space-y-1">
+          <label className={labelCls}>{t('vendorLogin')}</label>
+          <select name="rentalManagerId" required defaultValue="" className={field}>
+            <option value="" disabled>{t('selectAVendorLogin')}</option>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>{v.company} — {v.name}{v.email ? ` (${v.email})` : ''}</option>
+            ))}
+          </select>
+        </div>
+        <button type="submit" disabled={isLoading || vendors.length === 0} className={primary}>{isLoading ? tc('saving') : t('makePlanner')}</button>
+      </div>
     </form>
   )
 }

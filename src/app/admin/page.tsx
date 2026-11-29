@@ -8,6 +8,7 @@ import { AddPlannerRoleForm } from './AddPlannerRoleForm'
 import { VendorAccessList, type VendorAccessRow } from './VendorAccessList'
 import { ResetPasswordForm, type ResettableAccount } from './ResetPasswordForm'
 import { getTranslations } from 'next-intl/server'
+import AdminTabs from './AdminTabs'
 
 export default async function AdminPage() {
   const t = await getTranslations('Admin')
@@ -64,135 +65,123 @@ export default async function AdminPage() {
     .map(([userId, e]) => ({ userId, label: `${e.name} — ${e.email} (${e.roles.join(' + ')})` }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
-  return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-3xl mx-auto space-y-8">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-semibold text-gray-900">{t('administration')}</h1>
-          <SignOutButton />
-        </div>
-        <p className="text-sm text-gray-500">
-          {t.rich('loggedInAs', { email: user?.email ?? '', b: (c) => <span className="font-medium text-gray-900">{c}</span> })}
-        </p>
+  const rm = rentalManagers ?? []
+  const pl = planners ?? []
 
-        <CreateVenueForm />
-        <CreateRentalCompanyForm />
+  const accountsTab = (
+    <>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         <CreateAccountForm venues={venues ?? []} rentalCompanies={rentalCompanies ?? []} />
         <ResetPasswordForm accounts={resettable} />
-        <AddVendorRoleForm
-          planners={(planners ?? []).filter((p) => !(rentalManagers ?? []).some((m) => m.user_id === p.user_id)).map((p) => ({ id: p.id, name: p.name, email: p.email }))}
-          vendorUserNames={(planners ?? []).filter((p) => (rentalManagers ?? []).some((m) => m.user_id === p.user_id)).map((p) => p.name)}
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <DirectoryList
+          title={t('plannersCount', { count: pl.length })}
+          empty={t('noPlannersYet')}
+          rows={pl.map((p) => ({ id: p.id, primary: p.name, secondary: p.email, side: p.planner_code ?? '', mono: true }))}
         />
+        <DirectoryList
+          title={t('venueManagersCount', { count: venueManagers?.length ?? 0 })}
+          empty={t('noVenueManagersYet')}
+          rows={(venueManagers ?? []).map((vm) => ({ id: vm.id, primary: vm.name, secondary: vm.email, side: (vm.venues as unknown as { name: string } | null)?.name ?? '—' }))}
+        />
+        <DirectoryList
+          title={t('rentalManagersCount', { count: rm.length })}
+          empty={t('noRentalManagersYet')}
+          rows={rm.map((m) => ({ id: m.id, primary: m.name, secondary: m.email, side: (m.rental_companies as unknown as { name: string } | null)?.name ?? '—' }))}
+        />
+      </div>
+    </>
+  )
 
+  const venuesTab = (
+    <>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <CreateVenueForm />
+        <CreateRentalCompanyForm />
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <DirectoryList
+          title={t('venuesCount', { count: venues?.length ?? 0 })}
+          empty={t('noVenuesYet')}
+          rows={(venues ?? []).map((v) => ({ id: v.id, primary: v.name, side: v.max_capacity_persons != null ? t('maxSuffix', { count: v.max_capacity_persons }) : '—' }))}
+        />
+        <DirectoryList
+          title={t('rentalCompaniesCount', { count: rentalCompanies?.length ?? 0 })}
+          empty={t('noRentalCompaniesYet')}
+          rows={(rentalCompanies ?? []).map((rc) => ({ id: rc.id, primary: rc.name, side: rc.contact_email ?? '—' }))}
+        />
+      </div>
+    </>
+  )
+
+  const accessTab = (
+    <>
+      <VendorAccessList key={vendorRows.map((r) => `${r.id}${r.isVendor}${r.hasVendorStock}`).join()} rows={vendorRows} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <AddVendorRoleForm
+          planners={pl.filter((p) => !rm.some((m) => m.user_id === p.user_id)).map((p) => ({ id: p.id, name: p.name, email: p.email }))}
+          vendorUserNames={pl.filter((p) => rm.some((m) => m.user_id === p.user_id)).map((p) => p.name)}
+        />
         <AddPlannerRoleForm
-          vendors={(rentalManagers ?? [])
-            .filter((m) => !(planners ?? []).some((p) => p.user_id === m.user_id))
+          vendors={rm
+            .filter((m) => !pl.some((p) => p.user_id === m.user_id))
             .map((m) => ({
               id: m.id as string,
               name: m.name as string,
               email: m.email as string | null,
               company: (m.rental_companies as unknown as { name: string } | null)?.name ?? '',
             }))}
-          plannerNames={(rentalManagers ?? []).filter((m) => (planners ?? []).some((p) => p.user_id === m.user_id)).map((m) => m.name as string)}
+          plannerNames={rm.filter((m) => pl.some((p) => p.user_id === m.user_id)).map((m) => m.name as string)}
         />
+      </div>
+    </>
+  )
 
-        <VendorAccessList key={vendorRows.map((r) => `${r.id}${r.isVendor}${r.hasVendorStock}`).join()} rows={vendorRows} />
+  return (
+    <main className="px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-semibold text-gray-900">{t('administration')}</h1>
+            <p className="mt-0.5 text-sm text-gray-500">
+              {t.rich('loggedInAs', { email: user?.email ?? '', b: (c) => <span className="font-medium text-gray-900">{c}</span> })}
+            </p>
+          </div>
+          <SignOutButton />
+        </div>
 
-        <section>
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">
-            {t('venuesCount', { count: venues?.length ?? 0 })}
-          </h2>
-          <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-            {venues?.map((v) => (
-              <li key={v.id} className="px-4 py-2.5 text-sm flex justify-between">
-                <span className="text-gray-900">{v.name}</span>
-                <span className="text-gray-400">{v.max_capacity_persons != null ? t('maxSuffix', { count: v.max_capacity_persons }) : '—'}</span>
-              </li>
-            ))}
-            {venues?.length === 0 && (
-              <li className="px-4 py-2.5 text-sm text-gray-400">{t('noVenuesYet')}</li>
-            )}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">
-            {t('venueManagersCount', { count: venueManagers?.length ?? 0 })}
-          </h2>
-          <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-            {venueManagers?.map((vm) => (
-              <li key={vm.id} className="px-4 py-2.5 text-sm flex justify-between">
-                <span className="text-gray-900">
-                  {vm.name} <span className="text-gray-400">({vm.email})</span>
-                </span>
-                <span className="text-gray-400 text-xs">
-                  {(vm.venues as unknown as { name: string } | null)?.name ?? '—'}
-                </span>
-              </li>
-            ))}
-            {venueManagers?.length === 0 && (
-              <li className="px-4 py-2.5 text-sm text-gray-400">{t('noVenueManagersYet')}</li>
-            )}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">
-            {t('rentalCompaniesCount', { count: rentalCompanies?.length ?? 0 })}
-          </h2>
-          <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-            {rentalCompanies?.map((rc) => (
-              <li key={rc.id} className="px-4 py-2.5 text-sm flex justify-between">
-                <span className="text-gray-900">{rc.name}</span>
-                <span className="text-gray-400">{rc.contact_email ?? '—'}</span>
-              </li>
-            ))}
-            {rentalCompanies?.length === 0 && (
-              <li className="px-4 py-2.5 text-sm text-gray-400">{t('noRentalCompaniesYet')}</li>
-            )}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">
-            {t('rentalManagersCount', { count: rentalManagers?.length ?? 0 })}
-          </h2>
-          <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-            {rentalManagers?.map((rm) => (
-              <li key={rm.id} className="px-4 py-2.5 text-sm flex justify-between">
-                <span className="text-gray-900">
-                  {rm.name} <span className="text-gray-400">({rm.email})</span>
-                </span>
-                <span className="text-gray-400 text-xs">
-                  {(rm.rental_companies as unknown as { name: string } | null)?.name ?? '—'}
-                </span>
-              </li>
-            ))}
-            {rentalManagers?.length === 0 && (
-              <li className="px-4 py-2.5 text-sm text-gray-400">{t('noRentalManagersYet')}</li>
-            )}
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="text-sm font-semibold text-gray-900 mb-2">
-            {t('plannersCount', { count: planners?.length ?? 0 })}
-          </h2>
-          <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-            {planners?.map((p) => (
-              <li key={p.id} className="px-4 py-2.5 text-sm flex justify-between">
-                <span className="text-gray-900">
-                  {p.name} <span className="text-gray-400">({p.email})</span>
-                </span>
-                <span className="text-gray-400 font-mono text-xs">{p.planner_code}</span>
-              </li>
-            ))}
-            {planners?.length === 0 && (
-              <li className="px-4 py-2.5 text-sm text-gray-400">{t('noPlannersYet')}</li>
-            )}
-          </ul>
-        </section>
+        <AdminTabs
+          tabs={[
+            { key: 'accounts', label: t('tabAccounts'), content: accountsTab },
+            { key: 'venues', label: t('tabVenues'), content: venuesTab },
+            { key: 'access', label: t('tabAccess'), content: accessTab },
+          ]}
+        />
       </div>
     </main>
+  )
+}
+
+type DirectoryRow = { id: string; primary: string; secondary?: string | null; side: string; mono?: boolean }
+
+/** A read-only list: who or what exists, with one detail on the right. */
+function DirectoryList({ title, empty, rows }: { title: string; empty: string; rows: DirectoryRow[] }) {
+  return (
+    <section>
+      <h2 className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-gray-400">{title}</h2>
+      <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+            <div className="min-w-0">
+              <p className="truncate text-gray-900">{r.primary}</p>
+              {r.secondary && <p className="truncate text-xs text-gray-400">{r.secondary}</p>}
+            </div>
+            <span className={`shrink-0 text-xs text-gray-400 ${r.mono ? 'font-mono' : ''}`}>{r.side}</span>
+          </li>
+        ))}
+        {rows.length === 0 && <li className="px-4 py-2.5 text-sm text-gray-400">{empty}</li>}
+      </ul>
+    </section>
   )
 }

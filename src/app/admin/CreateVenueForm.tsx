@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createVenue } from './actions'
 import { useTranslations } from 'next-intl'
+import { card, field, labelCls, hintCls, primary, heading, Feedback } from './adminUi'
 
 export function CreateVenueForm() {
   const t = useTranslations('Admin')
@@ -33,40 +34,23 @@ export function CreateVenueForm() {
   }
 
   return (
-    <form ref={formRef} action={handleSubmit} className="bg-white border border-gray-100 rounded-xl p-6 space-y-4">
-      <h2 className="text-sm font-semibold text-gray-900">{t('createVenue')}</h2>
-      <p className="text-xs text-gray-400">
-        {t('thePropertyItselfNoLogin')}
-      </p>
-
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {success && <p className="text-sm text-green-600">{success}</p>}
-
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('venueName')}</label>
-        <input
-          name="name"
-          required
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900"
-        />
+    <form ref={formRef} action={handleSubmit} className={`${card} space-y-3`}>
+      <div>
+        <h2 className={heading}>{t('createVenue')}</h2>
+        <p className={`mt-0.5 ${hintCls}`}>{t('thePropertyItselfNoLogin')}</p>
       </div>
-
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('maxCapacityPersons')}</label>
-        <input
-          name="maxCapacityPersons"
-          type="number"
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900"
-        />
+      <Feedback error={error} success={success} />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-[10rem] flex-1 space-y-1">
+          <label className={labelCls}>{t('venueName')}</label>
+          <input name="name" required className={field} />
+        </div>
+        <div className="w-40 space-y-1">
+          <label className={labelCls}>{t('maxCapacityPersons')}</label>
+          <input name="maxCapacityPersons" type="number" className={field} />
+        </div>
+        <button type="submit" disabled={isLoading} className={primary}>{isLoading ? tc('creating') : t('createVenue')}</button>
       </div>
-
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full bg-brand-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-      >
-        {isLoading ? tc('creating') : t('createVenue')}
-      </button>
     </form>
   )
 }

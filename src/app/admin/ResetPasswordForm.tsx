@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { passwordProblem } from '@/lib/passwordPolicy'
 import { useTranslations } from 'next-intl'
+import { card, field, labelCls, hintCls, primary, heading, Feedback, InfoNote } from './adminUi'
 
 export type ResettableAccount = { userId: string; label: string }
 
@@ -40,51 +41,32 @@ export function ResetPasswordForm({ accounts }: { accounts: ResettableAccount[] 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-      <div>
-        <h2 className="text-sm font-semibold text-gray-900">{t('resetAPassword')}</h2>
-        <p className="text-xs text-gray-400 mt-1">
-          For someone who forgot theirs. You type a temporary password and give it to them; they can then change it in Settings. Passwords are stored only as one-way hashes, so nobody (including you) can look an existing one up.
-        </p>
-      </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {success && <p className="text-sm text-green-600">{success}</p>}
+    <form onSubmit={handleSubmit} className={`${card} space-y-3`}>
       <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('account')}</label>
-        <select
-          required
-          value={userId}
-          onChange={(e) => setUserId(e.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white"
-        >
-          <option value="">{t('chooseAnAccount2')}</option>
-          {accounts.map((a) => (
-            <option key={a.userId} value={a.userId}>
-              {a.label}
-            </option>
-          ))}
-        </select>
+        <h2 className={heading}>{t('resetAPassword')}</h2>
+        <InfoNote label={t('howItWorks')}><p>{t('resetHelp')}</p></InfoNote>
       </div>
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('temporaryPassword')}</label>
-        {/* Plain text on purpose: you need to read it back to hand it over */}
-        <input
-          type="text"
-          required
-          autoComplete="off"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 font-mono"
-        />
-        <p className="text-xs text-gray-400">{tp('hint')}</p>
+      <Feedback error={error} success={success} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label className={labelCls}>{t('account')}</label>
+          <select required value={userId} onChange={(e) => setUserId(e.target.value)} className={field}>
+            <option value="">{t('chooseAnAccount2')}</option>
+            {accounts.map((a) => (
+              <option key={a.userId} value={a.userId}>{a.label}</option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1">
+          <label className={labelCls}>{t('temporaryPassword')}</label>
+          {/* Plain text on purpose: you need to read it back to hand it over */}
+          <input type="text" required autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} className={`${field} font-mono`} />
+        </div>
       </div>
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full bg-brand-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50"
-      >
-        {isLoading ? t('setting') : t('setTemporaryPassword')}
-      </button>
+      <p className={hintCls}>{tp('hint')}</p>
+      <div className="flex justify-end">
+        <button type="submit" disabled={isLoading} className={primary}>{isLoading ? t('setting') : t('setTemporaryPassword')}</button>
+      </div>
     </form>
   )
 }
