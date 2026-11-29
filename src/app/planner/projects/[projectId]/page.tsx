@@ -17,7 +17,7 @@ import ProjectOrders from './ProjectOrders'
 import ProjectVendors, { type VendorThread } from './ProjectVendors'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
-import { HubCard, hubCardClass as card } from '@/components/brand/HubCard'
+import { HubTile } from '@/components/brand/HubCard'
 import type { DbStockOrder } from '@/types/db'
 
 type Params = { projectId: string }
@@ -134,52 +134,55 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   return (
     <main className="px-4 sm:px-6 py-10">
-      <div className="max-w-5xl mx-auto space-y-8">
+      <div className="max-w-5xl mx-auto space-y-7">
         <div>
           <Link href="/planner" className="text-sm text-gray-500 hover:text-gray-900">{th('backToProjects')}</Link>
-          <h1 className="mt-3 text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {project.couple_names?.trim() ? `${venueName} · ` : ''}{project.event_date ? `${formatDate(project.event_date, locale)} · ${countdownLabel(project.event_date, tdates)}` : th('noEventDate')}
-            {project.status ? ` · ${(await getTranslations('Planner'))(`statuses.${project.status as 'in_progress'}`)}` : ''}
-          </p>
-          {!viewOnly && <ProjectNameEditor projectId={projectId} coupleNames={project.couple_names} />}
+          <h1 className="mt-3 text-3xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm text-gray-500">
+              {project.couple_names?.trim() ? `${venueName} · ` : ''}{project.event_date ? `${formatDate(project.event_date, locale)} · ${countdownLabel(project.event_date, tdates)}` : th('noEventDate')}
+              {project.status ? ` · ${(await getTranslations('Planner'))(`statuses.${project.status as 'in_progress'}`)}` : ''}
+            </p>
+            {!viewOnly && <ProjectNameEditor projectId={projectId} coupleNames={project.couple_names} />}
+          </div>
         </div>
 
         {viewOnly && <ViewOnlyBanner />}
 
-        <div data-tour="hub" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <HubCard href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
-          <HubCard href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
-          {!viewOnly && <HubCard href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} />}
-          <HubCard href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
-          <HubCard href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
-          <HubCard href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} hintClass={needSeat > 0 ? 'text-amber-700' : 'text-gray-500'} />
+        <div data-tour="hub" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <HubTile href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
+          <HubTile href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
+          {!viewOnly && <HubTile href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} />}
+          <HubTile href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
+          <HubTile href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
+          <HubTile href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} hintClass={needSeat > 0 ? 'text-amber-700' : 'text-gray-500'} />
         </div>
 
         <section data-tour="areas" className="space-y-2" aria-labelledby="areas-h">
-          <h2 id="areas-h" className="text-xl font-medium text-gray-900">{th('areasTitle')}</h2>
+          <h2 id="areas-h" className="text-lg font-medium text-gray-900">{th('areasTitle')} <span className="font-sans text-sm text-gray-400">{areas.length}</span></h2>
           {areas.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-5 text-center text-sm text-gray-500">{th('noAreas')}</p>
+            <p className="text-sm text-gray-400">{th('noAreas')}</p>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {areas.map((a) => (
-                <Link key={a.id} href={`/editor/${projectId}?room=${a.id}`} className={card}>
-                  <p className="font-medium text-gray-900">{a.name}</p>
-                  <p className="mt-1 text-sm text-gray-500">{areaHint(a, ta)}</p>
-                  {(() => {
-                    const room = roomById.get(a.id)
-                    const setting = settingByRoom.get(a.id)
-                    const line = room
-                      ? capacityLine(room, setting?.mode ?? null, a.chairs, guestTotal ?? 0, setting?.override_load ?? null, tcap)
-                      : null
-                    if (!line) return null
-                    const tone = line.state === 'over' ? 'text-red-600' : line.state === 'acknowledged' || line.state === 'near' ? 'text-amber-700' : 'text-gray-500'
-                    return <p className={`mt-1 text-xs ${tone}`}>{line.text}</p>
-                  })()}
-                  <p className="mt-2 text-xs text-gray-400">{th('openInEditor')}</p>
-                </Link>
-              ))}
-            </div>
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+              {areas.map((a) => {
+                const room = roomById.get(a.id)
+                const setting = settingByRoom.get(a.id)
+                const line = room ? capacityLine(room, setting?.mode ?? null, a.chairs, guestTotal ?? 0, setting?.override_load ?? null, tcap) : null
+                // "No limit set by the venue" is the normal case for many venues, so it is not worth a line.
+                const shown = line && line.state !== 'unknown' ? line : null
+                const tone = shown?.state === 'over' ? 'text-red-600' : shown?.state === 'acknowledged' || shown?.state === 'near' ? 'text-amber-700' : 'text-gray-500'
+                return (
+                  <li key={a.id}>
+                    <Link href={`/editor/${projectId}?room=${a.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm hover:bg-gray-50">
+                      <span className="w-44 shrink-0 truncate font-medium text-gray-900">{a.name}</span>
+                      <span className="min-w-0 flex-1 basis-40 text-gray-500">{areaHint(a, ta)}</span>
+                      {shown && <span className={`text-xs ${tone}`}>{shown.text}</span>}
+                      <span aria-hidden className="text-gray-300 group-hover:text-gray-500">›</span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </section>
 
