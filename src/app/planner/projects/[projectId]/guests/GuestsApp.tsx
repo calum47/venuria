@@ -709,50 +709,46 @@ function GuestPanel(p: PanelProps) {
 
   const label = 'block text-xs font-medium text-gray-600 mb-1'
   const section = 'space-y-2 border-t border-gray-100 pt-3'
+  const heading = 'text-[11px] font-medium uppercase tracking-wide text-gray-400'
+  const toggleCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`
 
   return (
     <>
       <div className="fixed inset-0 z-30 bg-black/20" onClick={() => { if (!dirty) p.onClose() }} aria-hidden="true" />
-      <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 w-full max-w-md overflow-y-auto border-l border-gray-200 bg-white p-5 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-semibold text-gray-900">{guest.name}</h2>
+      <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 w-full max-w-md overflow-y-auto rounded-l-2xl border-l border-gray-200 bg-white p-5 shadow-xl">
+        <div className="flex items-center gap-3">
+          <Avatar name={guest.name} url={p.photoUrl} size={56} />
+          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-gray-900">{guest.name}</h2>
           <button type="button" onClick={p.onClose} className={btn} aria-label={t('closeDetails')}>{t('close')}</button>
         </div>
-        {dirty && <p className="mt-1 text-xs text-amber-700">{t('unsaved')}</p>}
         {error && <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
         <fieldset disabled={p.readOnly} className="m-0 mt-4 min-w-0 space-y-4 border-0 p-0">
           {/* Photo */}
-          <div className="flex items-center gap-4">
-            <Avatar name={guest.name} url={p.photoUrl} size={96} />
-            <div className="space-y-1.5">
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                hidden
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null
-                  e.target.value = ''
-                  void choosePhoto(f)
-                }}
-              />
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === 'photo'} className={btn}>
-                  {busy === 'photo' ? t('uploading') : guest.photo_path ? t('replacePhoto') : t('choosePhoto')}
-                </button>
-                {guest.photo_path && !confirmRemovePhoto && <button type="button" onClick={() => setConfirmRemovePhoto(true)} className={btn}>{t('remove')}</button>}
-                {guest.photo_path && confirmRemovePhoto && (
-                  <>
-                    <button type="button" onClick={dropPhoto} disabled={busy === 'photo'} className={btn + ' !border-red-300 !text-red-700'}>{t('confirmRemove')}</button>
-                    <button type="button" onClick={() => setConfirmRemovePhoto(false)} className={btn}>{t('keep')}</button>
-                  </>
-                )}
-              </div>
-              <p className="text-xs text-gray-500">{t('photoHelp')}</p>
-            </div>
+          <div className="flex flex-wrap items-center gap-2" title={t('photoHelp')}>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null
+                e.target.value = ''
+                void choosePhoto(f)
+              }}
+            />
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === 'photo'} className={btn}>
+              {busy === 'photo' ? t('uploading') : guest.photo_path ? t('replacePhoto') : t('choosePhoto')}
+            </button>
+            {guest.photo_path && !confirmRemovePhoto && <button type="button" onClick={() => setConfirmRemovePhoto(true)} className={btn}>{t('remove')}</button>}
+            {guest.photo_path && confirmRemovePhoto && (
+              <>
+                <button type="button" onClick={dropPhoto} disabled={busy === 'photo'} className={btn + ' !border-red-300 !text-red-700'}>{t('confirmRemove')}</button>
+                <button type="button" onClick={() => setConfirmRemovePhoto(false)} className={btn}>{t('keep')}</button>
+              </>
+            )}
           </div>
 
           {/* Basics */}
@@ -761,10 +757,10 @@ function GuestPanel(p: PanelProps) {
               <label className={label} htmlFor="g-name">{t('name')}</label>
               <input id="g-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className={input + ' w-full'} />
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <label className="flex items-center gap-2 text-sm text-gray-800"><input type="checkbox" checked={vip} onChange={(e) => setVip(e.target.checked)} /> {t('vip')}</label>
-              <label className="flex items-center gap-2 text-sm text-gray-800"><input type="checkbox" checked={speech} onChange={(e) => setSpeech(e.target.checked)} /> {t('givingSpeech')}</label>
-              <label className="flex items-center gap-2 text-sm text-gray-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" aria-pressed={vip} onClick={() => setVip(!vip)} className={toggleCls(vip)}>{vip && '✓ '}{t('vip')}</button>
+              <button type="button" aria-pressed={speech} onClick={() => setSpeech(!speech)} className={toggleCls(speech)}>{speech && '✓ '}{t('givingSpeech')}</button>
+              <label className="flex items-center gap-2 text-xs text-gray-600">
                 {t('age')}
                 <select value={age} onChange={(e) => setAge(e.target.value as DbAgeGroup)} className={input}>
                   {(['adult', 'child', 'baby'] as DbAgeGroup[]).map((k) => <option key={k} value={k}>{ageLabel(k, t)}</option>)}
@@ -779,13 +775,11 @@ function GuestPanel(p: PanelProps) {
               <label className={label} htmlFor="g-notes">{t('notes')}</label>
               <textarea id="g-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={input + ' w-full'} />
             </div>
-            <button type="button" onClick={save} disabled={!dirty || busy === 'save'} className={btnPrimary}>{busy === 'save' ? t('saving') : t('saveChanges')}</button>
           </div>
 
           {/* Family */}
           <div className={section}>
-            <p className="text-sm font-medium text-gray-900">{t('family')}</p>
-            <p className="text-xs text-gray-500">{t('familyHelp')}</p>
+            <p className={heading} title={t('familyHelp')}>{t('family')}</p>
             {!creatingFamily ? (
               <select
                 value={guest.family_id ?? ''}
@@ -833,7 +827,7 @@ function GuestPanel(p: PanelProps) {
 
           {/* RSVP */}
           <div className={section}>
-            <p className="text-sm font-medium text-gray-900">{t('rsvp')}</p>
+            <p className={heading}>{t('rsvp')}</p>
             {guest.rsvp_needs_review && (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
                 <span>
@@ -864,7 +858,10 @@ function GuestPanel(p: PanelProps) {
 
           {/* Seats */}
           <div className={section}>
-            <p className="text-sm font-medium text-gray-900">{t('seat')}</p>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className={heading}>{t('seat')}</p>
+              <Link href={`/editor/${p.projectId}`} className="text-xs text-gray-500 hover:text-gray-900 hover:underline">{t('changeSeats')}</Link>
+            </div>
             {p.seats.length > 0 ? (
               <ul className="text-sm text-gray-700">{p.seats.map((s, i) => <li key={i}>{seatLabel(s, true, t)}</li>)}</ul>
             ) : guest.rsvp_status === 'declined' ? (
@@ -877,22 +874,18 @@ function GuestPanel(p: PanelProps) {
                 <button type="button" disabled={busy !== null} onClick={restoreFlag} className={btn + ' mt-1.5'}>{t('flagAgain')}</button>
               </div>
             ) : (
-              <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2">
-                <p className="text-sm font-medium text-amber-800">{t('needsSeat')}</p>
-                <p className="text-xs text-amber-800">{t('seatThemHelp')}</p>
-                <div className="flex gap-1.5">
-                  <input value={dismissNote} onChange={(e) => setDismissNote(e.target.value)} maxLength={300} placeholder={t('whyNoSeat')} aria-label={t('reasonNoSeat')} className={input + ' min-w-0 flex-1'} />
-                  <button type="button" disabled={busy !== null || !dismissNote.trim()} onClick={dismissFlag} className={btn}>{t('dismiss')}</button>
-                </div>
+              <div className="flex flex-wrap items-center gap-2" title={t('seatThemHelp')}>
+                <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{t('needsSeat')}</span>
+                <input value={dismissNote} onChange={(e) => setDismissNote(e.target.value)} maxLength={300} placeholder={t('whyNoSeat')} aria-label={t('reasonNoSeat')} className={input + ' min-w-0 flex-1'} />
+                <button type="button" disabled={busy !== null || !dismissNote.trim()} onClick={dismissFlag} className={btn}>{t('dismiss')}</button>
               </div>
             )}
-            <Link href={`/editor/${p.projectId}`} className="text-xs text-gray-500 underline hover:text-gray-900">{t('changeSeats')}</Link>
           </div>
 
           {/* Hotel per night */}
           <div className={section}>
-            <p className="text-sm font-medium text-gray-900">{t('hotelPerNight')}</p>
-            <p className="text-xs text-gray-500">{t('hotelNightHelp')}</p>
+            <p className={heading}>{t('hotelPerNight')}</p>
+            <p className="text-[11px] text-gray-400">{t('hotelNightHelp')}</p>
             {runs.length === 0 ? <p className="text-sm text-gray-500">{t('noStays')}</p> : (
               <ul className="space-y-1">
                 {runs.map((r) => (
@@ -917,7 +910,7 @@ function GuestPanel(p: PanelProps) {
           {/* Delete */}
           <div className={section}>
             {!confirmDelete ? (
-              <button type="button" onClick={() => setConfirmDelete(true)} className={btn + ' !text-red-700'}>{t('deleteGuest')}</button>
+              <button type="button" onClick={() => setConfirmDelete(true)} className="text-xs text-red-700 hover:underline">{t('deleteGuest')}</button>
             ) : (
               <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
                 <span>{t('deleteGuestConfirm', { name: guest.name })}</span>
@@ -927,6 +920,15 @@ function GuestPanel(p: PanelProps) {
             )}
           </div>
         </fieldset>
+
+        {!p.readOnly && (
+          <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex items-center justify-between gap-3 border-t border-gray-100 bg-white px-5 py-3">
+            <span className="text-xs text-amber-700">{dirty ? t('unsaved') : ''}</span>
+            <button type="button" onClick={save} disabled={!dirty || busy === 'save'} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">
+              {busy === 'save' ? t('saving') : t('saveChanges')}
+            </button>
+          </div>
+        )}
       </aside>
     </>
   )
