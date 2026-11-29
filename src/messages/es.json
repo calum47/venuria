@@ -1202,6 +1202,10 @@
     "decisionLineAccepted": "Aceptado: {doc}",
     "decisionLineChanges": "Cambios solicitados: {doc}",
     "importPaymentsFromDoc": "Añadir pagos desde este documento (IA)",
+    "sharedShort": "Compartido",
+    "otherDocsTitle": "Otros documentos",
+    "moreActions": "Más acciones",
+    "attachShort": "Adjuntar archivos",
     "attachFiles": "Adjuntar archivos para el proveedor",
     "attachHint": "Imágenes o PDF. El proveedor los ve en esta solicitud.",
     "attachingProgress": "Subiendo {done} de {total}…"
