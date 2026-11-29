@@ -1926,6 +1926,8 @@
   },
   "VendorDocs": {
     "title": "Documentos y notas",
+    "subtitle": "Propuestas, borradores y facturas para el planificador, y las notas sobre ellos.",
+    "howItWorks": "Cómo funciona",
     "intro": "Envía propuestas, borradores de contrato y facturas al planificador, y habla de ellos en las notas. Solo ves lo que el planificador ha compartido contigo. Al enviar una nueva versión, las anteriores siguen disponibles.",
     "send": "Enviar un documento",
     "sendButton": "Enviar un documento",

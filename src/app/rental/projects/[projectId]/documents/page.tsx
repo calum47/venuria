@@ -38,11 +38,15 @@ export default async function VendorDocumentsPage({ params }: { params: Promise<
   return (
     <VendorShell ctx={ctx}>
       <main className="px-4 sm:px-6 py-10">
-        <div className="max-w-3xl mx-auto space-y-6">
+        <div className="mx-auto max-w-3xl space-y-5">
           <div>
             <Link href={`/rental/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
             <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('title')}</h1>
-            <p className="mt-1 text-sm text-gray-500">{t('intro')}</p>
+            <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
+            <details className="group mt-2 text-xs text-gray-500">
+              <summary className="cursor-pointer select-none hover:text-gray-800">ⓘ {t('howItWorks')}</summary>
+              <p className="mt-1.5 max-w-xl leading-relaxed">{t('intro')}</p>
+            </details>
           </div>
           <VendorDocuments
             projectId={projectId}

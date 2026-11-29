@@ -1926,6 +1926,8 @@
   },
   "VendorDocs": {
     "title": "Documents and notes",
+    "subtitle": "Proposals, drafts and invoices for the planner, and the notes about them.",
+    "howItWorks": "How it works",
     "intro": "Send proposals, contract drafts and invoices to the planner, and talk about them in the notes. You only see what the planner shared with you. Sending a new version keeps the older ones viewable.",
     "send": "Send a document",
     "sendButton": "Send a document",
