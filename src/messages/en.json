@@ -928,6 +928,8 @@
     "coverSave": "Save position",
     "viewComputer": "Computer",
     "viewPhone": "Phone",
+    "coverPhoneOwn": "Different position on phones",
+    "coverPhoneShared": "Phones currently use the computer position. Switch on “Different position on phones” to set one just for them.",
     "coverPhoto": "Cover photo",
     "replacePhoto": "Replace photo",
     "addAPhoto": "Add a photo",

@@ -8,7 +8,7 @@
  */
 import type { Tr } from '@/i18n/types'
 import { pickText, type TranslationLang } from './rsvpTranslations'
-import { viewOf, type CoverView } from './coverFrame'
+import { mobileViewOf, viewOf, type CoverView } from './coverFrame'
 
 export const RSVP_MEDIA_BUCKET = 'rsvp-media'
 export const MAX_AREA_PHOTOS = 6
@@ -78,6 +78,8 @@ export type PublicContent = {
   coverUrl: string | null
   /** Zoom, rotation and position of the cover (defaults = filled and centred). */
   coverView: CoverView
+  /** Separate framing for phones; null = same as coverView. */
+  coverMobileView: CoverView | null
   /** The day-by-day programme. */
   details: { events: PublicEvent[] } | null
   /** The wedding-day block: its title (null = the page's default), the schedule one line per row, the venue map link. */
@@ -97,6 +99,10 @@ type CfgLike = {
   cover_x?: number | null
   cover_y?: number | null
   cover_rotation?: number | null
+  cover_m_zoom?: number | null
+  cover_m_x?: number | null
+  cover_m_y?: number | null
+  cover_m_rotation?: number | null
   schedule: string | null
   schedule_title: string | null
   map_url: string | null
@@ -162,6 +168,7 @@ export function buildPublicContent(
   return {
     coverUrl: cfg.cover_path ? urls[cfg.cover_path] ?? null : null,
     coverView: viewOf(cfg),
+    coverMobileView: mobileViewOf(cfg),
     details: cfg.show_details && events.length > 0 ? { events } : null,
     schedule: cfg.show_schedule && (lines.length > 0 || mapUrl) ? { title: scheduleTitle, lines, mapUrl } : null,
     venueMapUrl: mapUrl,

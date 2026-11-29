@@ -119,6 +119,10 @@ export type RsvpContentPatch = Partial<{
   cover_x: number
   cover_y: number
   cover_rotation: number
+  cover_m_zoom: number | null
+  cover_m_x: number | null
+  cover_m_y: number | null
+  cover_m_rotation: number | null
   show_map: boolean
   map_address: string | null
   map_lat: number | null
@@ -160,7 +164,7 @@ const removeFiles = (paths: (string | null)[]) => {
 export async function setCoverPhoto(a: { teamId: string; projectId: string; jpeg: Blob; previousPath: string | null }): Promise<{ cfg: DbProjectRsvp; url: string | null }> {
   const path = await uploadImage(a.teamId, a.projectId, a.jpeg)
   try {
-    const cfg = await saveRsvpContent(a.projectId, { cover_path: path, cover_zoom: 1, cover_x: 50, cover_y: 50, cover_rotation: 0 })
+    const cfg = await saveRsvpContent(a.projectId, { cover_path: path, cover_zoom: 1, cover_x: 50, cover_y: 50, cover_rotation: 0, cover_m_zoom: null, cover_m_x: null, cover_m_y: null, cover_m_rotation: null })
     await removeFiles([a.previousPath])
     return { cfg, url: (await signMediaUrls([path]))[path] ?? null }
   } catch (e) {
@@ -170,7 +174,7 @@ export async function setCoverPhoto(a: { teamId: string; projectId: string; jpeg
 }
 
 export async function removeCoverPhoto(projectId: string, path: string): Promise<DbProjectRsvp> {
-  const cfg = await saveRsvpContent(projectId, { cover_path: null, cover_zoom: 1, cover_x: 50, cover_y: 50, cover_rotation: 0 })
+  const cfg = await saveRsvpContent(projectId, { cover_path: null, cover_zoom: 1, cover_x: 50, cover_y: 50, cover_rotation: 0, cover_m_zoom: null, cover_m_x: null, cover_m_y: null, cover_m_rotation: null })
   await removeFiles([path])
   return cfg
 }

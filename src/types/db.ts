@@ -119,6 +119,11 @@ export type DbProjectRsvp = {
   cover_x: number
   cover_y: number
   cover_rotation: number
+  // Migration 066: optional separate framing for phones (all null = same as computer)
+  cover_m_zoom: number | null
+  cover_m_x: number | null
+  cover_m_y: number | null
+  cover_m_rotation: number | null
   /** One line per row, e.g. "17:00 Ceremony". */
   schedule: string | null
   dress_code: string | null

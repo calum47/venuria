@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import CoverImage, { type CoverMetrics } from '@/components/rsvp/CoverImage'
-import { COVER_ZOOM_MAX, DEFAULT_COVER_VIEW, clamp, coverLayout, normRotation, panBy, sameView, type CoverView } from '@/lib/coverFrame'
+import { COVER_ZOOM_MAX, DEFAULT_COVER_VIEW, clamp, coverLayout, normRotation, panBy, sameMobile, sameView, type CoverView } from '@/lib/coverFrame'
 import { TEXT, type Lang } from '@/lib/rsvpText'
 
 const pill = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`
@@ -19,33 +19,41 @@ function longDate(iso: string, lang: Lang): string {
  * so what is seen here is what guests get. Nothing is saved until "Save position".
  */
 export default function CoverEditor({
-  url, saved, lang, coupleNames, venueName, eventDate, disabled, onSave,
+  url, saved, savedPhone, lang, coupleNames, venueName, eventDate, disabled, onSave,
 }: {
   url: string
   saved: CoverView
+  /** Separate phone framing; null = phones use the computer one. */
+  savedPhone: CoverView | null
   lang: Lang
   coupleNames: string | null
   venueName: string | null
   eventDate: string | null
   disabled?: boolean
-  onSave: (v: CoverView) => Promise<void>
+  onSave: (v: CoverView, phone: CoverView | null) => Promise<void>
 }) {
   const t = useTranslations('Rsvp')
-  const [view, setView] = useState<CoverView>(saved)
+  const [desktopView, setDesktopView] = useState<CoverView>(saved)
+  // null = phones share the computer framing
+  const [phoneView, setPhoneView] = useState<CoverView | null>(savedPhone)
   const [phone, setPhone] = useState(false)
+  // The framing being edited: the phone's own when the phone tab has one, otherwise the computer's.
+  const separate = phone && phoneView !== null
+  const view = separate ? phoneView : desktopView
+  const setView = (f: (v: CoverView) => CoverView) => (separate ? setPhoneView((p) => (p ? f(p) : p)) : setDesktopView(f))
   const [saving, setSaving] = useState(false)
   const metrics = useRef<CoverMetrics | null>(null)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const onMetrics = useCallback((m: CoverMetrics) => { metrics.current = m }, [])
 
-  const dirty = !sameView(view, saved)
+  const dirty = !sameView(desktopView, saved) || !sameMobile(phoneView, savedPhone)
   const names = coupleNames?.trim()
   const title = names || venueName || TEXT[lang].invited
   const subtitle = [names ? venueName : null, eventDate ? longDate(eventDate, lang) : null].filter(Boolean).join(' · ')
 
   const move = (dx: number, dy: number) => {
     const m = metrics.current
-    if (!m) return
+    if (!m || (phone && !separate)) return
     setView((v) => ({ ...v, ...panBy(coverLayout(m.W, m.H, m.iw, m.ih, v), v, dx, dy) }))
   }
 
@@ -54,7 +62,7 @@ export default function CoverEditor({
 
   const save = async () => {
     setSaving(true)
-    try { await onSave(view) } finally { setSaving(false) }
+    try { await onSave(desktopView, phoneView) } finally { setSaving(false) }
   }
 
   return (
@@ -80,7 +88,7 @@ export default function CoverEditor({
           if (k[e.key]) { e.preventDefault(); move(...k[e.key]) }
         }}
       >
-        <CoverImage url={url} view={view} onMetrics={onMetrics} />
+        <CoverImage url={url} view={desktopView} mobileView={phoneView} forcePhone={phone} onMetrics={onMetrics} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/10" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 px-4 pb-5 text-center text-white">
           <p className="text-[10px] uppercase tracking-[0.25em] text-white/85">{TEXT[lang].invited}</p>
@@ -89,7 +97,9 @@ export default function CoverEditor({
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-3xl flex-wrap items-end gap-x-5 gap-y-3">
+      <p className="mx-auto max-w-3xl text-[11px] text-gray-400">{phone && !separate ? t('coverPhoneShared') : t('coverDragHint')}</p>
+
+      <div className={`mx-auto flex max-w-3xl flex-wrap items-end gap-x-5 gap-y-3 ${phone && !separate ? 'pointer-events-none opacity-40' : ''}`}>
         <label className="min-w-[8rem] flex-1 text-xs text-gray-600">
           {t('coverZoom')} <span className="tabular-nums text-gray-400">{Math.round(view.zoom * 100)}%</span>
           <input
@@ -116,9 +126,13 @@ export default function CoverEditor({
       <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
         <button type="button" aria-pressed={!phone} className={pill(!phone)} onClick={() => setPhone(false)}>{t('viewComputer')}</button>
         <button type="button" aria-pressed={phone} className={pill(phone)} onClick={() => setPhone(true)}>{t('viewPhone')}</button>
-        <span className="text-[11px] text-gray-400">{t('coverDragHint')}</span>
+        {phone && (
+          <button type="button" aria-pressed={separate} className={pill(separate)} onClick={() => setPhoneView(separate ? null : desktopView)}>
+            {separate && '✓ '}{t('coverPhoneOwn')}
+          </button>
+        )}
         <span className="flex-1" />
-        {!sameView(view, DEFAULT_COVER_VIEW) && <button type="button" className="text-xs text-gray-500 underline hover:text-gray-800" onClick={() => setView(DEFAULT_COVER_VIEW)}>{t('coverReset')}</button>}
+        {!sameView(view, DEFAULT_COVER_VIEW) && <button type="button" className="text-xs text-gray-500 underline hover:text-gray-800" onClick={() => setView(() => DEFAULT_COVER_VIEW)}>{t('coverReset')}</button>}
         {dirty && <span className="text-xs text-amber-700">{t('unsaved')}</span>}
         <button type="button" onClick={save} disabled={!dirty || saving || disabled} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{saving ? t('saving') : t('coverSave')}</button>
       </div>

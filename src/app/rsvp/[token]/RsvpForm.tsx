@@ -176,7 +176,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   // the same text sits on a soft blush panel with the rings mark.
   const hero = content.coverUrl ? (
     <div className="relative h-80 w-full sm:h-[28rem] lg:h-[34rem]">
-      <CoverImage url={content.coverUrl} view={content.coverView} />
+      <CoverImage url={content.coverUrl} view={content.coverView} mobileView={content.coverMobileView} />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/10" />
       {langPicker}
       <div className="absolute inset-x-0 bottom-0 space-y-2 px-6 pb-8 text-center text-white sm:px-10">

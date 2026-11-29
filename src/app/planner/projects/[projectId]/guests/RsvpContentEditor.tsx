@@ -26,7 +26,7 @@ import { prepareGuestPhoto } from '@/lib/guestPhoto'
 import { useTranslations } from 'next-intl'
 import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_EDGE, normalizeWebUrl } from '@/lib/rsvpContent'
 import { rsvpPath } from '@/lib/rsvp'
-import { viewOf, type CoverView } from '@/lib/coverFrame'
+import { mobileViewOf, viewOf, type CoverView } from '@/lib/coverFrame'
 import CoverEditor from './CoverEditor'
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
@@ -221,9 +221,9 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
 
   const toggle = (key: 'show_details' | 'show_schedule' | 'show_area' | 'show_hotels', value: boolean) => run(`toggle-${key}`, () => save({ [key]: value }))
 
-  const saveCoverView = (v: CoverView) =>
+  const saveCoverView = (v: CoverView, m: CoverView | null) =>
     run('cover-view', async () => {
-      await save({ cover_zoom: v.zoom, cover_x: v.x, cover_y: v.y, cover_rotation: v.rotation })
+      await save({ cover_zoom: v.zoom, cover_x: v.x, cover_y: v.y, cover_rotation: v.rotation, cover_m_zoom: m?.zoom ?? null, cover_m_x: m?.x ?? null, cover_m_y: m?.y ?? null, cover_m_rotation: m?.rotation ?? null })
     })
 
   const pickCover = (file: File) =>
@@ -406,6 +406,7 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
           key={cfg.cover_path}
           url={urls[cfg.cover_path]}
           saved={viewOf(cfg)}
+          savedPhone={mobileViewOf(cfg)}
           lang={cfg.default_lang}
           coupleNames={coupleNames}
           venueName={venueName}

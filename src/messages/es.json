@@ -928,6 +928,8 @@
     "coverSave": "Guardar posición",
     "viewComputer": "Ordenador",
     "viewPhone": "Móvil",
+    "coverPhoneOwn": "Posición distinta en móvil",
+    "coverPhoneShared": "Ahora el móvil usa la posición del ordenador. Activa «Posición distinta en móvil» para fijar una solo para él.",
     "coverPhoto": "Foto de portada",
     "replacePhoto": "Cambiar foto",
     "addAPhoto": "Añadir una foto",

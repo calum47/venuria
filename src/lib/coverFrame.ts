@@ -15,6 +15,19 @@ export const viewOf = (c: { cover_zoom?: number | null; cover_x?: number | null;
   rotation: c?.cover_rotation ?? 0,
 })
 
+type CoverCols = { cover_m_zoom?: number | null; cover_m_x?: number | null; cover_m_y?: number | null; cover_m_rotation?: number | null }
+
+/** The separate phone framing, or null when phones use the computer one. */
+export const mobileViewOf = (c: CoverCols | null): CoverView | null =>
+  c && c.cover_m_zoom != null && c.cover_m_x != null && c.cover_m_y != null && c.cover_m_rotation != null
+    ? { zoom: c.cover_m_zoom, x: c.cover_m_x, y: c.cover_m_y, rotation: c.cover_m_rotation }
+    : null
+
+export const sameMobile = (a: CoverView | null, b: CoverView | null) => (a === null || b === null ? a === b : sameView(a, b))
+
+/** Phone width: matches Tailwind's `sm` breakpoint, where the hero's height changes too. */
+export const PHONE_MAX_WIDTH = 639
+
 export const sameView = (a: CoverView, b: CoverView) => a.zoom === b.zoom && a.x === b.x && a.y === b.y && a.rotation === b.rotation
 
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
