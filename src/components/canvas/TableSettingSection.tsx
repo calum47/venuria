@@ -157,7 +157,7 @@ export default function TableSettingSection({ object, catalogItems, settingItems
                     <li key={item.id} className="flex items-center gap-2">
                       <span className="flex-1 min-w-0 text-xs text-gray-800 truncate" title={item.name}>{item.name}</span>
                       <Stepper value={quantity} label={item.name} onChange={(next) => changeQuantity(item.id, next)} />
-                      <span className="w-12 text-right text-[11px] text-gray-400 tabular-nums">
+                      <span className="min-w-[4.5rem] flex-shrink-0 whitespace-nowrap text-right text-[11px] text-gray-400 tabular-nums">
                         {item.scope === 'per_seat' ? t('perSeatTotal', { total }) : t('total', { total })}
                       </span>
                     </li>

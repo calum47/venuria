@@ -121,7 +121,7 @@ export default function AutoArrangeModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
-      <div className="bg-white rounded-xl shadow-xl p-6 w-[28rem] max-h-[85vh] overflow-y-auto space-y-4">
+      <div className="bg-white rounded-xl shadow-xl p-5 w-[28rem] max-h-[85vh] overflow-y-auto space-y-3">
         <div>
           <h3 className="font-semibold text-gray-900">{t('title')}</h3>
           <p className="text-sm text-gray-500 mt-0.5">{currentRoom.name}</p>

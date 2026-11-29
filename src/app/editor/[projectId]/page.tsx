@@ -28,6 +28,7 @@ import { DbCatalogItem, DbRoom, DbTableSettingTemplate } from '@/types/db'
 import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides } from '@/lib/utils/seating'
 import { generateId } from '@/lib/utils/coordinates'
 import RoomCapacity from '@/components/canvas/RoomCapacity'
+import ToolIcon from '@/components/canvas/ToolbarIcons'
 import {
   getCatalogItems,
   getProject,
@@ -41,6 +42,14 @@ import {
 import { getTableSettingCatalogItems, listTemplates } from '@/lib/supabase/tableSettingQueries'
 
 // ─── Editor page ──────────────────────────────────────────────────────────────
+
+const toolBtn =
+  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-30'
+const modeBtn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-30'
+
+function Divider() {
+  return <span aria-hidden className="h-5 w-px flex-shrink-0 bg-gray-200" />
+}
 
 export default function EditorPage() {
   const te = useTranslations('Editor')
@@ -414,93 +423,38 @@ export default function EditorPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
 
-        {/* Toolbar */}
-        <div className="flex-shrink-0 h-12 bg-white border-b border-gray-200 flex items-center px-4 gap-4">
+        {/* Toolbar: navigation | rooms + capacity | tools (right) */}
+        <div className="flex-shrink-0 h-12 bg-white border-b border-gray-200 flex items-center px-4 gap-3">
           {vendorMode ? (
             <Link href={`/rental/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
           ) : (<>
           <EditorNavMenu />
-          <span className="text-gray-300">|</span>
           <Link href={`/planner/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          <span className="text-gray-300">|</span>
-          <Link
-            href={`/editor/${projectId}/summary`}
-            data-tour="summary-link"
-            className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            {te('summary')}
+          <Link href={`/editor/${projectId}/summary`} data-tour="summary-link" className={toolBtn}>
+            <ToolIcon name="summary" />{te('summary')}
           </Link>
           </>)}
-          <span className="text-gray-300">|</span>
-          {viewOnly ? (
+          {viewOnly && (
             <span className="rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800" title={te('viewOnlyHint')}>{te('viewOnly')}</span>
-          ) : (<>
-          <button
-            data-tour="auto-arrange"
-            onClick={() => setShowAutoArrange(true)}
-            disabled={!currentRoom || isGuestMode}
-            className="text-xs text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
-          >
-            {te('autoArrange')}
-          </button>
-          </>)}
-          <span className="text-gray-300">|</span>
-          <button
-            data-tour="export-jpg"
-            onClick={() => exportJpgRef.current?.().catch((err) => console.error('JPG export failed:', err))}
-            disabled={!currentRoom}
-            title={te('exportJpgHint')}
-            className="text-xs text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-30"
-          >
-            {te('exportJpg')}
-          </button>
-          <span className="text-gray-300">|</span>
+          )}
+          <Divider />
           {/* Room tabs */}
-          <div className="flex items-center gap-1" data-tour="rooms">
+          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5" data-tour="rooms">
             {rooms.map((room) => (
               <button
                 key={room.id}
                 onClick={() => handleRoomSwitch(room.id)}
                 disabled={isSwitchingRoom}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-50 ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-50 ${
                   room.id === currentRoomId
                     ? 'bg-brand-600 text-white'
-                    : 'text-gray-500 hover:bg-gray-100'
+                    : 'text-gray-600 hover:bg-white'
                 }`}
               >
-                {room.type === 'outdoor' ? '🌿 ' : '🏛 '}{room.name}
+                <ToolIcon name={room.type === 'outdoor' ? 'outdoor' : 'indoor'} />{room.name}
               </button>
             ))}
           </div>
-
-          <span className="text-gray-300">|</span>
-
-          {/* Seating plan toggle (seat guests at tables) */}
-          {!viewOnly && <button
-            data-tour="seating"
-            onClick={() => { if (!isGuestMode) setZoneMode(false); setGuestMode(!isGuestMode) }}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-              isGuestMode
-                ? 'bg-amber-500 text-white hover:bg-amber-600'
-                : 'text-gray-500 hover:bg-gray-100 border border-gray-200'
-            }`}
-          >
-            {te('seatingPlan')}
-          </button>}
-
-          {/* Zone mode toggle */}
-          {!viewOnly && <button
-            data-tour="zones"
-            onClick={toggleZoneMode}
-            disabled={!currentRoom}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-30 ${
-              zoneMode
-                ? 'bg-indigo-500 text-white hover:bg-indigo-600'
-                : 'text-gray-500 hover:bg-gray-100 border border-gray-200'
-            }`}
-          >
-            {zoneMode ? te('zonesOn') : te('zones')}
-          </button>}
 
           {/* Area capacity: seated / standing choice, load vs the venue's limit, over-the-limit warning */}
           <fieldset disabled={viewOnly} data-tour="capacity" className="m-0 min-w-0 border-0 p-0">
@@ -512,12 +466,61 @@ export default function EditorPage() {
           />
           </fieldset>
 
-          {/* Zoom hint / level */}
-          <span className="text-xs text-gray-400 ml-auto">
-            {zoom !== 1
-              ? `${Math.round(zoom * 100)}%`
-              : te('zoomHint')}
-          </span>
+          {/* Tools */}
+          <div className="ml-auto flex items-center gap-1">
+            {!viewOnly && (
+              <button
+                data-tour="auto-arrange"
+                onClick={() => setShowAutoArrange(true)}
+                disabled={!currentRoom || isGuestMode}
+                className={toolBtn}
+              >
+                <ToolIcon name="arrange" />{te('autoArrange')}
+              </button>
+            )}
+            <button
+              data-tour="export-jpg"
+              onClick={() => exportJpgRef.current?.().catch((err) => console.error('JPG export failed:', err))}
+              disabled={!currentRoom}
+              title={te('exportJpgHint')}
+              className={toolBtn}
+            >
+              <ToolIcon name="export" />{te('exportJpg')}
+            </button>
+
+            {!viewOnly && (<>
+            <Divider />
+            {/* Seating plan toggle (seat guests at tables) */}
+            <button
+              data-tour="seating"
+              onClick={() => { if (!isGuestMode) setZoneMode(false); setGuestMode(!isGuestMode) }}
+              className={`${modeBtn} ${
+                isGuestMode
+                  ? 'bg-amber-500 text-white hover:bg-amber-600'
+                  : 'text-gray-600 hover:bg-gray-100 border border-gray-200'
+              }`}
+            >
+              <ToolIcon name="seating" />{te('seatingPlan')}
+            </button>
+
+            {/* Zone mode toggle */}
+            <button
+              data-tour="zones"
+              onClick={toggleZoneMode}
+              disabled={!currentRoom}
+              className={`${modeBtn} ${
+                zoneMode
+                  ? 'bg-indigo-500 text-white hover:bg-indigo-600'
+                  : 'text-gray-600 hover:bg-gray-100 border border-gray-200'
+              }`}
+            >
+              <ToolIcon name="zones" />{zoneMode ? te('zonesOn') : te('zones')}
+            </button>
+            </>)}
+          </div>
+
+          {/* Pan/zoom hint (the zoom level itself is shown by the control on the canvas) */}
+          {zoom === 1 && <span className="hidden xl:inline text-xs text-gray-400">{te('zoomHint')}</span>}
 
           {/* Save status */}
           <div className="text-xs text-gray-400" data-tour="save-status">

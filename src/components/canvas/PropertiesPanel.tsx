@@ -222,20 +222,35 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
         <Section title={t('rotationSeating')} hint={showSeating ? t('chairsHint', { count: currentChairCount }) : undefined}>
           <div>
             <p className="text-[11px] text-gray-400 mb-1">{t('rotation')}</p>
-            <div className="grid grid-cols-4 gap-1">
-              {ROTATION_OPTIONS.map((deg) => (
-                <button
-                  key={deg}
-                  onClick={() => rotateObjectWithChairs(object.id, deg)}
-                  className={`text-xs py-1 rounded-lg border transition-colors ${
-                    currentRotation === deg
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'border-gray-200 text-gray-600 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700'
-                  }`}
-                >
-                  {deg}°
-                </button>
-              ))}
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => rotateObjectWithChairs(object.id, (currentRotation + 270) % 360)}
+                aria-label={t('rotateLeft')}
+                title={t('rotateLeft')}
+                className="w-8 py-1 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700 transition-colors"
+              >
+                ↺
+              </button>
+              <select
+                value={currentRotation}
+                onChange={(e) => rotateObjectWithChairs(object.id, Number(e.target.value))}
+                aria-label={t('rotation')}
+                className="flex-1 min-w-0 text-xs py-1.5 px-2 rounded-lg border border-gray-200 text-gray-700 bg-white focus:outline-none focus:border-blue-400"
+              >
+                {(ROTATION_OPTIONS.includes(currentRotation) ? ROTATION_OPTIONS : [...ROTATION_OPTIONS, currentRotation].sort((x, y) => x - y)).map((deg) => (
+                  <option key={deg} value={deg}>{deg}°</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => rotateObjectWithChairs(object.id, (currentRotation + 90) % 360)}
+                aria-label={t('rotateRight')}
+                title={t('rotateRight')}
+                className="w-8 py-1 text-sm rounded-lg border border-gray-200 text-gray-600 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700 transition-colors"
+              >
+                ↻
+              </button>
             </div>
           </div>
 

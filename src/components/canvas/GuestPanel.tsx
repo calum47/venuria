@@ -83,21 +83,16 @@ export default function GuestPanel({ projectId, onDragStart }: Props) {
                 e.dataTransfer.setData('guestId', guest.id)
                 onDragStart(guest.id)
               }}
-              className="flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 cursor-grab active:cursor-grabbing group border-b border-gray-50"
+              className="flex items-center gap-2 px-4 py-1.5 hover:bg-gray-50 cursor-grab active:cursor-grabbing group border-b border-gray-50"
+              title={assignmentCount > 0 ? t('seatedIn', { count: assignmentCount }) : undefined}
             >
               <div className={`w-2 h-2 rounded-full flex-shrink-0 ${assignmentCount > 0 ? 'bg-green-400' : 'bg-gray-300'}`} />
 
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-gray-800 truncate">{guest.name}</p>
-                {guest.notes && (
-                  <p className="text-[10px] text-gray-400 truncate">{guest.notes}</p>
-                )}
-                {assignmentCount > 0 && (
-                  <p className="text-[10px] text-green-500">
-                    {t('seatedIn', { count: assignmentCount })}
-                  </p>
-                )}
-              </div>
+              <p className="flex-1 min-w-0 truncate text-xs">
+                <span className="font-medium text-gray-800">{guest.name}</span>
+                {guest.notes && <span className="ml-2 text-[11px] text-gray-400">{guest.notes}</span>}
+              </p>
+              {assignmentCount > 1 && <span className="text-[10px] text-gray-400 flex-shrink-0">×{assignmentCount}</span>}
 
               <a
                 href={`/planner/projects/${projectId}/guests?guest=${guest.id}`}
