@@ -30,9 +30,11 @@ type Props = {
   canAssign: boolean       // manager or lead
   canToggleVisibility: boolean
   teammates: { id: string; name: string }[]
+  /** Team of more than one: show who a project is assigned to. */
+  showPeople: boolean
 }
 
-export default function ProjectRow({ project, meId, canAssign, canToggleVisibility, teammates }: Props) {
+export default function ProjectRow({ project, meId, canAssign, canToggleVisibility, teammates, showPeople }: Props) {
   const tc = useTranslations('Common')
   const tx = useTranslations('Planner')
   const locale = useLocale() as Locale
@@ -63,57 +65,63 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
       : tx('assignedTo', { names: project.assignees.map((a) => (a.id === meId ? tx('nameYou', { name: a.name }) : a.name)).join(', ') })
   const viewOnly = project.access === 'view'
 
+  const meta: React.ReactNode[] = []
+  if (project.coupleNames?.trim()) meta.push(<span key="v">{project.venueName}</span>)
+  meta.push(
+    project.event_date ? (
+      <span key="d">
+        {formatDate(project.event_date, locale)}
+        <span className={isPast ? 'text-gray-400' : 'font-medium text-gray-800'}> · {countdownLabel(project.event_date, tdates)}</span>
+      </span>
+    ) : (
+      <span key="d" className="text-amber-600">{tx('noEventDateSet')}</span>
+    ),
+  )
+  if (project.due_by && !isPast && (dueOverdue || dueSoon)) {
+    meta.push(
+      <span key="b" className={dueOverdue ? 'text-red-600' : 'text-amber-600'}>
+        {tc('dueBy')} {formatDate(project.due_by, locale)}
+        {dueOverdue ? ` — ${tx('overdueSuffix')}` : ` — ${countdownLabel(project.due_by, tdates).toLowerCase()}`}
+      </span>,
+    )
+  }
+  if (showPeople && assignee) meta.push(<span key="a" className="text-gray-400">{assignee}</span>)
+
   return (
-    <li className={`px-5 py-4 text-sm ${isPast ? 'opacity-50' : ''}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <span className="font-serif text-xl font-semibold text-gray-900">{projectTitle(project.coupleNames, project.venueName)}</span>
-          <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] capitalize text-gray-500">{tx(`statuses.${project.status as 'in_progress'}`)}</span>
-          {viewOnly && (
-            <span className="ml-2 text-[10px] uppercase tracking-wide text-amber-800 bg-amber-50 rounded-full px-2 py-0.5">{tx('viewOnly')}</span>
-          )}
-          {project.visibility === 'private' && (
-            <span className="ml-2 text-[10px] uppercase tracking-wide text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">{tx('private')}</span>
-          )}
-          <div className="text-xs mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-            {project.coupleNames?.trim() && <span className="text-gray-500">{project.venueName}</span>}
-            {project.event_date ? (
-              <span className="text-gray-600">
-                {formatDate(project.event_date, locale)}
-                <span className={`ml-1.5 ${isPast ? 'text-gray-400' : 'text-gray-900 font-medium'}`}>
-                  · {countdownLabel(project.event_date, tdates)}
-                </span>
-              </span>
-            ) : (
-              <span className="text-amber-600">{tx('noEventDateSet')}</span>
+    <li className={`relative px-4 py-3 text-sm transition-colors hover:bg-gray-50/70 ${isPast ? 'opacity-50' : ''}`}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Link href={`/planner/projects/${project.id}`} className="font-serif text-lg font-semibold text-gray-900 after:absolute after:inset-0">
+              {projectTitle(project.coupleNames, project.venueName)}
+            </Link>
+            {project.status !== 'in_progress' && (
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">{tx(`statuses.${project.status as 'in_progress'}`)}</span>
             )}
-            {project.due_by && !isPast && (
-              <span className={dueOverdue ? 'text-red-600' : dueSoon ? 'text-amber-600' : 'text-gray-400'}>
-                {tc('dueBy')} {formatDate(project.due_by, locale)}
-                {dueOverdue && ` — ${tx('overdueSuffix')}`}
-                {dueSoon && !dueOverdue && ` — ${countdownLabel(project.due_by, tdates).toLowerCase()}`}
-              </span>
+            {viewOnly && (
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] uppercase tracking-wide text-amber-800">{tx('viewOnly')}</span>
             )}
-            <span className="text-gray-400">
-              {who}
-              {assignee && ` · ${assignee}`}
-            </span>
+            {project.visibility === 'private' && (
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] uppercase tracking-wide text-gray-500">{tx('private')}</span>
+            )}
           </div>
+          <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-gray-500">
+            {meta.map((m, i) => (
+              <span key={i}>{i > 0 && <span className="mr-1.5 text-gray-300">·</span>}{m}</span>
+            ))}
+          </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          {!viewOnly && (
-            <button onClick={() => { setEditing((v) => !v); setError(null) }} className="text-xs text-gray-400 hover:text-gray-700">
-              {editing ? tc('close') : tc('edit')}
-            </button>
-          )}
-          <Link href={`/planner/projects/${project.id}`} className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm text-brand-800 transition-colors hover:bg-brand-100">
-            {tx('openProject')}
-          </Link>
-        </div>
+        {!viewOnly && (
+          <button onClick={() => { setEditing((v) => !v); setError(null) }} className="relative z-10 rounded-md px-1.5 py-0.5 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+            {editing ? tc('close') : tc('edit')}
+          </button>
+        )}
+        <span aria-hidden className="text-lg leading-none text-gray-300">›</span>
       </div>
 
       {editing && !viewOnly && (
-        <div className="mt-3 space-y-2 rounded-xl bg-gray-50 border border-gray-100 p-3">
+        <div className="relative z-10 mt-3 space-y-2 rounded-xl bg-gray-50 border border-gray-100 p-3">
+          <p className="text-[11px] text-gray-400">{who}{assignee && ` · ${assignee}`}</p>
           <form key={project.coupleNames ?? ''} action={run(updateProjectCoupleNames)} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="projectId" value={project.id} />
             <div className="flex flex-col gap-1">

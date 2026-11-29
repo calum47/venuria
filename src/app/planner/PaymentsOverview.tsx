@@ -138,7 +138,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
         )
       ) : (
         <div>
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-1.5">
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => { setYm(shiftMonth(ym, -1)); setSelected(null) }} className={btn} aria-label={tc('previousMonth')}>←</button>
               <button type="button" onClick={() => { setYm(shiftMonth(ym, 1)); setSelected(null) }} className={btn} aria-label={tc('nextMonth')}>→</button>
@@ -162,7 +162,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
                   onClick={() => setSelected(isSelected ? null : cell.iso)}
                   aria-pressed={isSelected}
                   aria-label={t('dayAria', { date: formatDate(cell.iso, locale), count: ps.length })}
-                  className={`min-h-20 border-b border-r border-gray-100 p-1 text-left align-top ${cell.inMonth ? 'bg-white' : 'bg-gray-50'} ${isSelected ? 'ring-2 ring-inset ring-brand-600' : 'hover:bg-gray-50'}`}
+                  className={`min-h-14 border-b border-r border-gray-100 p-1 text-left align-top ${cell.inMonth ? 'bg-white' : 'bg-gray-50'} ${isSelected ? 'ring-2 ring-inset ring-brand-600' : 'hover:bg-gray-50'}`}
                 >
                   <span className={isToday ? 'inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] text-white' : `text-[11px] ${cell.inMonth ? 'text-gray-700' : 'text-gray-300'}`}>
                     {cell.day}
@@ -179,7 +179,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
               )
             })}
           </div>
-          <p className="px-4 py-2 text-[11px] text-gray-400">
+          <p className="px-4 py-1.5 text-[11px] text-gray-400">
             {t.rich('legend', {
               g: (c) => <span className="text-green-700">{c}</span>,
               r: (c) => <span className="text-red-700">{c}</span>,

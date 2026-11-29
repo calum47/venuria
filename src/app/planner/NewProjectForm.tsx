@@ -7,7 +7,17 @@ import { useTranslations } from 'next-intl'
 
 type Venue = { id: string; name: string }
 
-export default function NewProjectForm({ venues }: { venues: Venue[] }) {
+export default function NewProjectForm({
+  venues,
+  defaultOpen = false,
+  children,
+}: {
+  venues: Venue[]
+  /** Open straight away (e.g. a planner with no projects yet). */
+  defaultOpen?: boolean
+  /** Sits to the left of the "New project" button (the assignee filter for managers and leads). */
+  children?: React.ReactNode
+}) {
   const t = useTranslations('Planner')
   const tc = useTranslations('Common')
   const [isPending, startTransition] = useTransition()
@@ -15,6 +25,7 @@ export default function NewProjectForm({ venues }: { venues: Venue[] }) {
   const [eventDate, setEventDate] = useState('')
   const [dueBy, setDueBy] = useState('')
   const [dueByTouched, setDueByTouched] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
 
   const handleSubmit = (formData: FormData) => {
     setError(null)
@@ -34,14 +45,28 @@ export default function NewProjectForm({ venues }: { venues: Venue[] }) {
 
   if (venues.length === 0) {
     return (
-      <p className="text-sm text-gray-500">
-        {t('noVenuesYetAskAn')}
-      </p>
+      <>
+        {children}
+        <p className="text-sm text-gray-500">{t('noVenuesYetAskAn')}</p>
+      </>
     )
   }
 
   return (
-    <form action={handleSubmit} className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>{children}</div>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${open ? 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50' : 'bg-brand-600 text-white hover:bg-brand-700'}`}
+        >
+          {open ? tc('close') : `+ ${t('newProject')}`}
+        </button>
+      </div>
+      {open && (
+    <form action={handleSubmit} className="flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-3">
       <div className="flex flex-col gap-1">
         <label className="text-xs text-gray-500">{t('coupleSNames')}</label>
         <input
@@ -88,11 +113,13 @@ export default function NewProjectForm({ venues }: { venues: Venue[] }) {
       <button
         type="submit"
         disabled={isPending}
-        className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-40"
+        className="rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-40"
       >
-        {isPending ? tc('creating') : t('newProject')}
+        {isPending ? tc('creating') : t('createProject')}
       </button>
       {error && <p className="text-sm text-red-600 w-full">{error}</p>}
     </form>
+      )}
+    </div>
   )
 }

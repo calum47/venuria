@@ -116,28 +116,23 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
       canAssign={canAssign}
       canToggleVisibility={canAssign || r.creatorId === ctx.planner.id}
       teammates={teammates ?? []}
+      showPeople={(teammates ?? []).length > 1}
     />
   )
 
   return (
     <main className="px-4 sm:px-6 py-10">
-      <div className="max-w-4xl mx-auto space-y-10">
-        <div>
-          <h1 className="text-4xl font-semibold text-gray-900">{tx('myProjects')}</h1>
-          {canAssign && (
-            <div className="mt-3">
-              <AssigneeFilter teammates={teammates ?? []} value={assigneeFilter} meId={ctx.planner.id} />
-            </div>
-          )}
-        </div>
+      <div className="max-w-4xl mx-auto space-y-7">
+        <h1 className="text-3xl font-semibold text-gray-900">{tx('myProjects')}</h1>
 
         <section data-tour="new-project">
-          <h2 className="text-xl font-medium text-gray-900 mb-3">{tx('newProject')}</h2>
-          <NewProjectForm venues={venues ?? []} />
+          <NewProjectForm venues={venues ?? []} defaultOpen={mine.length === 0}>
+            {canAssign && <AssigneeFilter teammates={teammates ?? []} value={assigneeFilter} meId={ctx.planner.id} />}
+          </NewProjectForm>
         </section>
 
         <section data-tour="project-list">
-          <h2 className="text-xl font-medium text-gray-900 mb-3">{tx('mine')} <span className="font-sans text-sm text-gray-400">{mine.length}</span></h2>
+          <h2 className="text-lg font-medium text-gray-900 mb-2">{tx('mine')} <span className="font-sans text-sm text-gray-400">{mine.length}</span></h2>
           <ul className="divide-y divide-gray-100 overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-sm">
             {mine.map(renderRow)}
             {mine.length === 0 && (
@@ -146,21 +141,18 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
           </ul>
         </section>
 
-        {(teammates ?? []).length > 1 && (
+        {(teammates ?? []).length > 1 && team.length > 0 && (
           <section>
-            <h2 className="text-xl font-medium text-gray-900 mb-3">{tx('teamProjects')} <span className="font-sans text-sm text-gray-400">{team.length}</span></h2>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">{tx('teamProjects')} <span className="font-sans text-sm text-gray-400">{team.length}</span></h2>
             <ul className="divide-y divide-gray-100 overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-sm">
               {team.map(renderRow)}
-              {team.length === 0 && (
-                <li className="px-5 py-4 text-sm text-gray-400">{tx('noPublicProjectsFromTeammates')}</li>
-              )}
             </ul>
           </section>
         )}
 
         {canAssign && otherPrivate.length > 0 && (
           <section>
-            <h2 className="text-xl font-medium text-gray-500 mb-1">{tx('teammatesPrivateProjects')} <span className="font-sans text-sm text-gray-400">{otherPrivate.length}</span></h2>
+            <h2 className="text-lg font-medium text-gray-500 mb-1">{tx('teammatesPrivateProjects')} <span className="font-sans text-sm text-gray-400">{otherPrivate.length}</span></h2>
             <p className="text-xs text-gray-400 mb-2">{tx('visibleAsRole', { role: tRoles(ctx.planner.role) })}</p>
             <ul className="divide-y divide-gray-100 overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-sm">
               {otherPrivate.map(renderRow)}
@@ -169,7 +161,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
         )}
 
         <section data-tour="payments-overview">
-          <h2 className="text-xl font-medium text-gray-900 mb-3">{tx('payments')} <span className="font-sans text-sm text-gray-400">{payments.length}</span></h2>
+          <h2 className="text-lg font-medium text-gray-900 mb-2">{tx('payments')} <span className="font-sans text-sm text-gray-400">{payments.length}</span></h2>
           <PaymentsOverview payments={payments} currency={ctx.team.currency} />
         </section>
       </div>
