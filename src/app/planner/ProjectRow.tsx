@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import { updateProjectDates, updateProjectCoupleNames, setProjectAssignees, setProjectVisibility } from './actions'
@@ -42,21 +43,66 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
   const [editing, setEditing] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
+  const [names, setNames] = useState(project.coupleNames ?? '')
   const [eventDate, setEventDate] = useState(project.event_date ?? '')
   const [dueBy, setDueBy] = useState(project.due_by ?? '')
+  const [picked, setPicked] = useState<string[]>(project.assignees.map((a) => a.id))
+  const [vis, setVis] = useState<'private' | 'public'>(project.visibility)
 
   const isPast = project.event_date ? daysUntil(project.event_date) < 0 : false
   const dueSoon = project.due_by ? daysUntil(project.due_by) <= 3 && daysUntil(project.due_by) >= 0 : false
   const dueOverdue = project.due_by && !isPast ? daysUntil(project.due_by) < 0 : false
 
-  const run = (action: (fd: FormData) => Promise<{ error?: string }>, onOk?: () => void) => (fd: FormData) => {
+  // Open the editor on what is stored now, so it never shows a stale draft.
+  const openEditor = () => {
+    setNames(project.coupleNames ?? '')
+    setEventDate(project.event_date ?? '')
+    setDueBy(project.due_by ?? '')
+    setPicked(project.assignees.map((a) => a.id))
+    setVis(project.visibility)
+    setError(null)
+    setEditing(true)
+  }
+
+  const currentIds = project.assignees.map((a) => a.id)
+  const dirty = {
+    names: names.trim() !== (project.coupleNames ?? '').trim(),
+    dates: eventDate !== (project.event_date ?? '') || dueBy !== (project.due_by ?? ''),
+    vis: canToggleVisibility && vis !== project.visibility,
+    people: canAssign && (picked.length !== currentIds.length || picked.some((id) => !currentIds.includes(id))),
+  }
+  const needOnePerson = canAssign && picked.length === 0
+
+  // One Save for the whole panel: each changed part goes through the same server action as before.
+  // People go last: a Lead or Manager removing themselves could lose access to the project mid-way.
+  const save = () => {
     setError(null)
     startTransition(async () => {
-      const r = await action(fd)
-      if (r.error) setError(r.error)
-      else onOk?.()
+      const steps: [boolean, (fd: FormData) => Promise<{ error?: string }>, Record<string, string | string[]>][] = [
+        [dirty.names, updateProjectCoupleNames, { coupleNames: names }],
+        [dirty.dates, updateProjectDates, { eventDate, dueBy }],
+        [dirty.vis, setProjectVisibility, { visibility: vis }],
+        [dirty.people, setProjectAssignees, { plannerIds: picked }],
+      ]
+      for (const [changed, action, fields] of steps) {
+        if (!changed) continue
+        const fd = new FormData()
+        fd.set('projectId', project.id)
+        for (const [key, value] of Object.entries(fields)) for (const v of Array.isArray(value) ? value : [value]) fd.append(key, v)
+        const r = await action(fd)
+        if (r.error) {
+          setError(r.error)
+          router.refresh()
+          return
+        }
+      }
+      setEditing(false)
+      router.refresh()
     })
   }
+
+  const fieldClass = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900'
 
   const who = tx('createdByName', { name: project.creatorId === meId ? tx('nameYou', { name: project.creatorName }) : project.creatorName })
   const assignee =
@@ -112,7 +158,7 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
           </p>
         </div>
         {!viewOnly && (
-          <button onClick={() => { setEditing((v) => !v); setError(null) }} className="relative z-10 rounded-md px-1.5 py-0.5 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+          <button onClick={() => (editing ? setEditing(false) : openEditor())} className="relative z-10 rounded-md px-1.5 py-0.5 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-700">
             {editing ? tc('close') : tc('edit')}
           </button>
         )}
@@ -120,81 +166,89 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
       </div>
 
       {editing && !viewOnly && (
-        <div className="relative z-10 mt-3 space-y-2 rounded-xl bg-gray-50 border border-gray-100 p-3">
-          <p className="text-[11px] text-gray-400">{who}{assignee && ` · ${assignee}`}</p>
-          <form key={project.coupleNames ?? ''} action={run(updateProjectCoupleNames)} className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="projectId" value={project.id} />
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] text-gray-500">{tx('coupleSNames')}</label>
-              <input name="coupleNames" defaultValue={project.coupleNames ?? ''} required maxLength={80} className="rounded-lg border bg-white px-2 py-1 text-sm text-gray-900" />
+        <div className="relative z-10 mt-3 space-y-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <label className="flex flex-col gap-1 text-[11px] text-gray-500">
+              {tx('coupleSNames')}
+              <input value={names} onChange={(e) => setNames(e.target.value)} maxLength={80} required className={`${fieldClass} w-full`} />
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] text-gray-500">
+              {tc('eventDate')}
+              <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={fieldClass} />
+            </label>
+            <div className="flex flex-col gap-1 text-[11px] text-gray-500">
+              <span className="flex items-baseline justify-between gap-3">
+                <label htmlFor={`due-${project.id}`}>{tc('dueBy')}</label>
+                {eventDate && (
+                  <button type="button" onClick={() => setDueBy(suggestDueBy(eventDate))} title={tx('twoWeeksBeforeTheEvent')} className="hover:text-gray-800">
+                    ↺ {tx('resetDueBy')}
+                  </button>
+                )}
+              </span>
+              <input id={`due-${project.id}`} type="date" value={dueBy} onChange={(e) => setDueBy(e.target.value)} className={fieldClass} />
             </div>
-            <button type="submit" disabled={isPending} className="rounded-lg bg-brand-600 px-3 py-1 text-xs text-white disabled:opacity-40">
-              {isPending ? tc('saving') : tx('saveNames')}
-            </button>
-          </form>
-          <form action={run(updateProjectDates)} className="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="projectId" value={project.id} />
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] text-gray-500">{tc('eventDate')}</label>
-              <input type="date" name="eventDate" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className="rounded-lg border bg-white px-2 py-1 text-sm text-gray-900" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] text-gray-500">{tc('dueBy')}</label>
-              <input type="date" name="dueBy" value={dueBy} onChange={(e) => setDueBy(e.target.value)} className="rounded-lg border bg-white px-2 py-1 text-sm text-gray-900" />
-            </div>
-            {eventDate && (
-              <button type="button" onClick={() => setDueBy(suggestDueBy(eventDate))} className="text-[11px] text-gray-500 hover:text-gray-800 pb-1.5" title={tx('twoWeeksBeforeTheEvent')}>
-                {tx('resetDueBy')}
-              </button>
-            )}
-            <button type="submit" disabled={isPending} className="rounded-lg bg-brand-600 px-3 py-1 text-xs text-white disabled:opacity-40">
-              {isPending ? tc('saving') : tx('saveDates')}
-            </button>
-          </form>
+          </div>
 
           {(canAssign || canToggleVisibility) && (
-            <div className="flex flex-wrap items-end gap-3 pt-1 border-t border-gray-100">
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
               {canAssign && (
-                <form
-                  // key remounts the checkboxes when the saved assignees change, so they show what is stored.
-                  key={project.assignees.map((x) => x.id).join(',') || 'none'}
-                  action={run(setProjectAssignees)}
-                  className="flex flex-col gap-1"
-                >
+                <div className="flex flex-col gap-1">
                   <span className="text-[11px] text-gray-500">{tx('assignedToAnyNumber')}</span>
-                  <input type="hidden" name="projectId" value={project.id} />
-                  <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    {teammates.map((t) => (
-                      <label key={t.id} className="flex items-center gap-1 text-xs text-gray-800">
-                        <input
-                          type="checkbox"
-                          name="plannerIds"
-                          value={t.id}
-                          defaultChecked={project.assignees.some((x) => x.id === t.id)}
+                  <div className="flex flex-wrap gap-1.5">
+                    {teammates.map((t) => {
+                      const on = picked.includes(t.id)
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          aria-pressed={on}
                           disabled={isPending}
-                        />
-                        {t.id === meId ? `${t.name} (you)` : t.name}
-                      </label>
-                    ))}
+                          onClick={() => setPicked(on ? picked.filter((x) => x !== t.id) : [...picked, t.id])}
+                          className={`rounded-full border px-2.5 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}
+                        >
+                          {on && '✓ '}{t.id === meId ? tx('nameYou', { name: t.name }) : t.name}
+                        </button>
+                      )
+                    })}
                   </div>
-                  <button type="submit" disabled={isPending} className="self-start rounded-lg border bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-100 disabled:opacity-40">
-                    {isPending ? tc('saving') : tx('saveAssignees')}
-                  </button>
-                </form>
+                </div>
               )}
               {canToggleVisibility && (
-                <form action={run(setProjectVisibility)} className="flex flex-col gap-1">
-                  <label className="text-[11px] text-gray-500">{tx('visibility')}</label>
-                  <input type="hidden" name="projectId" value={project.id} />
-                  <input type="hidden" name="visibility" value={project.visibility === 'public' ? 'private' : 'public'} />
-                  <button type="submit" disabled={isPending} className="rounded-lg border bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-100">
-                    {project.visibility === 'public' ? tx('publicMakePrivate') : tx('privateMakePublic')}
-                  </button>
-                </form>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-gray-500">{tx('visibility')}</span>
+                  <div role="group" aria-label={tx('visibility')} className="flex overflow-hidden rounded-full border border-gray-200 text-xs">
+                    {(['public', 'private'] as const).map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        aria-pressed={vis === v}
+                        disabled={isPending}
+                        onClick={() => setVis(v)}
+                        className={`px-3 py-1 ${vis === v ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                      >
+                        {v === 'public' ? tx('public') : tx('private')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}
-          {error && <p className="text-xs text-red-600">{error}</p>}
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-2">
+            <p className="mr-auto text-[11px] text-gray-400">{who}</p>
+            {needOnePerson && <span className="text-[11px] text-amber-700">{tx('pickOnePerson')}</span>}
+            {error && <span role="alert" className="text-[11px] text-red-600">{error}</span>}
+            <button type="button" onClick={() => setEditing(false)} className="text-xs text-gray-500 hover:text-gray-800">{tc('cancel')}</button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={isPending || !(dirty.names || dirty.dates || dirty.vis || dirty.people) || needOnePerson || names.trim() === ''}
+              className="rounded-full bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-40"
+            >
+              {isPending ? tc('saving') : tx('saveChanges')}
+            </button>
+          </div>
         </div>
       )}
     </li>
