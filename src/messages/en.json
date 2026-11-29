@@ -1901,6 +1901,9 @@
   },
   "VendorRequests": {
     "title": "Requests",
+    "subtitle": "Items planners ask you for, by event.",
+    "howItWorks": "How it works",
+    "waitingTitle": "Waiting for your answer",
     "intro": "Planners ask you for items (chairs, tables, plates…) for their events. Accept all, accept only part of the quantity, or decline. The planner sees your answer in their project summary.",
     "waiting": "Waiting for your answer ({count})",
     "nothingWaiting": "No requests waiting.",

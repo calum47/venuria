@@ -46,28 +46,37 @@ export default async function VendorRequestsPage() {
 
   const waitingCount = pending.length
 
+  const list = 'divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'
+  const label = 'mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-gray-400'
   return (
     <VendorShell ctx={ctx}>
       <main className="px-4 sm:px-6 py-10">
-        <div className="max-w-3xl mx-auto space-y-8">
+        <div className="mx-auto max-w-3xl space-y-6">
           <div>
             <h1 className="text-3xl font-semibold text-gray-900">{t('title')}</h1>
-            <p className="mt-1 text-sm text-gray-500">{t('intro')}</p>
+            <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
+            <details className="mt-2 text-xs text-gray-500">
+              <summary className="cursor-pointer select-none hover:text-gray-800">ⓘ {t('howItWorks')}</summary>
+              <p className="mt-1.5 max-w-xl leading-relaxed">{t('intro')}</p>
+            </details>
           </div>
           <section>
-            <h2 className="mb-2 text-sm font-semibold text-gray-900">{t('waiting', { count: waitingCount })}</h2>
+            <h2 className={label}>
+              {t('waitingTitle')}
+              <span className={`rounded-full px-2 py-0.5 text-[11px] normal-case tracking-normal ${waitingCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500'}`}>{waitingCount}</span>
+            </h2>
             {waitingCount === 0 ? (
-              <p className="rounded-lg border border-dashed border-gray-300 bg-white px-4 py-6 text-center text-sm text-gray-500">{t('nothingWaiting')}</p>
+              <p className="rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center text-sm text-gray-500">{t('nothingWaiting')}</p>
             ) : (
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
+              <ul className={list}>
                 {pending.map((r) => <RequestRow key={`${r.projectId}:${r.itemId}`} r={r} />)}
               </ul>
             )}
           </section>
           {answered.length > 0 && (
             <section>
-              <h2 className="mb-2 text-sm font-semibold text-gray-900">{t('answered')}</h2>
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
+              <h2 className={label}>{t('answered')}</h2>
+              <ul className={list}>
                 {answered.map((r) => <RequestRow key={`${r.projectId}:${r.itemId}`} r={r} />)}
               </ul>
             </section>

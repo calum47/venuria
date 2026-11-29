@@ -1901,6 +1901,9 @@
   },
   "VendorRequests": {
     "title": "Solicitudes",
+    "subtitle": "Artículos que los planificadores te piden, por evento.",
+    "howItWorks": "Cómo funciona",
+    "waitingTitle": "Pendientes de tu respuesta",
     "intro": "Los planificadores te piden artículos (sillas, mesas, platos…) para sus eventos. Acepta todo, acepta solo parte de la cantidad o recházalo. El planificador ve tu respuesta en el resumen de su proyecto.",
     "waiting": "Pendientes de tu respuesta ({count})",
     "nothingWaiting": "No hay solicitudes pendientes.",
