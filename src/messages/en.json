@@ -686,6 +686,12 @@
     "logOrder": "Log an order",
     "cameBackOf": "{returned} of {qty} came back",
     "lostCount": "{count} lost",
+    "emojiPick": "Pick an emoji",
+    "emojiGroupWedding": "Wedding & decor",
+    "emojiGroupThings": "Things",
+    "emojiGroupFood": "Food & drink",
+    "emojiGroupSymbols": "Symbols",
+    "emojiOpen": "Emoji picker",
     "noProductsInGroup": "No products in this group."
   },
   "Guests": {

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import type { DbStockGroup, DbStockItem } from '@/types/db'
 import { Labelled } from '@/components/Labelled'
 import { fieldCls, primaryBtn } from './ui'
+import EmojiPicker from './EmojiPicker'
 import {
   createStockGroup,
   deleteStockGroup,
@@ -242,6 +243,7 @@ function EditProductModal({
   const [notes, setNotes] = useState(item?.notes ?? '')
   const [isSaving, setIsSaving] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [pickingEmoji, setPickingEmoji] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const handlePhoto = async (file: File | undefined) => {
@@ -328,9 +330,16 @@ function EditProductModal({
               <button type="button" aria-pressed={iconType === 'photo'} onClick={() => setIconType('photo')} className={`rounded-full border px-3 py-1 ${iconType === 'photo' ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>{t('photo')}</button>
             </div>
             {iconType === 'emoji' ? (
-              <Labelled label={t('emojiShownOnTheProduct')}>
-                <input value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="📦" maxLength={4} className={input} />
-              </Labelled>
+              <div className="relative">
+                <Labelled label={t('emojiShownOnTheProduct')}>
+                  <div className="flex items-center gap-1.5">
+                    <input value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="📦" maxLength={4} className={input} />
+                    {/* Computers only: phones have their own emoji keyboard. */}
+                    <button type="button" onClick={() => setPickingEmoji((v) => !v)} aria-expanded={pickingEmoji} aria-label={t('emojiOpen')} title={t('emojiOpen')} className="hidden shrink-0 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm hover:bg-gray-50 md:block">😊</button>
+                  </div>
+                </Labelled>
+                {pickingEmoji && <EmojiPicker onPick={setEmoji} onClose={() => setPickingEmoji(false)} />}
+              </div>
             ) : (
               <label className={`inline-block cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 ${isUploading ? 'opacity-50' : ''}`}>
                 {isUploading ? tc('saving') : t('choosePhoto')}

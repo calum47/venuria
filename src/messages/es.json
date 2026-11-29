@@ -686,6 +686,12 @@
     "logOrder": "Registrar un pedido",
     "cameBackOf": "{returned} de {qty} volvieron",
     "lostCount": "{count} perdidos",
+    "emojiPick": "Elige un emoji",
+    "emojiGroupWedding": "Boda y decoración",
+    "emojiGroupThings": "Objetos",
+    "emojiGroupFood": "Comida y bebida",
+    "emojiGroupSymbols": "Símbolos",
+    "emojiOpen": "Selector de emoji",
     "noProductsInGroup": "No hay productos en este grupo."
   },
   "Guests": {
