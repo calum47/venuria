@@ -33,10 +33,14 @@ export default async function VendorSettingsPage() {
   return (
     <VendorShell ctx={ctx}>
       <main className="px-4 sm:px-6 py-10">
-        <div className="max-w-2xl mx-auto space-y-6">
+        <div className="mx-auto max-w-3xl space-y-5">
           <div>
             <h1 className="text-3xl font-semibold text-gray-900">{t('title')}</h1>
-            <p className="mt-1 text-sm text-gray-500">{t('intro', { company: ctx.companyName })}</p>
+            <p className="mt-1 text-sm text-gray-500">{t('subtitle', { company: ctx.companyName })}</p>
+            <details className="mt-2 text-xs text-gray-500">
+              <summary className="cursor-pointer select-none hover:text-gray-800">ⓘ {t('howItWorks')}</summary>
+              <p className="mt-1.5 max-w-xl leading-relaxed">{t('intro', { company: ctx.companyName })}</p>
+            </details>
           </div>
           <VendorProfileForm
             initial={{

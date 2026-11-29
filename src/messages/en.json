@@ -1885,6 +1885,8 @@
   },
   "VendorSettings": {
     "title": "Settings",
+    "subtitle": "Your contact details for {company}, as planners see them.",
+    "howItWorks": "How it works",
     "intro": "Your contact details for {company}. When a planner adds you to a project, these fill in automatically wherever they list you in their timetable and run-down, and stay up to date when you change them here.",
     "contactName": "Contact person",
     "phone": "Phone",

@@ -1885,6 +1885,8 @@
   },
   "VendorSettings": {
     "title": "Ajustes",
+    "subtitle": "Tus datos de contacto de {company}, tal como los ven los planificadores.",
+    "howItWorks": "Cómo funciona",
     "intro": "Tus datos de contacto de {company}. Cuando un planificador te añade a un proyecto, se rellenan automáticamente donde te incluya en su cronograma y su guion del día, y se mantienen al día cuando los cambias aquí.",
     "contactName": "Persona de contacto",
     "phone": "Teléfono",
