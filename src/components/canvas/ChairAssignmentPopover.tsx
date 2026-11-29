@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useGuestStore } from '@/stores/guestStore'
 import { assignSeat, unassignSeat, addGuest } from '@/lib/supabase/queries'
@@ -10,10 +10,12 @@ type Props = {
   projectId: string
   roomId: string      // needed to enforce one seat per guest per room
   chairLabel: string
+  /** The chair's rectangle in viewport pixels. Without it the popover is centred. */
+  anchor?: { left: number; top: number; width: number; height: number } | null
   onClose: () => void
 }
 
-export default function ChairAssignmentPopover({ chairId, projectId, roomId, chairLabel, onClose }: Props) {
+export default function ChairAssignmentPopover({ chairId, projectId, roomId, chairLabel, anchor, onClose }: Props) {
   const t = useTranslations('ChairAssign')
   const {
     guests,
@@ -27,6 +29,22 @@ export default function ChairAssignmentPopover({ chairId, projectId, roomId, cha
   const [search, setSearch] = useState('')
   const [newName, setNewName] = useState('')
   const [isWorking, setIsWorking] = useState(false)
+
+  // Open beside the chair (to its right, or to its left when there is no room), kept inside the window.
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = boxRef.current
+    if (!anchor || !el) return
+    const { width, height } = el.getBoundingClientRect()
+    const gap = 12
+    const margin = 8
+    let left = anchor.left + anchor.width + gap
+    if (left + width > window.innerWidth - margin) left = anchor.left - width - gap
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin))
+    const top = Math.max(margin, Math.min(anchor.top + anchor.height / 2 - 40, window.innerHeight - height - margin))
+    setPos({ top, left })
+  }, [anchor])
 
   const assignedGuest = getGuestForChair(chairId)
 
@@ -97,8 +115,13 @@ export default function ChairAssignmentPopover({ chairId, projectId, roomId, cha
   return (
     <div className="fixed inset-0 z-50" onClick={onClose}>
       <div
-        className="absolute bg-white rounded-xl shadow-2xl border border-gray-100 w-72 p-4"
-        style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+        ref={boxRef}
+        className="absolute bg-white rounded-xl shadow-2xl border border-gray-100 w-72 p-4 max-h-[calc(100vh-1rem)] overflow-y-auto"
+        style={
+          anchor
+            ? { top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }
+            : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
+        }
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

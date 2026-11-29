@@ -35,7 +35,8 @@ type Props = {
   onTableDropped?: (tableObject: LayoutObject, tableItem: DbCatalogItem) => void
   // Guest mode
   isGuestMode?: boolean
-  onChairClickInGuestMode?: (chairId: string) => void
+  /** `anchor` = the chair's rectangle in viewport pixels, so the seat popover can open next to it. */
+  onChairClickInGuestMode?: (chairId: string, anchor?: { left: number; top: number; width: number; height: number }) => void
   onGuestDropOnChair?: (chairId: string, guestId: string) => void
   draggingGuestId?: string | null
   /** View-only: nothing can be moved, dropped, resized or deleted. */
@@ -918,9 +919,11 @@ export default function FloorPlanCanvas({
       }
     }
 
-    const handleClick = () => {
+    const handleClick = (e: Konva.KonvaEventObject<Event>) => {
       if (isGuestMode && isChair) {
-        onChairClickInGuestMode?.(obj.id)
+        const box = stageRef.current?.container().getBoundingClientRect()
+        const r = e.currentTarget.getClientRect()
+        onChairClickInGuestMode?.(obj.id, box ? { left: box.left + r.x, top: box.top + r.y, width: r.width, height: r.height } : undefined)
         return
       }
       selectObject(obj.id)

@@ -122,6 +122,8 @@ export default function EditorPage() {
 
   // Chair clicked in guest mode — triggers assignment popover
   const [assigningChairId, setAssigningChairId] = useState<string | null>(null)
+  // Where that chair is on screen, so the popover opens beside it instead of in the middle
+  const [assigningAnchor, setAssigningAnchor] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
 
   // Guest being dragged from the guest panel onto the canvas
   const [draggingGuestId, setDraggingGuestId] = useState<string | null>(null)
@@ -542,7 +544,7 @@ export default function EditorPage() {
               onZoomChange={setZoom}
               onTableDropped={handleTableDropped}
               isGuestMode={isGuestMode}
-              onChairClickInGuestMode={setAssigningChairId}
+              onChairClickInGuestMode={(id, anchor) => { setAssigningAnchor(anchor ?? null); setAssigningChairId(id) }}
               onGuestDropOnChair={handleGuestDropOnChair}
               draggingGuestId={draggingGuestId}
               viewOnly={viewOnly}
@@ -641,6 +643,7 @@ export default function EditorPage() {
           projectId={projectId}
           roomId={currentRoomId ?? ''}
           chairLabel={assigningChairLabel}
+          anchor={assigningAnchor}
           onClose={() => setAssigningChairId(null)}
         />
       )}
