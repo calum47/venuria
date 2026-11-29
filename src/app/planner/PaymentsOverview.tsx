@@ -41,13 +41,13 @@ function statusText(p: OverviewPayment, t: Tr, shortDate: (iso: string) => strin
 }
 
 /**
- * Every payment, paid and pending, across the projects the planner can edit: a list grouped by
- * month (the default) or a month calendar. Read-only: each payment links to its project's Payments page, where
+ * Every payment, paid and pending, across the projects the planner can edit: a month calendar
+ * (the default) or a list grouped by month. Read-only: each payment links to its project's Payments page, where
  * it is marked paid or edited. Which payments appear is decided by the database, so a Member
  * only gets projects they created or are assigned to.
  */
 export default function PaymentsOverview({ payments, currency }: { payments: OverviewPayment[]; currency: string }) {
-  const [view, setView] = useState<View>('list')
+  const [view, setView] = useState<View>('calendar')
   const [filter, setFilter] = useState<Filter>('all')
   const today = todayIso()
   const t = useTranslations('Payments')
@@ -61,7 +61,6 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
     new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(iso.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) }).format(at(iso))
   // Calendar chips are narrow: no trailing .00, the full figure is in the tooltip.
   const chipMoney = (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n)
-  const showProject = new Set(payments.map((p) => p.projectId)).size > 1
 
   const next = payments.filter((p) => !p.paid_at && p.due_date >= today).sort((a, b) => a.due_date.localeCompare(b.due_date))[0]
   const [ym, setYm] = useState((next ? next.due_date : today).slice(0, 7))
@@ -97,12 +96,12 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
     return groups
   }, [listed])
 
-  const row = (p: OverviewPayment) => (
-    <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2 text-sm">
-      <span className="w-14 shrink-0 text-xs tabular-nums text-gray-500">{shortDay(p.due_date)}</span>
-      <span className="min-w-0 flex-1 basis-44 truncate">
-        <Link href={`/planner/projects/${p.projectId}/payments`} className={`font-medium hover:underline ${p.paid_at ? 'text-gray-500' : 'text-gray-900'}`}>{p.vendor}</Link>
-        <span className="text-gray-400"> · {p.label}{showProject ? ` · ${p.projectTitle}` : ''}</span>
+  const row = (p: OverviewPayment, showDate = true) => (
+    <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+      <span className="w-14 shrink-0 text-xs tabular-nums text-gray-500">{showDate ? shortDay(p.due_date) : ''}</span>
+      <span className="min-w-0 flex-1 basis-48">
+        <Link href={`/planner/projects/${p.projectId}/payments`} className={`block truncate font-medium hover:underline ${p.paid_at ? 'text-gray-500' : 'text-gray-900'}`}>{p.vendor}</Link>
+        <span className="block truncate text-xs text-gray-500">{p.projectTitle} · {p.label}</span>
       </span>
       <span className={`ml-auto tabular-nums ${p.paid_at ? 'text-gray-400' : 'text-gray-900'}`}>{money(p.amount)}</span>
       <span className={`min-w-[7rem] whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium ${tone(p)}`}>{statusText(p, t, shortDate)}</span>
@@ -124,7 +123,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 px-4 py-2">
         <div className="flex gap-1">
-          {(['list', 'calendar'] as const).map((v) => (
+          {(['calendar', 'list'] as const).map((v) => (
             <button
               key={v}
               type="button"
@@ -171,7 +170,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
             {months.map((g) => (
               <section key={g.ym}>
                 <h3 className="border-b border-gray-100 bg-gray-50/70 px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-gray-400">{monthLabel(g.ym, locale)}</h3>
-                <ul className="divide-y divide-gray-50">{g.items.map(row)}</ul>
+                <ul className="divide-y divide-gray-100">{g.items.map((p, i) => row(p, i === 0 || g.items[i - 1].due_date !== p.due_date))}</ul>
               </section>
             ))}
           </div>
@@ -179,7 +178,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
       ) : (
         <div>
           <div className="grid grid-cols-7 border-b border-gray-100 text-center text-[11px] text-gray-400">
-            {WEEKDAYS.map((d) => <div key={d} className="py-1">{d}</div>)}
+            {WEEKDAYS.map((d) => <div key={d} className="py-2 text-xs">{d}</div>)}
           </div>
           <div className="grid grid-cols-7">
             {weeks.flat().map((cell) => {
@@ -193,20 +192,23 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
                   onClick={() => setSelected(isSelected ? null : cell.iso)}
                   aria-pressed={isSelected}
                   aria-label={t('dayAria', { date: formatDate(cell.iso, locale), count: ps.length })}
-                  className={`min-h-14 border-b border-r border-gray-100 p-1 text-left align-top ${cell.inMonth ? 'bg-white' : 'bg-gray-50/70'} ${isSelected ? 'ring-2 ring-inset ring-brand-600' : 'hover:bg-gray-50'}`}
+                  className={`min-h-24 border-b border-r border-gray-100 p-1.5 text-left align-top sm:min-h-36 ${cell.inMonth ? 'bg-white' : 'bg-gray-50/70'} ${isSelected ? 'ring-2 ring-inset ring-brand-600' : 'hover:bg-gray-50'}`}
                 >
-                  <span className={isToday ? 'inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] text-white' : `text-[11px] ${cell.inMonth ? 'text-gray-700' : 'text-gray-300'}`}>
+                  <span className={isToday ? 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-xs text-white' : `text-xs ${cell.inMonth ? 'text-gray-700' : 'text-gray-300'}`}>
                     {cell.day}
                   </span>
-                  <span className="mt-0.5 block space-y-0.5">
-                    {ps.slice(0, 2).map((p) => (
-                      <span key={p.id} title={`${p.projectTitle} — ${p.vendor}, ${p.label}: ${money(p.amount)}`} className={`flex items-baseline gap-1 rounded-md px-1 text-[10px] ${tone(p)}`}>
-                        <span className="shrink-0 font-medium tabular-nums">{chipMoney(p.amount)}</span>
-                        <span className="truncate">{p.vendor}</span>
+                  <span className="mt-1 block divide-y divide-gray-300/60 overflow-hidden rounded-md">
+                    {ps.slice(0, 3).map((p) => (
+                      <span key={p.id} title={`${p.projectTitle} — ${p.vendor}, ${p.label}: ${money(p.amount)}`} className={`block px-1.5 py-1 leading-tight ${tone(p)}`}>
+                        <span className="flex items-baseline gap-1 text-[11px]">
+                          <span className="shrink-0 font-semibold tabular-nums">{chipMoney(p.amount)}</span>
+                          <span className="truncate">{p.vendor}</span>
+                        </span>
+                        <span className="hidden truncate text-[10px] opacity-75 sm:block">{p.projectTitle} · {p.label}</span>
                       </span>
                     ))}
-                    {ps.length > 2 && <span className="block px-1 text-[10px] text-gray-500">{t('moreCount', { count: ps.length - 2 })}</span>}
                   </span>
+                  {ps.length > 3 && <span className="mt-0.5 block px-1 text-[10px] text-gray-500">{t('moreCount', { count: ps.length - 3 })}</span>}
                 </button>
               )
             })}
@@ -223,7 +225,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
               <p className="bg-gray-50 px-4 py-2 text-xs font-medium text-gray-600">
                 {formatDate(selected, locale)}{selectedPayments.length === 0 ? ` — ${t('noPaymentsDue')}` : ''}
               </p>
-              {selectedPayments.length > 0 && <ul className="divide-y divide-gray-100">{selectedPayments.map(row)}</ul>}
+              {selectedPayments.length > 0 && <ul className="divide-y divide-gray-100">{selectedPayments.map((p) => row(p, false))}</ul>}
             </div>
           )}
         </div>
