@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
 import {
   addAreaPhoto,
@@ -27,10 +27,10 @@ import { useTranslations } from 'next-intl'
 import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_EDGE, normalizeWebUrl } from '@/lib/rsvpContent'
 import { rsvpPath } from '@/lib/rsvp'
 
-const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
-const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
+const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
+const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
-const section = 'space-y-2 border-t border-gray-100 pt-4'
+const section = 'space-y-2 border-t border-gray-100 pt-3'
 
 function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
@@ -121,6 +121,8 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [addingHotel, setAddingHotel] = useState(false)
+  // Which sections are expanded. Their content stays mounted when collapsed, so nothing typed is lost.
+  const [openSecs, setOpenSecs] = useState<Record<string, boolean>>({})
   const [editingHotel, setEditingHotel] = useState<string | null>(null)
 
   const showDetails = cfg?.show_details ?? true
@@ -347,48 +349,54 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
     </label>
   )
 
+  const secHeader = (key: string, title: string, toggleEl: ReactNode, tip?: string) => (
+    <div className="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => setOpenSecs((o) => ({ ...o, [key]: !o[key] }))}
+        aria-expanded={!!openSecs[key]}
+        title={tip}
+        className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-gray-900"
+      >
+        <span aria-hidden className={`text-xs text-gray-400 transition-transform ${openSecs[key] ? 'rotate-90' : ''}`}>▶</span>
+        <span className="truncate">{title}</span>
+      </button>
+      {toggleEl}
+    </div>
+  )
+  const body = (key: string) => (openSecs[key] ? 'space-y-2' : 'hidden')
+
   return (
-    <div className="space-y-4 border-t border-gray-200 pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-gray-900">{t('pageContent')}</p>
+    <div className="space-y-3 border-t border-gray-100 pt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-base font-medium text-gray-900" title={t('sectionsIntro')}>{t('pageContent')}</p>
+        <span className="flex-1" />
         {cfg ? (
           <a href={`${origin}${rsvpPath(cfg.token)}?preview=1`} target="_blank" rel="noopener noreferrer" className={btn}>{t('previewPage')}</a>
         ) : (
           <span className="text-xs text-gray-500">{t('saveToPreview')}</span>
         )}
-      </div>
-      <p className="text-xs text-gray-500">
-        {t('sectionsIntro')}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-xs text-gray-500">{t('translateIntro')}</p>
-        <button type="button" className={btn} disabled={busy !== null || translating} onClick={translateNow}>{translating ? t('translating') : t('translateNow')}</button>
+        <button type="button" className={btn} title={t('translateIntro')} disabled={busy !== null || translating} onClick={translateNow}>{translating ? t('translating') : t('translateNow')}</button>
       </div>
 
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       {notice && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">{notice}</p>}
 
-      <p className="text-xs text-gray-500">{t('coupleNamesNote')}</p>
+      <p className="text-[11px] text-gray-400">{t('coupleNamesNote')}</p>
 
       {/* Cover */}
-      <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-3" title={t('coverHelp')}>
         <p className="text-sm font-medium text-gray-900">{t('coverPhoto')}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          {cfg?.cover_path && <Thumb url={urls[cfg.cover_path]} alt={t('coverPhoto')} className="h-20 w-36 rounded-lg" />}
-          <FilePick label={cfg?.cover_path ? t('replacePhoto') : t('addAPhoto')} disabled={busy !== null} onFile={pickCover} />
-          {cfg?.cover_path && <button type="button" className={btn} disabled={busy !== null} onClick={dropCover}>{t('remove')}</button>}
-          {busy === 'cover' && <span className="text-xs text-gray-500">{t('working')}</span>}
-        </div>
-        <p className="text-xs text-gray-500">{t('coverHelp')}</p>
+        {cfg?.cover_path && <Thumb url={urls[cfg.cover_path]} alt={t('coverPhoto')} className="h-12 w-20 rounded-lg" />}
+        <FilePick label={cfg?.cover_path ? t('replacePhoto') : t('addAPhoto')} disabled={busy !== null} onFile={pickCover} />
+        {cfg?.cover_path && <button type="button" className={btn} disabled={busy !== null} onClick={dropCover}>{t('remove')}</button>}
+        {busy === 'cover' && <span className="text-xs text-gray-500">{t('working')}</span>}
       </div>
 
       {/* Day by day */}
       <div className={section}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-gray-900">{t('dayByDayCount', { count: events.length, max: MAX_EVENTS })}</p>
-          {showToggle('show_details', showDetails, t('showOnPage'))}
-        </div>
-        <p className="text-xs text-gray-500">{t('dayByDayHelp')}</p>
+        {secHeader('events', t('dayByDayCount', { count: events.length, max: MAX_EVENTS }), showToggle('show_details', showDetails, t('showOnPage')), t('dayByDayHelp'))}
+        <div className={body('events')}>
 
         {events.map((e) =>
           editingEvent === e.id ? (
@@ -417,14 +425,13 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
         ) : (
           <button type="button" className={btn} disabled={busy !== null || events.length >= MAX_EVENTS} onClick={() => { setAddingEvent(true); setEditingEvent(null) }}>{t('addEventBtn')}</button>
         )}
+        </div>
       </div>
 
       {/* Wedding-day schedule */}
       <div className={section}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-gray-900">{t('weddingDaySchedule')}</p>
-          {showToggle('show_schedule', showSchedule, t('showOnPage'))}
-        </div>
+        {secHeader('schedule', t('weddingDaySchedule'), showToggle('show_schedule', showSchedule, t('showOnPage')))}
+        <div className={body('schedule')}>
         <label className="block text-xs text-gray-600">
           {t('scheduleTitle')}
           <input value={scheduleTitle} onChange={(e) => setScheduleTitle(e.target.value)} maxLength={60} placeholder={t('scheduleTitlePlaceholder')} className={input + ' mt-1 block w-full'} />
@@ -438,14 +445,13 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
           <input value={mapUrl} onChange={(e) => setMapUrl(e.target.value)} maxLength={500} placeholder="https://maps.app.goo.gl/…" className={input + ' mt-1 block w-full'} />
         </label>
         <button type="button" onClick={saveSchedule} disabled={!scheduleDirty || busy !== null} className={btnPrimary}>{busy === 'schedule' ? tg('saving') : t('saveSchedule')}</button>
+        </div>
       </div>
 
       {/* Area */}
       <div className={section}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-gray-900">{t('gettingThere')}</p>
-          {showToggle('show_area', showArea, t('showOnPage'))}
-        </div>
+        {secHeader('area', t('gettingThere'), showToggle('show_area', showArea, t('showOnPage')))}
+        <div className={body('area')}>
         <label className="block text-xs text-gray-600">
           {t('areaText')}
           <textarea value={areaText} onChange={(e) => setAreaText(e.target.value)} maxLength={2000} rows={5} className={input + ' mt-1 block w-full'} />
@@ -459,7 +465,7 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
             {busy === 'photo' && <span className="text-xs text-gray-500">{t('uploading')}</span>}
           </div>
           {photos.length > 0 && (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {photos.map((p) => (
                 <li key={p.id} className="space-y-1 rounded-lg border border-gray-200 p-2">
                   <Thumb url={urls[p.path]} alt={p.caption ?? t('areaPhoto')} className="aspect-[4/3] w-full rounded-lg" />
@@ -477,18 +483,18 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
             </ul>
           )}
         </div>
+        </div>
       </div>
 
       {/* Map (optional) */}
       <div className={section}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-gray-900">{t('mapSection')}</p>
+        {secHeader('map', t('mapSection'), (
           <label className="flex items-center gap-2 text-xs text-gray-700">
             <input type="checkbox" checked={showMap} disabled={busy !== null} onChange={(e) => toggleMap(e.target.checked)} />
             {t('mapShow')}
           </label>
-        </div>
-        <p className="text-xs text-gray-500">{t('mapHelp')}</p>
+        ), t('mapHelp'))}
+        <div className={body('map')}>
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1 text-xs text-gray-600">
             {t('mapVenueAddress')}
@@ -500,14 +506,13 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
         {(cfg?.map_url || cfg?.map_address) && (
           <p className={`text-xs ${cfg?.map_lat != null ? 'text-green-700' : 'text-amber-700'}`}>{cfg?.map_lat != null ? t('mapVenueFound') : t('mapVenueMissing')}</p>
         )}
+        </div>
       </div>
 
       {/* Hotels */}
       <div className={section}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-gray-900">{t('hotelsCount', { count: hotels.length, max: MAX_HOTELS })}</p>
-          {showToggle('show_hotels', showHotels, t('showOnPage'))}
-        </div>
+        {secHeader('hotels', t('hotelsCount', { count: hotels.length, max: MAX_HOTELS }), showToggle('show_hotels', showHotels, t('showOnPage')))}
+        <div className={body('hotels')}>
         <p className="text-xs text-gray-500">{t('hotelsHelp')}</p>
 
         {hotels.map((h) =>
@@ -539,6 +544,7 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
         ) : (
           <button type="button" className={btn} disabled={busy !== null || hotels.length >= MAX_HOTELS} onClick={() => { setAddingHotel(true); setEditingHotel(null) }}>{t('addHotelBtn')}</button>
         )}
+        </div>
       </div>
     </div>
   )

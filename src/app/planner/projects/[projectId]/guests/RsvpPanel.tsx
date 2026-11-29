@@ -9,9 +9,9 @@ import { regenerateRsvpToken, saveRsvpSettings, translateRsvpText } from '@/lib/
 import { madridToday, rsvpPath, rsvpSummary } from '@/lib/rsvp'
 import RsvpContentEditor from './RsvpContentEditor'
 
-const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
-const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
-const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
+const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
+const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
+const toggleCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`
 
 function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
@@ -119,7 +119,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
         <div className="space-y-4 border-t border-gray-100 px-4 py-4">
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
-          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-100 sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
             {([
               [t('statAttending'), sum.attending],
               [t('statDeclined'), sum.declined],
@@ -127,9 +127,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               [t('statPending'), sum.pending],
               [t('statDietary'), sum.dietaryAmongComing],
             ] as const).map(([label, n]) => (
-              <div key={label} className="rounded-lg border border-gray-100 bg-gray-50 px-2 py-2">
-                <p className="text-lg font-semibold text-gray-900">{n}</p>
-                <p className="text-[11px] uppercase tracking-wide text-gray-500">{label}</p>
+              <div key={label} className="bg-white px-3 py-2">
+                <p className="text-base font-semibold tabular-nums text-gray-900">{n}</p>
+                <p className="text-[11px] text-gray-500">{label}</p>
               </div>
             ))}
           </div>
@@ -140,40 +140,57 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
             </p>
           )}
 
-          <label className="flex items-center gap-2 text-sm text-gray-900">
-            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-            {t('acceptAnswers')}
-          </label>
+          {cfg && (
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={input + ' min-w-0 flex-1 font-mono text-xs'} aria-label={t('linkAria')} />
+                <button type="button" onClick={copy} className={btn}>{copied ? t('copied') : t('copy')}</button>
+              </div>
+              <p className="text-[11px] text-gray-400" title={t('matchHelp')}>
+                {t('oneLink')}{' '}
+                {!confirmNew && <button type="button" onClick={() => setConfirmNew(true)} className="underline hover:text-gray-700">{t('createNewLinkDots')}</button>}
+              </p>
+              {!cfg.enabled && <p className="text-xs text-amber-700">{t('linkIsOff')}</p>}
+              {confirmNew && (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+                  <span>{t('newLinkWarning')}</span>
+                  <button type="button" onClick={newLink} disabled={busy !== null} className={btn}>{busy === 'token' ? t('creating') : t('createNewLink')}</button>
+                  <button type="button" onClick={() => setConfirmNew(false)} className={btn}>{t('cancel')}</button>
+                </div>
+              )}
+            </div>
+          )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-gray-600">
-              {t('answerBy')}
-              <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
-            </label>
-            <label className="flex items-end gap-2 pb-1 text-sm text-gray-900">
-              <input type="checkbox" checked={plusOne} onChange={(e) => setPlusOne(e.target.checked)} />
-              {t('allowPlusOne')}
-            </label>
-          </div>
+          <div className="space-y-3 border-t border-gray-100 pt-3">
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+              <div className="flex flex-wrap items-center gap-2 pb-0.5">
+                <button type="button" aria-pressed={enabled} onClick={() => setEnabled(!enabled)} className={toggleCls(enabled)}>{enabled && '✓ '}{t('acceptAnswers')}</button>
+                <button type="button" aria-pressed={plusOne} onClick={() => setPlusOne(!plusOne)} className={toggleCls(plusOne)}>{plusOne && '✓ '}{t('allowPlusOne')}</button>
+              </div>
+              <label className="text-xs text-gray-600">
+                {t('answerBy')}
+                <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
+              </label>
+              <label className="text-xs text-gray-600" title={t('canSwitchLanguage')}>
+                {t('pageLanguage')}
+                <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
+                  {LANGS.map((l) => (
+                    <option key={l} value={l}>{LANG_NAME[l]}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
-          <label className="block text-xs text-gray-600">
-            {t('welcomeNote')}
-            <textarea value={welcome} onChange={(e) => setWelcome(e.target.value)} maxLength={500} rows={3} className={input + ' mt-1 block w-full'} />
-          </label>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs text-gray-600">
-              {t('pageLanguage')}
-              <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
-                {LANGS.map((l) => (
-                  <option key={l} value={l}>{LANG_NAME[l]}</option>
-                ))}
-              </select>
-              <span className="mt-1 block text-[11px] text-gray-500">{t('canSwitchLanguage')}</span>
+            <label className="block text-xs text-gray-600">
+              {t('welcomeNote')}
+              <textarea value={welcome} onChange={(e) => setWelcome(e.target.value)} maxLength={500} rows={2} className={input + ' mt-1 block w-full'} />
             </label>
-            <div className="text-xs text-gray-600">
-              {t('sectionOrder')}
-              <ol className="mt-1 space-y-1">
+
+            <details className="text-xs text-gray-600">
+              <summary className="cursor-pointer select-none">
+                {t('sectionOrder')} <span className="text-gray-400">· {order.map((k) => tg(`section_${k}`)).join(' › ')}</span>
+              </summary>
+              <ol className="mt-2 max-w-sm space-y-1">
                 {order.map((k, i) => (
                   <li key={k} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900">
                     <span className="flex-1">{tg(`section_${k}`)}</span>
@@ -182,37 +199,14 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                   </li>
                 ))}
               </ol>
-              <span className="mt-1 block text-[11px] text-gray-500">{t('coverStaysOnTop')}</span>
+              <span className="mt-1 block text-[11px] text-gray-400">{t('coverStaysOnTop')}</span>
+            </details>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={save} disabled={!dirty || busy !== null} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{busy === 'save' ? t('saving') : t('save')}</button>
+              {dirty && <span className="text-xs text-amber-700">{t('unsaved')}</span>}
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={save} disabled={!dirty || busy !== null} className={btnPrimary}>{busy === 'save' ? t('saving') : t('save')}</button>
-            {dirty && <span className="text-xs text-amber-700">{t('unsaved')}</span>}
-          </div>
-
-          {cfg && (
-            <div className="space-y-2 border-t border-gray-100 pt-3">
-              <p className="text-xs text-gray-600">{t('oneLink')}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={input + ' min-w-0 flex-1 font-mono text-xs'} aria-label={t('linkAria')} />
-                <button type="button" onClick={copy} className={btn}>{copied ? t('copied') : t('copy')}</button>
-              </div>
-              {!cfg.enabled && <p className="text-xs text-amber-700">{t('linkIsOff')}</p>}
-              {!confirmNew ? (
-                <button type="button" onClick={() => setConfirmNew(true)} className="text-xs text-gray-500 underline hover:text-gray-900">{t('createNewLinkDots')}</button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-                  <span>{t('newLinkWarning')}</span>
-                  <button type="button" onClick={newLink} disabled={busy !== null} className={btn}>{busy === 'token' ? t('creating') : t('createNewLink')}</button>
-                  <button type="button" onClick={() => setConfirmNew(false)} className={btn}>{t('cancel')}</button>
-                </div>
-              )}
-              <p className="text-xs text-gray-500">
-                {t('matchHelp')}
-              </p>
-            </div>
-          )}
 
           <RsvpContentEditor
             projectId={projectId}
