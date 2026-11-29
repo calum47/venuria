@@ -1925,6 +1925,8 @@
   "VendorBell": {
     "aria": "Notifications",
     "ariaNew": "Notifications, {count} new",
+    "filesGroup": "Files from the planner",
+    "notesGroup": "Notes from the planner",
     "empty": "Nothing needs your attention.",
     "sharedFile": "The planner shared {label}",
     "newNotes": "{count, plural, one {# new note} other {# new notes}} from the planner"

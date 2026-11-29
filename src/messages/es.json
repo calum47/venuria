@@ -1925,6 +1925,8 @@
   "VendorBell": {
     "aria": "Notificaciones",
     "ariaNew": "Notificaciones, {count} nuevas",
+    "filesGroup": "Archivos del planificador",
+    "notesGroup": "Notas del planificador",
     "empty": "Nada requiere tu atención.",
     "sharedFile": "El planificador compartió {label}",
     "newNotes": "{count, plural, one {# nota nueva} other {# notas nuevas}} del planificador"
