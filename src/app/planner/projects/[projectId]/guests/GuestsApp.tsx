@@ -716,8 +716,8 @@ function GuestPanel(p: PanelProps) {
     <>
       <div className="fixed inset-0 z-30 bg-black/20" onClick={() => { if (!dirty) p.onClose() }} aria-hidden="true" />
       <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 w-full max-w-md overflow-y-auto rounded-l-2xl border-l border-gray-200 bg-white p-5 shadow-xl">
-        <div className="flex items-center gap-3">
-          <Avatar name={guest.name} url={p.photoUrl} size={56} />
+        <div className="flex items-center gap-4">
+          <Avatar name={guest.name} url={p.photoUrl} size={96} />
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-gray-900">{guest.name}</h2>
           <button type="button" onClick={p.onClose} className={btn} aria-label={t('closeDetails')}>{t('close')}</button>
         </div>
@@ -760,12 +760,12 @@ function GuestPanel(p: PanelProps) {
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" aria-pressed={vip} onClick={() => setVip(!vip)} className={toggleCls(vip)}>{vip && '✓ '}{t('vip')}</button>
               <button type="button" aria-pressed={speech} onClick={() => setSpeech(!speech)} className={toggleCls(speech)}>{speech && '✓ '}{t('givingSpeech')}</button>
-              <label className="flex items-center gap-2 text-xs text-gray-600">
-                {t('age')}
-                <select value={age} onChange={(e) => setAge(e.target.value as DbAgeGroup)} className={input}>
-                  {(['adult', 'child', 'baby'] as DbAgeGroup[]).map((k) => <option key={k} value={k}>{ageLabel(k, t)}</option>)}
-                </select>
-              </label>
+            </div>
+            <div>
+              <label className={label} htmlFor="g-age">{t('age')}</label>
+              <select id="g-age" value={age} onChange={(e) => setAge(e.target.value as DbAgeGroup)} className={input}>
+                {(['adult', 'child', 'baby'] as DbAgeGroup[]).map((k) => <option key={k} value={k}>{ageLabel(k, t)}</option>)}
+              </select>
             </div>
             <div>
               <label className={label} htmlFor="g-diet">{t('dietaryNeeds')}</label>
