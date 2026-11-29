@@ -7,6 +7,7 @@ import { isAwaitingReturn, saleProfit } from '@/lib/stockReusable'
 import type { ProjectOption } from './StockApp'
 import { money } from './StockApp'
 import { Labelled } from '@/components/Labelled'
+import { cardCls, fieldCls, pillCls, primaryBtn, rowCls } from './ui'
 import { useTranslations } from 'next-intl'
 
 type Props = {
@@ -96,12 +97,12 @@ export default function SalesTab({ items, sales, projects, canManage, currency, 
     onChanged()
   }
 
-  const input = 'rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900'
+  const input = fieldCls
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-2">
-        <p className="text-xs text-gray-500">{canManage ? t('logStockSoldToA') : t('recordItemsUsedOnA')}</p>
+      <div className={`${cardCls} space-y-2 p-4`}>
+        <p className="text-sm font-medium text-gray-900" title={canManage ? t('logStockSoldToA') : t('recordItemsUsedOnA')}>{canManage ? t('logSale') : t('logUsage')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <Labelled label={t('product')}>
             <select value={itemId} onChange={(e) => onPickItem(e.target.value)} className={input}>
@@ -119,7 +120,7 @@ export default function SalesTab({ items, sales, projects, canManage, currency, 
               <input type="number" step="0.01" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} className={`${input} w-28`} />
             </Labelled>
           )}
-          <Labelled label={canManage ? 'Wedding' : t('weddingRequired')}>
+          <Labelled label={canManage ? t('wedding') : t('weddingRequired')}>
             <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className={input}>
               <option value="">{canManage ? t('noWedding') : t('chooseAWedding')}</option>
               {projects.map((p) => (
@@ -127,57 +128,59 @@ export default function SalesTab({ items, sales, projects, canManage, currency, 
               ))}
             </select>
           </Labelled>
-          <button onClick={submit} disabled={isSaving} className="rounded-lg bg-brand-600 text-white text-sm px-3 py-1.5 disabled:opacity-40 hover:bg-brand-700">
+          <button onClick={submit} disabled={isSaving} className={primaryBtn}>
             {isSaving ? tc('saving') : t('addSale')}
           </button>
         </div>
         {error && <p className="text-xs text-red-600">{error}</p>}
       </div>
 
-      <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
+      <ul className={`${cardCls} divide-y divide-gray-100 overflow-hidden`}>
         {sales.map((s) => {
           const item = itemById.get(s.item_id)
           const profit = saleProfit(s, item)
           const awaiting = isAwaitingReturn(s, item)
+          const lost = s.return_confirmed_at ? s.qty - s.returned_qty : 0
           return (
-            <li key={s.id} className="px-4 py-2.5 text-sm flex items-center justify-between gap-3">
+            <li key={s.id} className={rowCls}>
               <div className="min-w-0">
-                <span className="text-gray-900">{itemById.get(s.item_id)?.name ?? t('deletedProduct')}</span>
-                <span className="text-gray-400 ml-2">×{s.qty}{canManage ? ` @ ${money(s.unit_price, currency)}` : ''}</span>
-                {canManage && <span className={`ml-2 ${profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>{money(profit, currency)} profit{awaiting ? ' so far' : ''}</span>}
-                {s.project_id && <span className="text-gray-400 ml-2">· {projectById.get(s.project_id) ?? t('projectFallback')}</span>}
-                {s.return_confirmed_at && (
-                  <span className="text-indigo-600 ml-2">
-                    {t('returnedSummary', { returned: s.returned_qty, qty: s.qty })}{s.returned_qty < s.qty ? t('lostSuffix', { count: s.qty - s.returned_qty }) : ''}
+                <p className="truncate text-gray-900">
+                  <span className="font-medium">{item?.name ?? t('deletedProduct')}</span>
+                  <span className="ml-2 text-gray-500">×{s.qty}{canManage ? ` @ ${money(s.unit_price, currency)}` : ''}</span>
+                </p>
+                {s.project_id && <p className="truncate text-xs text-gray-400">{projectById.get(s.project_id) ?? t('projectFallback')}</p>}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                {canManage && (
+                  <span className={`text-xs ${profit >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                    {t(awaiting ? 'profitSoFar' : 'profitAmount', { amount: money(profit, currency) })}
                   </span>
                 )}
-                {awaiting && (
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-amber-700">{t('awaitingReturn')}</span>
-                    {canManage && confirmingId !== s.id && (
-                      <button onClick={() => { setConfirmingId(s.id); setReturnedQty(String(s.qty)) }} className="text-indigo-600 hover:underline">
-                        {t('confirmReturn')}
-                      </button>
-                    )}
-                    {canManage && confirmingId === s.id && (
-                      <>
-                        <Labelled label={t('cameBack')}><input type="number" min="0" max={s.qty} value={returnedQty} onChange={(e) => setReturnedQty(e.target.value)} className={`${input} w-20 py-0.5`} /></Labelled>
-                        <span className="text-gray-400">{t('ofCameBack', { qty: s.qty })}</span>
-                        <button onClick={() => confirmReturn(s.id, s.qty)} className="rounded-lg bg-brand-600 text-white px-2 py-0.5">{tc('save')}</button>
-                        <button onClick={() => setConfirmingId(null)} className="text-gray-400">{tc('cancel')}</button>
-                      </>
-                    )}
-                  </div>
+                {awaiting && <span className={`${pillCls} bg-amber-100 text-amber-700`}>{t('awaitingReturn')}</span>}
+                {awaiting && canManage && confirmingId !== s.id && (
+                  <button onClick={() => { setConfirmingId(s.id); setReturnedQty(String(s.qty)) }} className="text-xs text-brand-700 underline hover:text-brand-900">
+                    {t('confirmReturn')}
+                  </button>
                 )}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
+                {s.return_confirmed_at && <span className={`${pillCls} bg-brand-50 text-brand-800`}>{t('cameBackOf', { returned: s.returned_qty, qty: s.qty })}</span>}
+                {lost > 0 && <span className={`${pillCls} bg-red-50 text-red-700`}>{t('lostCount', { count: lost })}</span>}
                 <span className="text-xs text-gray-400">{new Date(s.sold_at).toLocaleDateString()}</span>
-                {canManage && <button onClick={() => remove(s.id)} className="text-gray-300 hover:text-red-500">✕</button>}
+                {canManage && <button onClick={() => remove(s.id)} aria-label={tc('delete')} className="text-gray-300 hover:text-red-500">✕</button>}
               </div>
+              {awaiting && canManage && confirmingId === s.id && (
+                <div className="flex basis-full flex-wrap items-end gap-2 text-xs">
+                  <Labelled label={t('cameBack')}>
+                    <input type="number" min="0" max={s.qty} value={returnedQty} onChange={(e) => setReturnedQty(e.target.value)} className={`${input} w-20 py-0.5`} />
+                  </Labelled>
+                  <span className="pb-1.5 text-gray-400">{t('ofCameBack', { qty: s.qty })}</span>
+                  <button onClick={() => confirmReturn(s.id, s.qty)} className="rounded-full bg-brand-600 px-3 py-1 text-white hover:bg-brand-700">{tc('save')}</button>
+                  <button onClick={() => setConfirmingId(null)} className="pb-1 text-gray-400 hover:text-gray-700">{tc('cancel')}</button>
+                </div>
+              )}
             </li>
           )
         })}
-        {sales.length === 0 && <li className="px-4 py-6 text-sm text-gray-400 text-center">{t('noSalesLoggedYet')}</li>}
+        {sales.length === 0 && <li className="px-4 py-6 text-center text-sm text-gray-400">{t('noSalesLoggedYet')}</li>}
       </ul>
     </div>
   )

@@ -28,13 +28,11 @@ export default async function StockPage() {
   }
 
   return (
-    <main className="p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <main className="px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-5">
         <div>
           <h1 className="text-3xl font-semibold text-gray-900">{t('myStock')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {ctx.team.name}&apos;s inventory — shared with everyone on the team, currency {ctx.team.currency}
-          </p>
+          <p className="mt-0.5 text-sm text-gray-500">{t('subtitle', { currency: ctx.team.currency })}</p>
         </div>
         <StockSection supabase={supabase} ctx={ctx} />
       </div>

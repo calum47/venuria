@@ -95,8 +95,8 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
   if (error) return <p className="text-sm text-red-600">{error}</p>
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {canManage && <StatTile label={tx('stockCost')} hint={tx('whatTheStockYouOwn')} value={money(stats.costValue, currency)} />}
         {canManage && <StatTile label={tx('profitToDate')} hint={tx('everythingSoldAllTime')} value={money(stats.profit, currency)} />}
         <StatTile
@@ -113,7 +113,7 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
             ['catalogue', tx('catalogue')],
             ['purchases', tx('purchases')],
             ['sales', tx('sales')],
-            ['orders', `Orders${pendingOrders > 0 ? ` (${pendingOrders})` : ''}`],
+            ['orders', `${tx('orders')}${pendingOrders > 0 ? ` (${pendingOrders})` : ''}`],
           ] as [Tab, string][]
         )
           // Purchases carry unit costs, which Members must not see (migration 036).
@@ -150,6 +150,7 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
           purchases={purchases}
           projects={projects}
           canManage={canManage}
+          currency={currency}
           onChanged={() => { reloadPurchases(); reloadItems() }}
         />
       )}
@@ -180,7 +181,7 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
 
 function StatTile({ label, value, tone, hint }: { label: string; value: string; tone?: 'warn'; hint?: string }) {
   return (
-    <div title={hint} className={`rounded-xl border p-3 ${tone === 'warn' ? 'bg-amber-50 border-amber-200' : 'bg-white border-gray-100'}`}>
+    <div title={hint} className={`rounded-2xl border p-3 shadow-sm ${tone === 'warn' ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white'}`}>
       <p className="text-xs text-gray-400">{label}</p>
       <p className={`text-lg font-semibold mt-0.5 ${tone === 'warn' ? 'text-amber-700' : 'text-gray-900'}`}>{value}</p>
     </div>

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import type { DbStockGroup, DbStockItem } from '@/types/db'
 import { Labelled } from '@/components/Labelled'
+import { fieldCls, primaryBtn } from './ui'
 import {
   createStockGroup,
   deleteStockGroup,
@@ -34,6 +35,7 @@ export default function CatalogueTab({ teamId, currency, items, groups, canManag
   const [activeGroup, setActiveGroup] = useState<string | 'all'>('all')
   const [editing, setEditing] = useState<DbStockItem | 'new' | null>(null)
   const [newGroupName, setNewGroupName] = useState('')
+  const [addingGroup, setAddingGroup] = useState(false)
 
   const visible = activeGroup === 'all' ? items : items.filter((i) => i.group_id === activeGroup)
   const groupName = useMemo(() => new Map(groups.map((g) => [g.id, g.name])), [groups])
@@ -55,9 +57,9 @@ export default function CatalogueTab({ teamId, currency, items, groups, canManag
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <Chip active={activeGroup === 'all'} onClick={() => setActiveGroup('all')}>
-          All ({items.length})
+          {t('allCount', { count: items.length })}
         </Chip>
         {groups.map((g) => (
           <div key={g.id} className="group relative">
@@ -73,30 +75,32 @@ export default function CatalogueTab({ teamId, currency, items, groups, canManag
             </button>}
           </div>
         ))}
-        {canManage && (
-          <Labelled label={t('newGroupPressEnter')} className="w-32">
-            <input
-              value={newGroupName}
-              onChange={(e) => setNewGroupName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && addGroup()}
-              placeholder={t('eGCentrepieces')}
-              className="w-full text-xs px-2 py-1 rounded-full border border-dashed border-gray-300 text-gray-500 focus:outline-none"
-            />
-          </Labelled>
-        )}
-        {canManage && <button
-          onClick={() => setEditing('new')}
-          className="ml-auto rounded-lg bg-brand-600 text-white text-sm px-3 py-1.5 hover:bg-brand-700"
-        >
-          + Add product
-        </button>}
+        {canManage && (addingGroup ? (
+          <input
+            autoFocus
+            value={newGroupName}
+            onChange={(e) => setNewGroupName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { addGroup(); setAddingGroup(false) }
+              if (e.key === 'Escape') { setNewGroupName(''); setAddingGroup(false) }
+            }}
+            onBlur={() => { if (!newGroupName.trim()) setAddingGroup(false) }}
+            placeholder={t('eGCentrepieces')}
+            aria-label={t('newGroupPressEnter')}
+            title={t('newGroupPressEnter')}
+            className="w-36 rounded-full border border-dashed border-gray-300 px-3 py-1 text-xs text-gray-700 focus:outline-none"
+          />
+        ) : (
+          <button onClick={() => setAddingGroup(true)} className="rounded-full border border-dashed border-gray-300 px-3 py-1 text-xs text-gray-500 hover:bg-gray-50">{t('newGroup')}</button>
+        ))}
+        {canManage && <button onClick={() => setEditing('new')} className={`ml-auto ${primaryBtn}`}>{t('addProductBtn')}</button>}
         {!canManage && <span className="ml-auto text-xs text-gray-400">{t('viewOnlyManagersAndLeads')}</span>}
       </div>
 
       {visible.length === 0 ? (
         <p className="text-sm text-gray-400 py-8 text-center">{activeGroup === 'all' ? t('noProductsYet') : t('noProductsInGroup')}</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {visible.map((item) => (
             <ItemCard key={item.id} item={item} currency={currency} groupName={groupName.get(item.group_id ?? '')} out={outByItem.get(item.id) ?? 0} sold={soldByItem.get(item.id) ?? 0} showPrices={canManage} onClick={canManage ? () => setEditing(item) : () => {}} />
           ))}
@@ -160,36 +164,36 @@ function ItemCard({
   return (
     <button
       onClick={onClick}
-      className="text-left rounded-xl border border-gray-100 bg-white p-3 hover:border-gray-300 transition-colors space-y-1.5"
+      className="space-y-2 rounded-2xl border border-gray-200 bg-white p-3 text-left shadow-sm transition-colors hover:border-brand-300"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-2.5">
         <Icon item={item} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-gray-900">{item.name}</p>
+          {groupName && <p className="truncate text-[11px] text-gray-400">{groupName}</p>}
+        </div>
         {item.on_demand ? (
-          <span className="text-[10px] uppercase tracking-wide text-gray-500 bg-gray-100 rounded-lg px-1.5 py-0.5">{t('onDemand')}</span>
+          <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">{t('onDemandLabel')}</span>
         ) : (
-          <span className={`text-[10px] uppercase tracking-wide rounded-lg px-1.5 py-0.5 ${low ? 'bg-amber-100 text-amber-700' : 'bg-gray-50 text-gray-400'}`}>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${low ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>
             {t('countInStock', { count: item.current_stock })}
           </span>
         )}
       </div>
-      <p className="text-sm font-medium text-gray-900 truncate">{item.name}</p>
       {showPrices && (
-        <>
-          <div className="flex items-center justify-between text-xs text-gray-500">
-            <span title={t('weightedAverageOfEverythingBought')}>{t('avgCostAmount', { amount: money(item.cost_price, currency) })}</span>
-            <span>{t('sellAmount', { amount: money(item.sell_price, currency) })}</span>
-          </div>
-          <div className="flex items-center justify-between text-xs text-gray-500">
-            <span title={t('marginOnTheAverageCost')}>{t('pctMargin', { pct: margin.toFixed(0) })}</span>
-            <span>{t('countSold', { count: sold })}</span>
-          </div>
-        </>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-semibold text-gray-900">{money(item.sell_price, currency)}</span>
+          <span className="truncate text-[11px] text-gray-400" title={`${t('weightedAverageOfEverythingBought')} · ${t('marginOnTheAverageCost')}`}>
+            {t('costAndMargin', { cost: money(item.cost_price, currency), pct: margin.toFixed(0) })}
+          </span>
+        </div>
       )}
-      {!showPrices && sold > 0 && <p className="text-xs text-gray-500">{t('countSold', { count: sold })}</p>}
-      {item.reusable && (
-        <p className="text-[10px] text-indigo-600">{out > 0 ? t('reusableOut', { count: out }) : t('reusableLabel')}</p>
-      )}
-      {groupName && <p className="text-[10px] text-gray-400">{groupName}</p>}
+      <div className="flex items-center justify-between gap-2 text-[11px] text-gray-400">
+        <span>{sold > 0 || showPrices ? t('countSold', { count: sold }) : ''}</span>
+        {item.reusable && (
+          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-brand-800">{out > 0 ? t('reusableOut', { count: out }) : t('reusableLabel')}</span>
+        )}
+      </div>
     </button>
   )
 }
@@ -197,10 +201,10 @@ function ItemCard({
 function Icon({ item }: { item: DbStockItem }) {
   if (item.icon_type === 'photo' && item.icon_value) {
     // eslint-disable-next-line @next/next/no-img-element -- external Supabase Storage URL, not a local asset
-    return <img src={item.icon_value} alt="" className="w-8 h-8 rounded-lg object-cover" />
+    return <img src={item.icon_value} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover" />
   }
   return (
-    <span className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-lg">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-lg">
       {item.icon_value || '📦'}
     </span>
   )
@@ -302,15 +306,15 @@ function EditProductModal({
     }
   }
 
-  const input = 'w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900'
+  const input = `w-full ${fieldCls}`
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
-      <div className="bg-white rounded-xl shadow-xl w-[26rem] max-h-[85vh] overflow-y-auto p-6 space-y-4">
-        <h3 className="font-semibold text-gray-900">{item ? t('editProduct') : t('addProduct')}</h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 p-4">
+      <div className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <h3 className="text-lg font-medium text-gray-900">{item ? t('editProduct') : t('addProduct')}</h3>
 
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-xl bg-gray-50 flex items-center justify-center text-2xl overflow-hidden shrink-0">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gray-50 text-3xl">
             {iconType === 'photo' && photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photoUrl} alt="" className="w-full h-full object-cover" />
@@ -318,19 +322,20 @@ function EditProductModal({
               emoji || '📦'
             )}
           </div>
-          <div className="flex-1 space-y-1">
-            <div className="flex gap-1 text-xs">
-              <button onClick={() => setIconType('emoji')} className={`px-2 py-0.5 rounded-lg ${iconType === 'emoji' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-600'}`}>{t('emoji')}</button>
-              <button onClick={() => setIconType('photo')} className={`px-2 py-0.5 rounded-lg ${iconType === 'photo' ? 'bg-brand-600 text-white' : 'bg-gray-100 text-gray-600'}`}>{t('photo')}</button>
+          <div className="flex-1 space-y-2">
+            <div className="flex gap-1.5 text-xs">
+              <button type="button" aria-pressed={iconType === 'emoji'} onClick={() => setIconType('emoji')} className={`rounded-full border px-3 py-1 ${iconType === 'emoji' ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>{t('emoji')}</button>
+              <button type="button" aria-pressed={iconType === 'photo'} onClick={() => setIconType('photo')} className={`rounded-full border px-3 py-1 ${iconType === 'photo' ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>{t('photo')}</button>
             </div>
             {iconType === 'emoji' ? (
               <Labelled label={t('emojiShownOnTheProduct')}>
                 <input value={emoji} onChange={(e) => setEmoji(e.target.value)} placeholder="📦" maxLength={4} className={input} />
               </Labelled>
             ) : (
-              <Labelled label={t('photo')}>
-                <input type="file" accept="image/*" onChange={(e) => handlePhoto(e.target.files?.[0])} disabled={isUploading} className="text-xs" />
-              </Labelled>
+              <label className={`inline-block cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 ${isUploading ? 'opacity-50' : ''}`}>
+                {isUploading ? tc('saving') : t('choosePhoto')}
+                <input type="file" accept="image/*" onChange={(e) => { handlePhoto(e.target.files?.[0]); e.target.value = '' }} disabled={isUploading} className="sr-only" />
+              </label>
             )}
           </div>
         </div>
@@ -356,26 +361,22 @@ function EditProductModal({
             <input type="number" step="0.01" min="0" value={sellPrice} onChange={(e) => setSellPrice(e.target.value)} placeholder="0.00" className={input} />
           </Labelled>
         </div>
-        <p className="text-xs text-gray-500">
-          {t('avgCostUpdatesItselfWith')}
-        </p>
+        <p className="-mt-2 text-[11px] text-gray-400">{t('costHint')}</p>
 
-        <label className="flex items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" checked={onDemand} onChange={(e) => { setOnDemand(e.target.checked); if (e.target.checked) setReusable(false) }} className="rounded-lg border-gray-300" />
-          On demand (made to order: no stock count, handled in Orders)
+        <label className="flex items-start gap-2 text-sm text-gray-700">
+          <input type="checkbox" checked={onDemand} onChange={(e) => { setOnDemand(e.target.checked); if (e.target.checked) setReusable(false) }} className="mt-0.5 rounded-lg border-gray-300" />
+          <span>{t('onDemandLabel')}<span className="block text-[11px] text-gray-400">{t('onDemandHint')}</span></span>
         </label>
 
         {!onDemand && (
           <label className="flex items-start gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={reusable} onChange={(e) => setReusable(e.target.checked)} className="mt-0.5 rounded-lg border-gray-300" />
-            <span>
-              {t('reusableHelp')}
-            </span>
+            <span>{t('reusableLabel')}<span className="block text-[11px] text-gray-400">{t('reusableHint')}</span></span>
           </label>
         )}
 
         {!onDemand && (
-          <Labelled label={t('lowStockAlertThresholdWarn')}>
+          <Labelled label={t('lowStockAt')}>
             <input type="number" value={minStockAlert} onChange={(e) => setMinStockAlert(e.target.value)} placeholder="e.g. 5" className={input} />
           </Labelled>
         )}
@@ -386,16 +387,17 @@ function EditProductModal({
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <div className="flex gap-2 pt-1">
+        <div className="flex items-center gap-2 pt-1">
           {item && (
-            <button onClick={remove} disabled={isSaving} className="text-sm text-red-500 hover:text-red-700 mr-auto">
-              Delete
+            <button onClick={remove} disabled={isSaving} className="mr-auto text-sm text-red-500 hover:text-red-700">
+              {tc('delete')}
             </button>
           )}
-          <button onClick={onClose} className="py-2 px-3 text-sm text-gray-500 border border-gray-200 rounded-lg hover:bg-gray-50">
-            Cancel
+          <span className={item ? '' : 'flex-1'} />
+          <button onClick={onClose} className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
+            {tc('cancel')}
           </button>
-          <button onClick={save} disabled={isSaving || isUploading} className="py-2 px-4 text-sm font-medium text-white bg-brand-600 rounded-lg disabled:opacity-40 hover:bg-brand-700">
+          <button onClick={save} disabled={isSaving || isUploading} className={primaryBtn}>
             {isSaving ? tc('saving') : tc('save')}
           </button>
         </div>

@@ -5,6 +5,8 @@ import type { DbStockItem, DbStockPurchase } from '@/types/db'
 import { addStockPurchase, deleteStockPurchase } from '@/lib/supabase/stockQueries'
 import type { ProjectOption } from './StockApp'
 import { Labelled } from '@/components/Labelled'
+import { cardCls, fieldCls, primaryBtn, rowCls } from './ui'
+import { money } from './StockApp'
 import { useTranslations } from 'next-intl'
 
 type Props = {
@@ -12,11 +14,12 @@ type Props = {
   purchases: DbStockPurchase[]
   projects: ProjectOption[]
   canManage: boolean
+  currency: string
   onChanged: () => void
 }
 
 /** On Demand items are excluded from the item picker — they don't carry stock, so a purchase against one is rejected by the DB anyway (see migration 013). */
-export default function PurchasesTab({ items, purchases, projects, canManage, onChanged }: Props) {
+export default function PurchasesTab({ items, purchases, projects, canManage, currency, onChanged }: Props) {
   const t = useTranslations('Stock')
   const tc = useTranslations('Common')
   const purchasable = useMemo(() => items.filter((i) => !i.on_demand), [items])
@@ -60,12 +63,12 @@ export default function PurchasesTab({ items, purchases, projects, canManage, on
     onChanged()
   }
 
-  const input = 'rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900'
+  const input = fieldCls
 
   return (
     <div className="space-y-4">
-      {canManage ? <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-2">
-        <p className="text-xs text-gray-500">{t('logStockBoughtForInventory')}</p>
+      {canManage ? <div className={`${cardCls} space-y-2 p-4`}>
+        <p className="text-sm font-medium text-gray-900" title={t('logStockBoughtForInventory')}>{t('logPurchase')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <Labelled label={t('product')}>
             <select value={itemId} onChange={(e) => setItemId(e.target.value)} className={input}>
@@ -92,29 +95,33 @@ export default function PurchasesTab({ items, purchases, projects, canManage, on
               ))}
             </select>
           </Labelled>
-          <button onClick={submit} disabled={isSaving} className="rounded-lg bg-brand-600 text-white text-sm px-3 py-1.5 disabled:opacity-40 hover:bg-brand-700">
+          <button onClick={submit} disabled={isSaving} className={primaryBtn}>
             {isSaving ? tc('saving') : t('addPurchase')}
           </button>
         </div>
         {error && <p className="text-xs text-red-600">{error}</p>}
       </div> : <p className="text-xs text-gray-400">{t('viewOnlyManagersAndLeads2')}</p>}
 
-      <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-        {purchases.map((p) => (
-          <li key={p.id} className="px-4 py-2.5 text-sm flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-gray-900">{itemById.get(p.item_id)?.name ?? t('deletedProduct')}</span>
-              <span className="text-gray-400 ml-2">×{p.qty} @ {p.unit_cost}</span>
-              {p.supplier && <span className="text-gray-400 ml-2">· {p.supplier}</span>}
-              {p.project_id && <span className="text-gray-400 ml-2">· {projectById.get(p.project_id) ?? 'project'}</span>}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-gray-400">{new Date(p.purchased_at).toLocaleDateString()}</span>
-              {canManage && <button onClick={() => remove(p.id)} className="text-gray-300 hover:text-red-500">✕</button>}
-            </div>
-          </li>
-        ))}
-        {purchases.length === 0 && <li className="px-4 py-6 text-sm text-gray-400 text-center">{t('noPurchasesLoggedYet')}</li>}
+      <ul className={`${cardCls} divide-y divide-gray-100 overflow-hidden`}>
+        {purchases.map((p) => {
+          const where = [p.supplier, p.project_id ? projectById.get(p.project_id) ?? t('projectFallback') : null].filter(Boolean).join(' · ')
+          return (
+            <li key={p.id} className={rowCls}>
+              <div className="min-w-0">
+                <p className="truncate text-gray-900">
+                  <span className="font-medium">{itemById.get(p.item_id)?.name ?? t('deletedProduct')}</span>
+                  <span className="ml-2 text-gray-500">×{p.qty} @ {money(p.unit_cost, currency)}</span>
+                </p>
+                {where && <p className="truncate text-xs text-gray-400">{where}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="text-xs text-gray-400">{new Date(p.purchased_at).toLocaleDateString()}</span>
+                {canManage && <button onClick={() => remove(p.id)} aria-label={tc('delete')} className="text-gray-300 hover:text-red-500">✕</button>}
+              </div>
+            </li>
+          )
+        })}
+        {purchases.length === 0 && <li className="px-4 py-6 text-center text-sm text-gray-400">{t('noPurchasesLoggedYet')}</li>}
       </ul>
     </div>
   )

@@ -5,6 +5,7 @@ import type { DbStockItem, DbStockOrder } from '@/types/db'
 import { addStockOrder, setStockOrderStatus, deleteStockOrder } from '@/lib/supabase/stockQueries'
 import type { ProjectOption } from './StockApp'
 import { Labelled } from '@/components/Labelled'
+import { cardCls, fieldCls, primaryBtn, rowCls } from './ui'
 import { useTranslations } from 'next-intl'
 
 type Props = {
@@ -75,14 +76,12 @@ export default function OrdersTab({ teamId, items, orders, projects, canManage, 
     onChanged()
   }
 
-  const input = 'rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900'
+  const input = fieldCls
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-gray-100 p-4 space-y-2">
-        <p className="text-xs text-gray-500">
-          Anything you&apos;ve ordered in — from a catalogue product to a one-off personalized piece. Doesn&apos;t change stock counts.
-        </p>
+      <div className={`${cardCls} space-y-2 p-4`}>
+        <p className="text-sm font-medium text-gray-900" title={t('ordersIntro')}>{t('logOrder')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <Labelled label={t('catalogueProduct')}>
             <select
@@ -97,7 +96,7 @@ export default function OrdersTab({ teamId, items, orders, projects, canManage, 
             </select>
           </Labelled>
           <span className="pb-2 text-xs text-gray-400">{t('or')}</span>
-          <Labelled label={t('oneOffOrderNotSaved')}>
+          <Labelled label={t('oneOffShort')}>
             <input
               value={freeText}
               onChange={(e) => { setFreeText(e.target.value); if (e.target.value) setItemId('') }}
@@ -118,41 +117,41 @@ export default function OrdersTab({ teamId, items, orders, projects, canManage, 
               ))}
             </select>
           </Labelled>
-          <button onClick={submit} disabled={isSaving || (!itemId && !freeText.trim())} className="rounded-lg bg-brand-600 text-white text-sm px-3 py-1.5 disabled:opacity-40 hover:bg-brand-700">
+          <button onClick={submit} disabled={isSaving || (!itemId && !freeText.trim())} className={primaryBtn}>
             {isSaving ? tc('saving') : t('addOrder')}
           </button>
         </div>
         {!itemId && freeText.trim() && (
-          <p className="text-xs text-amber-600">
-            One-off orders with no catalogue product aren&apos;t saved with a description yet — add it as a catalogue item first (mark it On Demand) to keep a real record.
-          </p>
+          <p className="text-xs text-amber-600">{t('oneOffNote')}</p>
         )}
         {error && <p className="text-xs text-red-600">{error}</p>}
       </div>
 
-      <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
+      <ul className={`${cardCls} divide-y divide-gray-100 overflow-hidden`}>
         {orders.map((o) => (
-          <li key={o.id} className="px-4 py-2.5 text-sm flex items-center justify-between gap-3">
+          <li key={o.id} className={rowCls}>
             <div className="min-w-0">
-              <span className="text-gray-900">{o.item_id ? itemById.get(o.item_id)?.name ?? t('deletedProduct') : t('oneOffOrder')}</span>
-              <span className="text-gray-400 ml-2">×{o.qty}</span>
-              {o.project_id && <span className="text-gray-400 ml-2">· {projectById.get(o.project_id) ?? 'project'}</span>}
+              <p className="truncate text-gray-900">
+                <span className="font-medium">{o.item_id ? itemById.get(o.item_id)?.name ?? t('deletedProduct') : t('oneOffOrder')}</span>
+                <span className="ml-2 text-gray-500">×{o.qty}</span>
+              </p>
+              {o.project_id && <p className="truncate text-xs text-gray-400">{projectById.get(o.project_id) ?? t('projectFallback')}</p>}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex shrink-0 items-center gap-3">
               <span className="text-xs text-gray-400">{new Date(o.ordered_at).toLocaleDateString()}</span>
               <button
                 onClick={() => toggleStatus(o)}
                 disabled={!canManage}
                 title={canManage ? undefined : t('onlyManagersAndLeadsChange')}
-                className={`text-xs px-2 py-0.5 rounded-full ${o.status === 'received' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'} disabled:cursor-default`}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] ${o.status === 'received' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'} disabled:cursor-default`}
               >
                 {o.status === 'received' ? t('received') : t('pending')}
               </button>
-              {canManage && <button onClick={() => remove(o.id)} className="text-gray-300 hover:text-red-500">✕</button>}
+              {canManage && <button onClick={() => remove(o.id)} aria-label={tc('delete')} className="text-gray-300 hover:text-red-500">✕</button>}
             </div>
           </li>
         ))}
-        {orders.length === 0 && <li className="px-4 py-6 text-sm text-gray-400 text-center">{t('noOrdersLoggedYet')}</li>}
+        {orders.length === 0 && <li className="px-4 py-6 text-center text-sm text-gray-400">{t('noOrdersLoggedYet')}</li>}
       </ul>
     </div>
   )
