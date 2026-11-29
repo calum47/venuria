@@ -44,7 +44,7 @@ export function HubTile({
   hintClass?: string
 }) {
   return (
-    <Link href={href} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm transition hover:border-brand-300 hover:shadow-md">
+    <Link href={href} className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm transition hover:border-brand-300 hover:shadow-md">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
         <HubIcon name={icon} />
       </span>

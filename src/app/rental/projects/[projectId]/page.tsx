@@ -40,7 +40,7 @@ export default async function VendorProjectHubPage({ params }: { params: Promise
             </p>
           </div>
           <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{t('readOnlyNote')}</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <HubTile href={`/editor/${projectId}`} icon="editor" title={t('map')} hint={t('mapHint')} />
             <HubTile href={`/rental/projects/${projectId}/materials`} icon="summary" title={t('materials')} hint={t('materialsHint')} />
             <HubTile href={`/rental/projects/${projectId}/timetable`} icon="timetable" title={t('timetable')} hint={t('timetableHint')} />
