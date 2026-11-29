@@ -43,13 +43,13 @@ export default function RoomCapacityForm({ room, onSaved }: Props) {
     }
   }
 
-  const field = 'w-28 rounded-lg border border-gray-200 px-2 py-1.5 text-sm text-gray-900'
+  const field = 'w-28 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-brand-400 focus:outline-none'
   return (
-    <div className="rounded-lg border border-gray-100 bg-white p-4 space-y-2">
-      <h3 className="text-sm font-medium text-gray-900">{t('capacityOf', { name: room.name })}</h3>
-      <p className="text-xs text-gray-500">
-        {t('capacityIntro')}
-      </p>
+    <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div>
+        <h2 className="text-base font-medium text-gray-900">{t('capacityOf', { name: room.name })}</h2>
+        <p className="mt-0.5 text-xs text-gray-500">{t('capacityIntro')}</p>
+      </div>
       <div className="flex flex-wrap items-end gap-3">
         <label className="space-y-1">
           <span className="block text-xs text-gray-500">{t('seated')}</span>
@@ -59,11 +59,11 @@ export default function RoomCapacityForm({ room, onSaved }: Props) {
           <span className="block text-xs text-gray-500">{t('standing')}</span>
           <input type="number" min="0" inputMode="numeric" value={standing} onChange={(e) => setStanding(e.target.value)} className={field} />
         </label>
-        <button onClick={save} disabled={saving} className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white disabled:opacity-40">
+        <button onClick={save} disabled={saving} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-40">
           {saving ? tc('saving') : t('saveCapacity')}
         </button>
-        {message && <span className={`text-xs ${message.ok ? 'text-green-600' : 'text-red-600'}`}>{message.text}</span>}
+        {message && <span role="status" className={`text-xs ${message.ok ? 'text-green-700' : 'text-red-600'}`}>{message.text}</span>}
       </div>
-    </div>
+    </section>
   )
 }

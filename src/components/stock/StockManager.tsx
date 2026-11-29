@@ -99,15 +99,15 @@ export default function StockManager({ ownerType, ownerId }: Props) {
   }))
 
   return (
-    <div className="flex flex-col gap-4">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+    <div className="flex flex-col gap-5">
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {byCategory.map(({ category, items: categoryItems }) => (
         <div key={category}>
           <button
             type="button"
             onClick={() => toggleGroup(category)}
             aria-expanded={!collapsed[category]}
-            className="mb-1 flex w-full items-center gap-2 text-left text-xs font-semibold uppercase text-gray-500 hover:text-gray-800"
+            className="mb-2 flex w-full items-center gap-2 text-left text-[11px] font-medium uppercase tracking-wide text-gray-400 hover:text-gray-700"
           >
             <span aria-hidden="true" className={`inline-block w-3 transition-transform ${collapsed[category] ? '' : 'rotate-90'}`}>▸</span>
             {categoryLabel(tcat, category)}
@@ -116,14 +116,14 @@ export default function StockManager({ ownerType, ownerId }: Props) {
             </span>
           </button>
           {!collapsed[category] && (
-          <ul className="divide-y divide-gray-100 bg-white rounded-lg border border-gray-100">
+          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
             {categoryItems.map((item) => {
               const dirty = quantities[item.id] !== savedQuantities[item.id]
               return (
-                <li key={item.id} className="px-3 py-2 flex items-center justify-between gap-3 text-sm">
+                <li key={item.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                   <div>
-                    <span className="text-gray-900">{item.name}</span>
-                    <span className="text-gray-400 ml-2 text-xs">
+                    <span className="font-medium text-gray-900">{item.name}</span>
+                    <span className="ml-2 text-xs text-gray-400">
                       {item.width_cm}×{item.depth_cm}×{item.height_cm}cm
                     </span>
                   </div>
@@ -137,12 +137,12 @@ export default function StockManager({ ownerType, ownerId }: Props) {
                       onChange={(e) =>
                         setQuantities((prev) => ({ ...prev, [item.id]: Math.max(0, Number(e.target.value) || 0) }))
                       }
-                      className="w-16 rounded-lg border bg-white px-2 py-1 text-sm text-gray-900"
+                      className="w-20 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-right text-sm text-gray-900 focus:border-brand-400 focus:outline-none"
                     />
                     <button
                       onClick={() => handleSave(item.id)}
                       disabled={!dirty || saving === item.id}
-                      className="rounded-lg bg-brand-600 px-2 py-1 text-xs text-white disabled:opacity-30"
+                      className="rounded-full bg-brand-600 px-3 py-1 text-xs text-white hover:bg-brand-700 disabled:opacity-30"
                     >
                       {saving === item.id ? tc('saving') : tc('save')}
                     </button>

@@ -492,6 +492,9 @@
     "doneThatLoginIsNowAlsoAPlanner": "Done. That login is now also a planner."
   },
   "Venue": {
+    "tabRooms": "Rooms & floor plans",
+    "tabStock": "Stock",
+    "howItWorks": "How it works",
     "notSignedIn": "Not signed in.",
     "noVenueIsLinkedTo": "No venue is linked to this account — contact an admin.",
     "floorPlanRestrictedZones": "Floor plan & restricted zones",

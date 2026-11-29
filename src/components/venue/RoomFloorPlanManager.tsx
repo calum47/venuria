@@ -7,6 +7,7 @@ import { createRoom } from '@/lib/supabase/queries'
 import FloorPlanEditor from './FloorPlanEditor'
 import RoomCapacityForm from './RoomCapacityForm'
 import StockManager from '@/components/stock/StockManager'
+import AdminTabs from '@/app/admin/AdminTabs'
 
 type Props = {
   venueId: string
@@ -48,94 +49,88 @@ export default function RoomFloorPlanManager({ venueId, rooms: initialRooms }: P
     }
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {rooms.length > 0 && (
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-600">{t('roomLabel')}</label>
-          <select
-            value={selectedRoomId ?? ''}
-            onChange={(e) => setSelectedRoomId(e.target.value)}
-            className="rounded-lg border px-2 py-1 text-sm text-gray-900"
-          >
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={() => setShowNewRoomForm((v) => !v)}
-            className="rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700 hover:bg-gray-200"
-          >
+  const field = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-brand-400 focus:outline-none'
+  const chip = (on: boolean) =>
+    `rounded-full border px-3 py-1 text-sm transition-colors ${on ? 'border-brand-300 bg-brand-50 font-medium text-brand-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
+
+  const rooms_tab = (
+    <>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('roomLabel')}>
+        {rooms.map((r) => (
+          <button key={r.id} type="button" aria-pressed={r.id === selectedRoomId} onClick={() => setSelectedRoomId(r.id)} className={chip(r.id === selectedRoomId)}>
+            {r.name}
+          </button>
+        ))}
+        {!showNewRoomForm && (
+          <button type="button" onClick={() => setShowNewRoomForm(true)} className="rounded-full border border-dashed border-gray-300 px-3 py-1 text-sm text-gray-600 hover:bg-gray-50">
             {t('newRoom')}
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      {rooms.length === 0 && (
-        <p className="text-sm text-gray-500">{t('noRooms')}</p>
-      )}
+      {rooms.length === 0 && !showNewRoomForm && <p className="text-sm text-gray-500">{t('noRooms')}</p>}
 
       {showNewRoomForm && (
-        <form onSubmit={handleCreateRoom} className="flex items-end gap-2 rounded-lg border bg-gray-50 p-3">
+        <form onSubmit={handleCreateRoom} className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="flex flex-col gap-1">
             <label className="text-xs text-gray-500">{t('roomName')}</label>
-            <input
-              value={newRoomName}
-              onChange={(e) => setNewRoomName(e.target.value)}
-              placeholder={t('roomNamePlaceholder')}
-              className="rounded-lg border bg-white px-2 py-1 text-sm text-gray-900"
-              autoFocus
-            />
+            <input value={newRoomName} onChange={(e) => setNewRoomName(e.target.value)} placeholder={t('roomNamePlaceholder')} className={field} autoFocus />
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs text-gray-500">{t('type')}</label>
-            <select
-              value={newRoomType}
-              onChange={(e) => setNewRoomType(e.target.value as 'indoor' | 'outdoor')}
-              className="rounded-lg border bg-white px-2 py-1 text-sm text-gray-900"
-            >
+            <select value={newRoomType} onChange={(e) => setNewRoomType(e.target.value as 'indoor' | 'outdoor')} className={field}>
               <option value="indoor">{t('indoor')}</option>
               <option value="outdoor">{t('outdoor')}</option>
             </select>
           </div>
-          <button
-            type="submit"
-            disabled={creating || !newRoomName.trim()}
-            className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white disabled:opacity-40"
-          >
+          <button type="submit" disabled={creating || !newRoomName.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-40">
             {creating ? tc('creating') : t('createRoom')}
           </button>
           {rooms.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowNewRoomForm(false)}
-              className="rounded-lg bg-gray-100 px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-200"
-            >
+            <button type="button" onClick={() => setShowNewRoomForm(false)} className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
               {tc('cancel')}
             </button>
           )}
         </form>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {selectedRoom && <RoomCapacityForm key={`cap-${selectedRoom.id}`} room={selectedRoom} onSaved={handleRoomUpdated} />}
 
       {selectedRoom && (
-        // key forces a remount on room switch so FloorPlanEditor's local draft
-        // state (boundary/obstacles/tool/calibration) resets cleanly — see the
-        // note at the top of that component.
-        <FloorPlanEditor key={selectedRoom.id} venueId={venueId} room={selectedRoom} onRoomUpdated={handleRoomUpdated} />
+        <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div>
+            <h2 className="text-base font-medium text-gray-900">{t('floorPlanRestrictedZones')}</h2>
+            <details className="mt-1 text-xs text-gray-500">
+              <summary className="cursor-pointer select-none hover:text-gray-800">ⓘ {t('howItWorks')}</summary>
+              <p className="mt-1.5 max-w-2xl leading-relaxed">{t('floorPlanHelp')}</p>
+            </details>
+          </div>
+          {/* key forces a remount on room switch so FloorPlanEditor's local draft
+              state (boundary/obstacles/tool/calibration) resets cleanly — see the
+              note at the top of that component. */}
+          <FloorPlanEditor key={selectedRoom.id} venueId={venueId} room={selectedRoom} onRoomUpdated={handleRoomUpdated} />
+        </section>
       )}
+    </>
+  )
 
-      <div className="border-t pt-4 mt-2">
-        <h3 className="text-sm font-medium text-gray-900 mb-2">{t('stockTitle')}</h3>
-        <p className="text-xs text-gray-500 mb-3">
-          {t('stockHelp')}
-        </p>
-        <StockManager ownerType="venue" ownerId={venueId} />
+  const stock_tab = (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-base font-medium text-gray-900">{t('stockTitle')}</h2>
+        <p className="mt-0.5 text-xs text-gray-500">{t('stockHelp')}</p>
       </div>
-    </div>
+      <StockManager ownerType="venue" ownerId={venueId} />
+    </section>
+  )
+
+  return (
+    <AdminTabs
+      tabs={[
+        { key: 'rooms', label: t('tabRooms'), content: rooms_tab },
+        { key: 'stock', label: t('tabStock'), content: stock_tab },
+      ]}
+    />
   )
 }

@@ -311,7 +311,7 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
         />
         <label
           htmlFor="floor-plan-upload"
-          className="cursor-pointer rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700"
+          className="cursor-pointer rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700"
         >
           {uploading ? t('fpUploading') : room.floor_plan_image_url ? t('fpReplace') : t('fpUpload')}
         </label>
@@ -359,25 +359,25 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
         )}
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {!cmPerPx && room.floor_plan_image_url && (
-        <p className="text-sm text-amber-600">{t('fpCalibrateFirst')}</p>
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">{t('fpCalibrateFirst')}</p>
       )}
 
       {tool === 'calibrate' && (
-        <div className="flex items-center gap-2 rounded-lg bg-blue-50 p-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm">
           <span className="text-gray-700">{t('fpClickTwoPoints')}</span>
           <input
             type="number"
             placeholder={t('fpLengthCm')}
             value={calibrationInputCm}
             onChange={(e) => setCalibrationInputCm(e.target.value)}
-            className="w-28 rounded-lg border bg-white px-2 py-1 text-gray-900"
+            className="w-28 rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-gray-900 focus:border-brand-400 focus:outline-none"
           />
           <button
             onClick={confirmCalibration}
             disabled={calibrationLine.length !== 2 || saving}
-            className="rounded-lg bg-blue-600 px-2 py-1 text-white disabled:opacity-40"
+            className="rounded-full bg-brand-600 px-3 py-1 text-white hover:bg-brand-700 disabled:opacity-40"
           >
             {t('fpSetScale')}
           </button>
@@ -385,7 +385,7 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
       )}
 
       {(tool === 'boundary' || tool === 'obstacle-polygon') && (
-        <p className="text-sm text-gray-500">
+        <p className="text-xs text-gray-500">
           {t('fpClickPoints', { count: inProgressPolygon.length })}
         </p>
       )}
@@ -395,7 +395,7 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
           <div className="flex items-center gap-2">
             <button
               onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Math.round((z - 0.1) * 100) / 100))}
-              className="rounded-lg bg-gray-100 px-2 py-1 text-sm text-gray-700 hover:bg-gray-200"
+              className="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-sm text-gray-700 hover:bg-gray-50"
               aria-label={t('fpZoomOut')}
             >
               −
@@ -403,19 +403,19 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
             <span className="w-12 text-center text-sm text-gray-500">{Math.round(zoom * 100)}%</span>
             <button
               onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Math.round((z + 0.1) * 100) / 100))}
-              className="rounded-lg bg-gray-100 px-2 py-1 text-sm text-gray-700 hover:bg-gray-200"
+              className="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-sm text-gray-700 hover:bg-gray-50"
               aria-label={t('fpZoomIn')}
             >
               +
             </button>
             <button
               onClick={() => setZoom(1)}
-              className="rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-600 hover:bg-gray-200"
+              className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600 hover:bg-gray-50"
             >
               {t('fpReset')}
             </button>
           </div>
-          <div className="overflow-auto rounded-lg border" style={{ maxHeight: 600 }}>
+          <div className="overflow-auto rounded-xl border border-gray-200" style={{ maxHeight: 600 }}>
             <Stage
               width={(imageWidthPx + STAGE_PADDING * 2) * zoom}
               height={(imageHeightPx + STAGE_PADDING * 2) * zoom}
@@ -571,22 +571,22 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
       )}
 
       {room.floor_plan_image_url && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={saveBoundary}
             disabled={saving || boundaryDraft.length < 3}
-            className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white disabled:opacity-40"
+            className="rounded-full bg-red-600 px-4 py-1.5 text-sm text-white hover:bg-red-700 disabled:opacity-40"
           >
             {t('fpSaveBoundary')}
           </button>
           <button
             onClick={saveObstacles}
             disabled={saving}
-            className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm text-white disabled:opacity-40"
+            className="rounded-full bg-amber-600 px-4 py-1.5 text-sm text-white hover:bg-amber-700 disabled:opacity-40"
           >
             {t('fpSaveObstacles', { count: obstaclesDraft.length })}
           </button>
-          <span className="self-center text-xs text-gray-400">{t('fpRemoveHint')}</span>
+          <span className="text-[11px] text-gray-400">{t('fpRemoveHint')}</span>
         </div>
       )}
     </div>
@@ -608,8 +608,8 @@ function ToolButton({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-lg px-3 py-1.5 text-sm disabled:opacity-40 ${
-        active ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+      className={`rounded-full border px-3 py-1 text-xs disabled:opacity-40 ${
+        active ? 'border-brand-300 bg-brand-50 font-medium text-brand-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
       }`}
     >
       {children}

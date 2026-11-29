@@ -1,12 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
-import { SignOutButton } from '@/components/auth/SignOutButton'
+import VenueHeader from '@/components/venue/VenueHeader'
 import RoomFloorPlanManager from '@/components/venue/RoomFloorPlanManager'
 import { DbRoom } from '@/types/db'
 import { getTranslations } from 'next-intl/server'
 
 export default async function VenuePage() {
   const t = await getTranslations('Venue')
-  const tc = await getTranslations('Common')
   const supabase = await createClient()
   const {
     data: { user },
@@ -36,30 +35,21 @@ export default async function VenuePage() {
     : []
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-semibold text-gray-900">{t('venueManager')}{venueName ? ` — ${venueName}` : ''}</h1>
-          <SignOutButton />
-        </div>
-        <p className="text-sm text-gray-500 mb-6">
-          {tc('loggedInAs')} <span className="font-medium text-gray-900">{user.email}</span>.
-        </p>
-
-        {!venueId ? (
-          <p className="text-sm text-red-600">
-            {t('noVenueIsLinkedTo')}
-          </p>
-        ) : (
-          <section>
-            <h2 className="text-lg font-medium text-gray-900 mb-2">{t('floorPlanRestrictedZones')}</h2>
-            <p className="text-sm text-gray-500 mb-4">
-              {t('floorPlanHelp')}
-            </p>
+    <div className="flex min-h-screen flex-col bg-gray-50">
+      <VenueHeader venueName={venueName ?? null} />
+      <main className="flex-1 px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-5xl space-y-5">
+          <div>
+            <h1 className="text-3xl font-semibold text-gray-900">{venueName ?? t('venueManager')}</h1>
+            <p className="mt-1 text-sm text-gray-500">{t('venueManager')} · {user.email}</p>
+          </div>
+          {!venueId ? (
+            <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{t('noVenueIsLinkedTo')}</p>
+          ) : (
             <RoomFloorPlanManager venueId={venueId} rooms={rooms} />
-          </section>
-        )}
-      </div>
-    </main>
+          )}
+        </div>
+      </main>
+    </div>
   )
 }

@@ -492,6 +492,9 @@
     "doneThatLoginIsNowAlsoAPlanner": "Hecho. Ese acceso ya es también planificador."
   },
   "Venue": {
+    "tabRooms": "Salas y planos",
+    "tabStock": "Stock",
+    "howItWorks": "Cómo funciona",
     "notSignedIn": "No has iniciado sesión.",
     "noVenueIsLinkedTo": "Esta cuenta no está vinculada a ningún espacio: contacta con un administrador.",
     "floorPlanRestrictedZones": "Plano y zonas restringidas",
