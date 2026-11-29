@@ -72,8 +72,9 @@ type Props = {
   readOnly?: boolean
 }
 
-const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
-const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
+const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
+const selectPill = 'rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700'
+const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
 const chipBase = 'rounded-full border px-3 py-1 text-xs'
 
@@ -195,7 +196,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   }
 
   const toggle = (k: 'vip' | 'speech' | 'dietary' | 'unseated') => setFilters((f) => ({ ...f, [k]: !f[k] }))
-  const chip = (on: boolean) => `${chipBase} ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`
+  const chip = (on: boolean) => `${chipBase} ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
 
   return (
     <div className="space-y-4">
@@ -217,19 +218,6 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       />
       </fieldset>
 
-      {!readOnly && <form onSubmit={add} data-tour="guests-add" className="flex flex-wrap items-center gap-2">
-        <input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder={t('addPlaceholder')}
-          maxLength={120}
-          className={input + ' w-64'}
-          aria-label={t('newGuestName')}
-        />
-        <button type="submit" disabled={adding || !newName.trim()} className={btnPrimary}>{adding ? t('adding') : t('addGuest')}</button>
-        <button type="button" onClick={() => setImporting(true)} className={btn}>{t('importFromFile')}</button>
-      </form>}
-
       {importing && (
         <GuestImport
           projectId={projectId}
@@ -247,7 +235,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           value={filters.query}
           onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
           placeholder={t('searchPlaceholder')}
-          className={input + ' w-72'}
+          className="w-64 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-900"
           aria-label={t('searchGuests')}
         />
         <button type="button" onClick={() => toggle('vip')} aria-pressed={filters.vip} className={chip(filters.vip)}>{t('chipVip', { count: stats.vip })}</button>
@@ -257,7 +245,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
         <select
           value={filters.familyId}
           onChange={(e) => setFilters((f) => ({ ...f, familyId: e.target.value }))}
-          className={input}
+          className={selectPill}
           aria-label={t('filterByFamily')}
         >
           <option value="">{t('allFamilies')}</option>
@@ -265,27 +253,43 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
             <option key={f.id} value={f.id}>{f.name}</option>
           ))}
         </select>
-        <select value={rsvpFilter} onChange={(e) => setRsvpFilter(e.target.value as typeof rsvpFilter)} className={input} aria-label={t('filterByRsvp')}>
+        <select value={rsvpFilter} onChange={(e) => setRsvpFilter(e.target.value as typeof rsvpFilter)} className={selectPill} aria-label={t('filterByRsvp')}>
           <option value="">{t('allAnswers')}</option>
           {RSVP_STATUSES.map((st) => <option key={st} value={st}>{t(`rsvp_${st}`)}</option>)}
           <option value="pending">{t('pending')}</option>
           <option value="review">{t('toReviewViaLink')}</option>
         </select>
-        <select value={sortMode} onChange={(e) => setSortMode(e.target.value as 'name' | 'family')} className={input} aria-label={t('sortGuests')}>
+        <select value={sortMode} onChange={(e) => setSortMode(e.target.value as 'name' | 'family')} className={selectPill} aria-label={t('sortGuests')}>
           <option value="name">{t('sortName')}</option>
           <option value="family">{t('sortFamily')}</option>
         </select>
-        {filtering && <button type="button" onClick={() => { setFilters(NO_FILTERS); setRsvpFilter('') }} className={btn}>{t('clearFilters')}</button>}
+        {filtering && <button type="button" onClick={() => { setFilters(NO_FILTERS); setRsvpFilter('') }} className="rounded-full px-2.5 py-1 text-xs text-gray-500 hover:text-gray-800">{t('clearFilters')}</button>}
       </div>
 
-      <p className="text-sm text-gray-500">
-        {filtering ? t('countFiltered', { shown: visible.length, total: stats.total }) : t('countGuests', { count: stats.total })}
-        {stats.families > 0 ? t('countFamilies', { count: stats.families }) : ''}
-        {readOnly ? t('hintReadOnly') : t('hintEdit')}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-xs text-gray-500">
+          {filtering ? t('countFiltered', { shown: visible.length, total: stats.total }) : t('countGuests', { count: stats.total })}
+          {stats.families > 0 ? t('countFamilies', { count: stats.families }) : ''}
+          {readOnly ? t('hintReadOnly') : ''}
+        </p>
+        {!readOnly && (
+          <form onSubmit={add} data-tour="guests-add" className="flex flex-wrap items-center gap-2">
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder={t('addPlaceholder')}
+              maxLength={120}
+              className="w-60 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-900"
+              aria-label={t('newGuestName')}
+            />
+            <button type="submit" disabled={adding || !newName.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{adding ? t('adding') : t('addGuest')}</button>
+            <button type="button" onClick={() => setImporting(true)} className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50">{t('importFromFile')}</button>
+          </form>
+        )}
+      </div>
 
       {nChecked > 0 && (
-        <div className="space-y-2 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm" role="region" aria-label={t('selectedGuests')}>
+        <div className="space-y-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm" role="region" aria-label={t('selectedGuests')}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium text-gray-900">
               {filtering ? t('selectedOfShown', { count: nChecked, shown: visible.length }) : t('selectedCount', { count: nChecked })}
@@ -342,9 +346,9 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       ) : visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">{t('noGuestsMatch')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white" data-tour="guest-list">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm" data-tour="guest-list">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <thead className="bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-400">
               <tr>
                 <th className="w-8 px-3 py-2">
                   <input
@@ -356,14 +360,12 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                     aria-label={filtering ? t('selectAllShownAria', { count: visible.length }) : t('selectAllAria', { count: visible.length })}
                   />
                 </th>
-                <th className="w-14 px-3 py-2"><span className="sr-only">{t('colPhoto')}</span></th>
                 <th className="px-3 py-2">{t('colGuest')}</th>
                 <th className="px-3 py-2">{t('colFamily')}</th>
                 <th className="px-3 py-2">{t('colRsvp')}</th>
                 <th className="hidden px-3 py-2 md:table-cell">{t('colDietary')}</th>
                 <th className="px-3 py-2">{t('colSeat')}</th>
-                <th className="hidden px-3 py-2 lg:table-cell">{t('colHotel')}</th>
-                <th className="w-20 px-3 py-2"><span className="sr-only">{t('colEdit')}</span></th>
+                <th className="hidden px-3 py-2 xl:table-cell">{t('colHotel')}</th>
               </tr>
             </thead>
             <tbody>
@@ -372,13 +374,15 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                 const newBlock = sortMode === 'family' && i > 0 && visible[i - 1].family_id !== g.family_id
                 const gSeats = seats[g.id] ?? []
                 const gStays = staysByGuest[g.id] ?? []
+                const plusOne = g.plus_one_of ? guestById.get(g.plus_one_of) : undefined
+                const sub = [plusOne ? t('plusOneOf', { name: plusOne.name }) : '', g.notes ?? ''].filter(Boolean).join(' · ')
                 return (
                   <tr
                     key={g.id}
                     onClick={() => setSelectedId(g.id)}
                     className={`cursor-pointer border-t hover:bg-gray-50 ${newBlock ? 'border-t-2 border-gray-300' : 'border-gray-100'} ${selectedId === g.id ? 'bg-amber-50' : ''}`}
                   >
-                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={checked.has(g.id)}
@@ -387,30 +391,31 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                         aria-label={t('selectGuest', { name: g.name })}
                       />
                     </td>
-                    <td className="px-3 py-2"><Avatar name={g.name} url={g.photo_path ? photoUrls[g.photo_path] : undefined} size={36} /></td>
-                    <td className="px-3 py-2">
-                      <button type="button" onClick={() => setSelectedId(g.id)} className="text-left font-medium text-gray-900 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-900">{g.name}</button>
-                      <span className="ml-2 inline-flex gap-1 align-middle">
-                        {g.is_vip && <Pill tone="amber">VIP</Pill>}
-                        {g.gives_speech && <Pill tone="blue">{t('speech')}</Pill>}
-                      </span>
-                      {g.plus_one_of && guestById.get(g.plus_one_of) && <p className="mt-0.5 text-xs text-gray-500">{t('plusOneOf', { name: guestById.get(g.plus_one_of)!.name })}</p>}
-                      {g.notes && <p className="mt-0.5 max-w-xs truncate text-xs text-gray-500" title={g.notes}>{g.notes}</p>}
+                    <td className="max-w-[26rem] px-3 py-1.5">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={g.name} url={g.photo_path ? photoUrls[g.photo_path] : undefined} size={28} />
+                        <div className="flex min-w-0 items-baseline gap-x-2">
+                          <button type="button" onClick={() => setSelectedId(g.id)} aria-label={readOnly ? t('viewGuest', { name: g.name }) : t('editGuest', { name: g.name })} className="shrink-0 text-left font-medium text-gray-900 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-900">{g.name}</button>
+                          {g.is_vip && <span className="shrink-0"><Pill tone="amber">VIP</Pill></span>}
+                          {g.gives_speech && <span className="shrink-0"><Pill tone="blue">{t('speech')}</Pill></span>}
+                          {sub && <span className="truncate text-xs text-gray-400" title={sub}>{sub}</span>}
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-3 py-2 text-gray-700">
+                    <td className="whitespace-nowrap px-3 py-1.5 text-gray-700">
                       {fam ? fam.name : <span className="text-gray-400">—</span>}
                       {g.age_group !== 'adult' && <span className="ml-1.5"><Pill tone="gray">{ageLabel(g.age_group, t)}</Pill></span>}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className="whitespace-nowrap px-3 py-1.5">
                       {g.rsvp_status ? <Pill tone={g.rsvp_status === 'attending' ? 'green' : g.rsvp_status === 'maybe' ? 'amber' : 'gray'}>{t(`rsvp_${g.rsvp_status}`)}</Pill> : <span className="text-gray-400">{t('pending')}</span>}
                       {g.rsvp_needs_review && <span className="ml-1.5"><Pill tone="blue">{t('toReview')}</Pill></span>}
                     </td>
-                    <td className="hidden max-w-[14rem] px-3 py-2 text-gray-700 md:table-cell">
-                      {hasDietary(g) ? <span className="line-clamp-2" title={g.dietary ?? ''}>{g.dietary}</span> : <span className="text-gray-400">—</span>}
+                    <td className="hidden max-w-[12rem] px-3 py-1.5 text-gray-700 md:table-cell">
+                      {hasDietary(g) ? <span className="block truncate" title={g.dietary ?? ''}>{g.dietary}</span> : <span className="text-gray-400">—</span>}
                     </td>
-                    <td className="px-3 py-2 text-gray-700">
+                    <td className="max-w-[18rem] whitespace-nowrap px-3 py-1.5 text-gray-700">
                       {gSeats.length > 0
-                        ? gSeats.map((s, i) => <div key={i}>{seatLabel(s, multiRoom, t)}</div>)
+                        ? gSeats.map((s, i) => <div key={i} className="truncate" title={seatLabel(s, multiRoom, t)}>{seatLabel(s, multiRoom, t)}</div>)
                         : g.rsvp_status === 'declined'
                           ? <span className="text-gray-400">{t('notAttending')}</span>
                         : g.age_group === 'baby'
@@ -419,11 +424,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                             ? <span className="text-gray-500" title={g.seat_dismissed_note ?? ''}>{t('noSeatNeeded')} <span className="text-xs text-gray-400">{t('dismissed')}</span></span>
                             : <span className="font-medium text-amber-700">{t('needsSeat')}</span>}
                     </td>
-                    <td className="hidden max-w-[16rem] px-3 py-2 text-gray-700 lg:table-cell">
-                      {gStays.length === 0 ? <span className="text-gray-400">—</span> : <span className="line-clamp-2" title={staySummary(gStays, locale)}>{staySummary(gStays, locale)}</span>}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <button type="button" onClick={() => setSelectedId(g.id)} className={btn} aria-label={readOnly ? t('viewGuest', { name: g.name }) : t('editGuest', { name: g.name })}>{readOnly ? t('view') : t('edit')}</button>
+                    <td className="hidden max-w-[16rem] px-3 py-1.5 text-gray-700 xl:table-cell">
+                      {gStays.length === 0 ? <span className="text-gray-400">—</span> : <span className="block truncate" title={staySummary(gStays, locale)}>{staySummary(gStays, locale)}</span>}
                     </td>
                   </tr>
                 )
@@ -706,7 +708,7 @@ function GuestPanel(p: PanelProps) {
     })
 
   const label = 'block text-xs font-medium text-gray-600 mb-1'
-  const section = 'space-y-2 border-t border-gray-100 pt-4'
+  const section = 'space-y-2 border-t border-gray-100 pt-3'
 
   return (
     <>

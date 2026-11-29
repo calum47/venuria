@@ -103,8 +103,8 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
     })
 
   return (
-    <section data-tour="rsvp-panel" className="rounded-lg border border-gray-200 bg-white">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+    <section data-tour="rsvp-panel" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left">
         <span>
           <span className="text-sm font-medium text-gray-900">{t('linkTitle')}</span>
           <span className="ml-2 text-xs text-gray-500">
