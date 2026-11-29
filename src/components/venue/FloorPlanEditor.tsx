@@ -187,6 +187,12 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
     }
   }
 
+  // Clicking the active tool again turns it off (back to plain view); an unfinished polygon is dropped.
+  const toggleTool = (next: Tool) => {
+    setInProgressPolygon([])
+    setTool((current) => (current === next ? 'view' : next))
+  }
+
   const handleStageDblClick = () => {
     if (tool === 'boundary' && inProgressPolygon.length >= 3) {
       setBoundaryDraft(pxPointsToCm(inProgressPolygon))
@@ -350,39 +356,33 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
 
         {room.floor_plan_image_url && (
           <>
-            <ToolButton active={tool === 'calibrate'} onClick={() => setTool('calibrate')} disabled={saving}>
+            <ToolButton active={tool === 'calibrate'} onClick={() => toggleTool('calibrate')} disabled={saving}>
               {t('fpCalibrate')}
             </ToolButton>
             <ToolButton
               active={tool === 'boundary'}
-              onClick={() => {
-                setTool('boundary')
-                setInProgressPolygon([])
-              }}
+              onClick={() => toggleTool('boundary')}
               disabled={!cmPerPx || saving}
             >
               {t('fpTraceWalls')}
             </ToolButton>
             <ToolButton
               active={tool === 'obstacle-rect'}
-              onClick={() => setTool('obstacle-rect')}
+              onClick={() => toggleTool('obstacle-rect')}
               disabled={!cmPerPx || saving}
             >
               {t('fpRectObstacle')}
             </ToolButton>
             <ToolButton
               active={tool === 'obstacle-circle'}
-              onClick={() => setTool('obstacle-circle')}
+              onClick={() => toggleTool('obstacle-circle')}
               disabled={!cmPerPx || saving}
             >
               {t('fpCircleObstacle')}
             </ToolButton>
             <ToolButton
               active={tool === 'obstacle-polygon'}
-              onClick={() => {
-                setTool('obstacle-polygon')
-                setInProgressPolygon([])
-              }}
+              onClick={() => toggleTool('obstacle-polygon')}
               disabled={!cmPerPx || saving}
             >
               {t('fpFreeformObstacle')}
