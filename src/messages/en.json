@@ -2082,7 +2082,6 @@
     "s3Body": "Add every due date and see how many days are left. Attach the signed contract or invoice, keep every version, and let Venuria read a PDF to pre-fill the payment for you to review.",
     "s4Title": "The whole day, and who is behind it",
     "s4Body": "Build the run-down hour by hour and tag the vendor responsible for each moment. Vendors you add to a project see the day’s timetable, so everyone works from the same plan.",
-    "mockGuests": "Guests",
     "mockInvited": "You are invited",
     "mockVenueDate": "Xalet del Nin · 21 May 2027",
     "mockProgramme": "Day-by-day programme",
@@ -2096,15 +2095,17 @@
     "mockMap": "Map & directions",
     "mockMin": "5 min",
     "mockMin2": "12 min",
-    "mockReplies": "New replies",
-    "mockAccepted": "Accepted",
-    "mockDeclined": "Declined",
-    "mockAllergy": "Allergy: peanuts",
     "mockDepositKind": "Deposit",
     "mockFirstKind": "First payment",
     "mockFinalKind": "Final payment",
     "mockDueIn": "Due in {days} days",
     "mockDanceParty": "Dance party",
-    "mockPaid": "Paid"
+    "mockPaid": "Paid",
+    "mockSeat": "Seat {n}",
+    "mockNoGuest": "No guest assigned",
+    "mockSearch": "Search guests…",
+    "mockAddNew": "Add new & assign",
+    "mockGuestName": "Guest name…",
+    "mockAdd": "Add"
   }
 }

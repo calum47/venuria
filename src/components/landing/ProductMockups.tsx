@@ -25,45 +25,56 @@ function Cursor({ className, style }: { className?: string; style?: CSSPropertie
 
 const SEATS = ['JM', 'FK', 'AL', 'PR', 'SO', 'DT', 'MB', 'CE']
 
-export function SeatingMockup({ label, guests, names }: { label: string; guests: string; names: string[] }) {
-  const cx = 110, cy = 110
+type SeatingProps = { label: string; seatTitle: string; noGuest: string; search: string; names: string[]; addNew: string; guestName: string; add: string }
+
+export function SeatingMockup({ label, seatTitle, noGuest, search, names, addNew, guestName, add }: SeatingProps) {
   return (
     <Frame label={label}>
-      <div className="grid grid-cols-[1.25fr_1fr]">
-        <div className="relative bg-gray-50 p-3">
-          <svg viewBox="0 0 220 220" className="w-full">
-            <circle cx={cx} cy={cy} r={34} className="fill-white stroke-brand-500" strokeWidth={1.5} />
-            {SEATS.map((n, i) => {
-              const a = (i / 8) * Math.PI * 2 - Math.PI / 2
-              const x = cx + Math.cos(a) * 54
-              const y = cy + Math.sin(a) * 54
-              const selected = i === 2
-              const filled = i < 2 || i === 6 || i === 7
-              return (
-                <g key={n}>
-                  <circle
-                    cx={x} cy={y} r={14}
-                    className={selected ? 'fill-brand-500 stroke-brand-700' : filled ? 'fill-brand-100 stroke-brand-400' : 'fill-white stroke-gray-300'}
-                    strokeWidth={selected ? 2 : 1}
-                  />
-                  {filled && <text x={x} y={y + 3.5} textAnchor="middle" className="fill-brand-800" style={{ fontSize: 9, fontWeight: 600 }}>{n}</text>}
-                </g>
-              )
-            })}
-          </svg>
-          {/* Mouse pointer resting on the selected chair (right of the table) */}
-          <Cursor className="absolute h-8 w-8 drop-shadow-md" style={{ left: '72%', top: '46%' }} />
-        </div>
-        <div className="border-l border-gray-200 bg-white p-3">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{guests}</p>
-          <ul className="space-y-1.5 text-sm">
-            {names.map((n, i) => (
-              <li key={n} className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 ${i === 0 ? 'border-brand-400 bg-brand-50 text-brand-800' : 'border-gray-200 text-gray-700'}`}>
-                <span className={`h-2 w-2 rounded-full ${i === 0 ? 'bg-brand-500' : 'bg-gray-300'}`} />
-                {n}
-              </li>
+      <div className="relative bg-gray-50 p-3">
+        <svg viewBox="0 0 320 220" className="w-full">
+          {[[80, 110], [240, 110]].map(([cx, cy], t) => (
+            <g key={cx}>
+              <circle cx={cx} cy={cy} r={36} className="fill-white stroke-brand-500" strokeWidth={1.5} />
+              {SEATS.map((n, i) => {
+                const a = (i / 8) * Math.PI * 2 - Math.PI / 2
+                const x = cx + Math.cos(a) * 56
+                const y = cy + Math.sin(a) * 56
+                const selected = t === 0 && i === 6
+                const filled = t === 0 ? i < 3 || i === 7 : i < 7
+                return (
+                  <g key={n}>
+                    <circle
+                      cx={x} cy={y} r={14}
+                      className={selected ? 'fill-brand-500 stroke-brand-700' : filled ? 'fill-brand-100 stroke-brand-400' : 'fill-gray-50 stroke-gray-300'}
+                      strokeWidth={selected ? 2 : 1}
+                    />
+                    {filled && <text x={x} y={y + 3.5} textAnchor="middle" className="fill-brand-800" style={{ fontSize: 9, fontWeight: 600 }}>{n}</text>}
+                  </g>
+                )
+              })}
+            </g>
+          ))}
+        </svg>
+        {/* Pointer on the chair that was just clicked */}
+        <Cursor className="absolute h-8 w-8 drop-shadow-md" style={{ left: '6.5%', top: '48%' }} />
+        {/* Seat popover, like the one in the editor; it covers part of the first table */}
+        <div className="absolute left-[19%] top-[6%] w-[33%] min-w-[150px] rounded-xl border border-gray-200 bg-white p-3 text-[11px] shadow-lg">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-gray-900">{seatTitle}</p>
+            <span className="text-gray-400">✕</span>
+          </div>
+          <p className="mt-0.5 text-gray-500">{noGuest}</p>
+          <div className="mt-2 rounded-lg border border-gray-200 px-2 py-1.5 text-gray-400">{search}</div>
+          <ul className="mt-2 divide-y divide-gray-100">
+            {names.map((n) => (
+              <li key={n} className="py-1.5 text-gray-800">{n}</li>
             ))}
           </ul>
+          <p className="mt-2 border-t border-gray-200 pt-2 text-[9px] font-medium uppercase tracking-wide text-gray-400">{addNew}</p>
+          <div className="mt-1.5 flex gap-1.5">
+            <span className="flex-1 rounded-lg border border-gray-200 px-2 py-1.5 text-gray-400">{guestName}</span>
+            <span className="rounded-lg bg-brand-200 px-2.5 py-1.5 font-medium text-white">{add}</span>
+          </div>
         </div>
       </div>
     </Frame>
@@ -73,7 +84,6 @@ export function SeatingMockup({ label, guests, names }: { label: string; guests:
 export function RsvpMockup(p: {
   label: string; invited: string; names: string; venueDate: string; yes: string; no: string
   programme: string; days: [string, string][]; hotels: string; hotelList: [string, string][]; map: string
-  replies: string; accepted: string; declined: string; allergy: string
 }) {
   return (
     <Frame label={p.label}>
@@ -109,13 +119,6 @@ export function RsvpMockup(p: {
             </ul>
             <p className="mt-2 inline-block rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700">{p.map}</p>
           </div>
-        </div>
-        <div className="rounded-lg bg-gray-50 p-3">
-          <p className="mb-2 text-xs font-semibold text-gray-800">{p.replies}</p>
-          <ul className="space-y-1.5 text-xs">
-            <li className="flex flex-wrap items-center gap-2"><span className="font-medium text-gray-800">Sara P.</span><span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">{p.accepted}</span><span className="text-gray-500">{p.allergy}</span></li>
-            <li className="flex flex-wrap items-center gap-2"><span className="font-medium text-gray-800">Tom R.</span><span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700">{p.declined}</span></li>
-          </ul>
         </div>
       </div>
     </Frame>

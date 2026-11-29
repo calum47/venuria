@@ -119,7 +119,7 @@ export default async function LandingTestPage() {
           {([
             {
               k: 's1',
-              visual: <SeatingMockup label={t('s1Title')} guests={t('mockGuests')} names={['Anna L.', 'Marc B.', 'Pau R.', 'Clara E.']} />,
+              visual: <SeatingMockup label={t('s1Title')} seatTitle={t('mockSeat', { n: 6 })} noGuest={t('mockNoGuest')} search={t('mockSearch')} names={['Anna Lopez', 'Marc Bosch', 'Pau Ribas', 'Clara Esteve']} addNew={t('mockAddNew')} guestName={t('mockGuestName')} add={t('mockAdd')} />,
             },
             {
               k: 's2',
@@ -129,7 +129,6 @@ export default async function LandingTestPage() {
                   yes={t('mockYes')} no={t('mockNo')} programme={t('mockProgramme')}
                   days={[[t('mockDay1'), t('mockDay1Text')], [t('mockDay2'), t('mockDay2Text')], [t('mockDay3'), t('mockDay3Text')]]}
                   hotels={t('mockHotels')} hotelList={[['Hotel Mirador', t('mockMin')], ['Casa del Mar', t('mockMin2')]]} map={t('mockMap')}
-                  replies={t('mockReplies')} accepted={t('mockAccepted')} declined={t('mockDeclined')} allergy={t('mockAllergy')}
                 />
               ),
             },
