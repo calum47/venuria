@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { Rings } from '@/components/brand/Rings'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { FloorPlanMock } from '@/components/landing/FloorPlanMock'
+import { PaymentsMockup, RsvpMockup, SeatingMockup, TimetableMockup } from '@/components/landing/ProductMockups'
 
 // TODO before launch: this mailbox must exist (no email system is configured yet), or point it at a form.
 const CONTACT_EMAIL = 'hello@venuria.app'
@@ -110,6 +111,25 @@ export default async function LandingTestPage() {
               </article>
             ))}
           </div>
+        </section>
+
+
+        {/* Product showcase */}
+        <section className="mx-auto max-w-6xl space-y-16 px-4 pb-16 md:space-y-24 md:pb-24">
+          {([
+            { k: 'f3', visual: <SeatingMockup label={t('f3Title')} /> },
+            { k: 'f4', visual: <RsvpMockup label={t('f4Title')} yes={t('mockYes')} no={t('mockNo')} diet={t('mockDiet')} names={t('mockCoupleNames')} /> },
+            { k: 'f5', visual: <PaymentsMockup label={t('f5Title')} paid={t('mockPaid')} due={t('mockDue')} /> },
+            { k: 'f7', visual: <TimetableMockup label={t('f7Title')} items={[['12:00', t('mockCeremony')], ['13:30', t('mockCocktail')], ['15:00', t('mockDinner')], ['19:00', t('mockDance')]]} /> },
+          ] as const).map(({ k, visual }, i) => (
+            <div key={k} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
+              <div className={i % 2 === 1 ? 'md:order-2' : ''}>
+                <h3 className="font-serif text-3xl font-semibold">{t(`${k}Title`)}</h3>
+                <p className="mt-3 leading-relaxed text-gray-600">{t(`${k}Body`)}</p>
+              </div>
+              <div className={i % 2 === 1 ? 'md:order-1' : ''}>{visual}</div>
+            </div>
+          ))}
         </section>
 
         {/* Roles */}

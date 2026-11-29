@@ -2066,6 +2066,16 @@
     "loginLink": "Iniciar sesión",
     "footerTagline": "Bodas y eventos, planificados online.",
     "footerRights": "Todos los derechos reservados.",
-    "mailSubject": "Solicitud de acceso a Venuria"
+    "mailSubject": "Solicitud de acceso a Venuria",
+    "mockYes": "Con mucho gusto asistiré",
+    "mockNo": "No podré asistir",
+    "mockDiet": "Necesidades de comida",
+    "mockCoupleNames": "Julia y Felix",
+    "mockPaid": "Pagado",
+    "mockDue": "Pendiente",
+    "mockCeremony": "Ceremonia",
+    "mockCocktail": "Cóctel",
+    "mockDinner": "Cena",
+    "mockDance": "Primer baile"
   }
 }

@@ -2066,6 +2066,16 @@
     "loginLink": "Log in",
     "footerTagline": "Wedding and event layouts, planned online.",
     "footerRights": "All rights reserved.",
-    "mailSubject": "Venuria access request"
+    "mailSubject": "Venuria access request",
+    "mockYes": "Joyfully accept",
+    "mockNo": "Regretfully decline",
+    "mockDiet": "Dietary needs",
+    "mockCoupleNames": "Julia & Felix",
+    "mockPaid": "Paid",
+    "mockDue": "Due",
+    "mockCeremony": "Ceremony",
+    "mockCocktail": "Cocktail",
+    "mockDinner": "Dinner",
+    "mockDance": "First dance"
   }
 }
