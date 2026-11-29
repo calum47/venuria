@@ -203,17 +203,23 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
 
   const label = 'block text-xs font-medium text-gray-500 mb-1'
   const radio = (name: string, value: string, current: string, text: string, onPick: () => void) => (
-    <label key={value} className="flex items-center gap-1.5 text-sm text-gray-700">
-      <input type="radio" name={name} checked={current === value} onChange={onPick} />
+    <button
+      key={value}
+      type="button"
+      aria-pressed={current === value}
+      data-name={name}
+      onClick={onPick}
+      className={`rounded-full border px-3 py-1 text-xs ${current === value ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}
+    >
       {text}
-    </label>
+    </button>
   )
 
   return (
-    <section className="bg-white rounded-xl border border-gray-100 p-5 space-y-5">
+    <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
       <div>
-        <h2 className="text-sm font-semibold text-gray-900">{t('title')}</h2>
-        <p className="text-xs text-gray-400 mt-0.5">
+        <h2 className="text-base font-medium text-gray-900">{t('title')}</h2>
+        <p className="mt-0.5 text-xs text-gray-400">
           {t('intro')}
         </p>
       </div>
@@ -226,7 +232,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
             <select
               value={style.font}
               onChange={(e) => patch({ font: e.target.value as PdfStyle['font'] })}
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900"
             >
               {(['Sans', 'Serif'] as const).map((kind) => (
                 <optgroup key={kind} label={kind === 'Sans' ? t('kindSans') : t('kindSerif')}>
@@ -293,16 +299,15 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
 
           <div>
             <label className={label}>{t('spacing')}</label>
-            <div className="flex gap-4">{SPACINGS.map((o) => radio('spacing', o.value, style.spacing, o.label, () => patch({ spacing: o.value })))}</div>
+            <div className="flex flex-wrap gap-1.5" role="group">{SPACINGS.map((o) => radio('spacing', o.value, style.spacing, o.label, () => patch({ spacing: o.value })))}</div>
           </div>
 
-          <div className="space-y-3 rounded-lg border border-gray-100 bg-gray-50 p-3">
+          <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-3">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-gray-500">{t('logo')}</span>
-              <label className="flex items-center gap-1.5 text-sm text-gray-700">
-                <input type="checkbox" checked={style.showLogo} onChange={(e) => patch({ showLogo: e.target.checked })} />
-                {t('showEveryPage')}
-              </label>
+              <button type="button" aria-pressed={style.showLogo} onClick={() => patch({ showLogo: !style.showLogo })} className={`rounded-full border px-3 py-1 text-xs ${style.showLogo ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}>
+                {style.showLogo && '✓ '}{t('showEveryPage')}
+              </button>
             </div>
             <div className="flex items-center gap-3">
               {logo ? (
@@ -322,7 +327,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
                 type="button"
                 disabled={logoBusy}
                 onClick={() => fileRef.current?.click()}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 disabled:opacity-50"
+                className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50"
               >
                 {logoBusy ? t('working') : logoPath ? t('replace') : t('uploadLogo')}
               </button>
@@ -335,13 +340,13 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
             <p className="text-[11px] text-gray-400">{t('formats')}</p>
             <div>
               <label className={label}>{t('position')}</label>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <div className="flex flex-wrap gap-1.5" role="group">
                 {POSITIONS.map((o) => radio('logoPos', o.value, style.logoPosition, o.label, () => patch({ logoPosition: o.value })))}
               </div>
             </div>
             <div>
               <label className={label}>{t('size')}</label>
-              <div className="flex gap-4">{SIZES.map((o) => radio('logoSize', o.value, style.logoSize, o.label, () => patch({ logoSize: o.value })))}</div>
+              <div className="flex flex-wrap gap-1.5" role="group">{SIZES.map((o) => radio('logoSize', o.value, style.logoSize, o.label, () => patch({ logoSize: o.value })))}</div>
             </div>
           </div>
 
@@ -350,7 +355,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
               type="button"
               onClick={save}
               disabled={!dirty || isSaving}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+              className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-40"
             >
               {isSaving ? t('saving') : t('saveLook')}
             </button>
@@ -391,7 +396,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
             )}
             {rendering && <span className="text-xs text-gray-400">{t('updating')}</span>}
           </div>
-          <div className="h-[560px] overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+          <div className="h-[560px] overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
             {projects.length === 0 ? (
               <p className="p-6 text-sm text-gray-400">{t('createFirst')}</p>
             ) : dataError || previewError ? (

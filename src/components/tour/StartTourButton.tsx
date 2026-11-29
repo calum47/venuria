@@ -11,7 +11,7 @@ export default function StartTourButton() {
       type="button"
       onClick={() => window.dispatchEvent(new Event(START_TOUR_EVENT))}
       data-tour="replay-tour"
-      className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700"
+      className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700"
     >
       {t('startTheTour')}
     </button>

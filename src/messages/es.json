@@ -368,6 +368,7 @@
     "project": "Proyecto",
     "settings": "Ajustes",
     "language": "Idioma",
+    "preferences": "Preferencias",
     "languageHelp": "Elige el idioma de toda la aplicación. Se guarda en tu cuenta y también se aplica a la página de inicio de sesión en este dispositivo."
   },
   "Team": {

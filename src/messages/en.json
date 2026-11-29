@@ -368,6 +368,7 @@
     "project": "Project",
     "settings": "Settings",
     "language": "Language",
+    "preferences": "Preferences",
     "languageHelp": "Choose the language of the whole app. It is saved on your account and also applies to the login page on this device."
   },
   "Team": {

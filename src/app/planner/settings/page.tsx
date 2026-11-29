@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   const ctx = await getPlannerContext(supabase)
   if (!ctx) {
     return (
-      <main className="p-8">
+      <main className="px-4 py-10 sm:px-6">
         <p className="text-sm text-red-600">{t('noPlannerAccountLinkedTo')}</p>
       </main>
     )
@@ -69,8 +69,8 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <main className="px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-5xl space-y-5">
         <h1 className="text-3xl font-semibold text-gray-900">{t('settings')}</h1>
         <SettingsForms
           plannerName={ctx.planner.name}
