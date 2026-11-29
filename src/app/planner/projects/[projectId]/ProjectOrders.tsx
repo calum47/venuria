@@ -69,7 +69,7 @@ export default function ProjectOrders({
 
       {adding && (
         <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-          <select value={itemId} onChange={(e) => setItemId(e.target.value)} className={input} aria-label={t('product')} autoFocus>
+          <select value={itemId} onChange={(e) => setItemId(e.target.value)} className={input + " min-w-[14rem]"} aria-label={t("product")} autoFocus>
             <option value="">{items.length ? t('product2') : t('noProductsInMyStock')}</option>
             {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>

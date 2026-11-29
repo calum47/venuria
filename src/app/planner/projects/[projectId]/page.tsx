@@ -137,7 +137,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
       <div className="max-w-5xl mx-auto space-y-7">
         <div>
           <Link href="/planner" className="text-sm text-gray-500 hover:text-gray-900">{th('backToProjects')}</Link>
-          <h1 className="mt-3 text-3xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>
+          <h1 className="mt-3 text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="text-sm text-gray-500">
               {project.couple_names?.trim() ? `${venueName} · ` : ''}{project.event_date ? `${formatDate(project.event_date, locale)} · ${countdownLabel(project.event_date, tdates)}` : th('noEventDate')}
