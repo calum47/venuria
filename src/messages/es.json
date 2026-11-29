@@ -1785,7 +1785,9 @@
     "lineSave": "Guardar",
     "lineCancel": "Cancelar",
     "lineDelete": "Eliminar",
-    "lineOpen": "Abrir archivos, propuestas y notas →",
+    "howItWorks": "Cómo funciona",
+    "requestCount": "{count, plural, =0 {Sin solicitudes} one {# solicitud} other {# solicitudes}}",
+    "lineOpen": "Archivos y propuestas →",
     "lineAttach": "Adjuntar archivos",
     "lineAttachHint": "Opcional: imágenes o PDF para el proveedor (hasta 10).",
     "filesFailed": "La solicitud se creó, pero algunos archivos no se subieron. Añádelos dentro de la solicitud:"
