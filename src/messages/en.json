@@ -390,6 +390,9 @@
     "teamSettings": "Team settings →",
     "you": "(you)",
     "members": "{count, plural, one {# member} other {# members}} · currency {currency}",
+    "memberDesc": "Sees public projects and their own.",
+    "leadDesc": "Sees and assigns every project.",
+    "role": "Role",
     "pendingInvites": "Pending invites ({count})",
     "expires": "expires {date}"
   },

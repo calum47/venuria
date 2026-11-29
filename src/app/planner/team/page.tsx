@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import TeamManager from './TeamManager'
 import { getPlannerContext, type PlannerRole } from '@/lib/supabase/plannerContext'
 import { getTranslations } from 'next-intl/server'
+import { Avatar, RoleBadge } from './TeamBits'
 
 /**
  * My Team (Phase 22a/22b). Everyone sees the roster; the manager also gets
@@ -16,7 +17,7 @@ export default async function TeamPage() {
   const ctx = await getPlannerContext(supabase)
   if (!ctx) {
     return (
-      <main className="p-8">
+      <main className="px-4 py-10 sm:px-6">
         <p className="text-sm text-red-600">{t('noPlannerAccountLinkedTo')}</p>
       </main>
     )
@@ -52,56 +53,52 @@ export default async function TeamPage() {
     (a, b) => order[a.role as PlannerRole] - order[b.role as PlannerRole] || a.name.localeCompare(b.name),
   )
 
+  const isManager = ctx.planner.role === 'manager'
+
   return (
-    <main className="p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div className="flex items-baseline justify-between">
+    <main className="px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <div className="flex items-baseline justify-between gap-3">
           <div>
             <h1 className="text-3xl font-semibold text-gray-900">{ctx.team.name}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
+            <p className="mt-0.5 text-sm text-gray-500">
               {t('members', { count: roster.length, currency: ctx.team.currency })}
             </p>
           </div>
-          {ctx.planner.role === 'manager' && (
-            <Link href="/planner/settings" className="text-sm text-blue-600 hover:underline">
+          {isManager && (
+            <Link href="/planner/settings" className="shrink-0 text-sm text-gray-500 hover:text-gray-900">
               {t('teamSettings')}
             </Link>
           )}
         </div>
 
-        <ul className="divide-y divide-gray-100 bg-white rounded-xl border border-gray-100">
-          {roster.map((m) => (
-            <li key={m.id} className="px-4 py-3 text-sm flex items-center justify-between">
-              <div>
-                <span className="text-gray-900">{m.name}</span>
-                {m.id === ctx.planner.id && <span className="text-gray-400 ml-2 text-xs">{t('you')}</span>}
-                <p className="text-xs text-gray-400">{m.email}</p>
-              </div>
-              <RoleBadge role={m.role as PlannerRole} />
-            </li>
-          ))}
-        </ul>
-
-        {ctx.planner.role === 'manager' && (
+        {isManager ? (
           <TeamManager
             meId={ctx.planner.id}
             members={roster.map((m) => ({ id: m.id, name: m.name, email: m.email, role: m.role as PlannerRole }))}
             invites={(invites ?? []) as { id: string; role: 'lead' | 'member'; expires_at: string; token: string }[]}
             origin={origin}
           />
+        ) : (
+          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            {roster.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={m.name} />
+                  <div className="min-w-0">
+                    <p className="truncate text-gray-900">
+                      {m.name}
+                      {m.id === ctx.planner.id && <span className="ml-2 text-xs text-gray-400">{t('you')}</span>}
+                    </p>
+                    <p className="truncate text-xs text-gray-400">{m.email}</p>
+                  </div>
+                </div>
+                <RoleBadge role={m.role as PlannerRole} />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </main>
   )
-}
-
-async function RoleBadge({ role }: { role: PlannerRole }) {
-  const tRoles = await getTranslations('Roles')
-  const style =
-    role === 'manager'
-      ? 'bg-brand-600 text-white'
-      : role === 'lead'
-        ? 'bg-indigo-100 text-indigo-700'
-        : 'bg-gray-100 text-gray-600'
-  return <span className={`text-xs px-2 py-0.5 rounded-md ${style}`}>{tRoles(role)}</span>
 }

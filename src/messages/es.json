@@ -390,6 +390,9 @@
     "teamSettings": "Ajustes del equipo →",
     "you": "(tú)",
     "members": "{count, plural, one {# miembro} other {# miembros}} · moneda {currency}",
+    "memberDesc": "Ve los proyectos públicos y los suyos.",
+    "leadDesc": "Ve y asigna todos los proyectos.",
+    "role": "Rol",
     "pendingInvites": "Invitaciones pendientes ({count})",
     "expires": "caduca el {date}"
   },
