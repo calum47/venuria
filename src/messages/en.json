@@ -1229,8 +1229,8 @@
     "exportFor": "Export for:",
     "everyone": "Everyone",
     "printSavePdf": "Print / save as PDF",
-    "onlySelectedVendors": "Only the selected vendors’ entries are listed and printed.",
-    "switchesHelp": "Each entry has its own switches for the vendor details shown. Choose “Save as PDF” in the print dialog.",
+    "onlySelectedVendors": "Only the selected vendors are listed.",
+    "switchesHelp": "Choose what each entry shows, then print or save as PDF.",
     "printTitle": "Run-down — {title}",
     "noBlocksDay": "No blocks on this day.",
     "inCharge": "In charge: {person}",
@@ -1239,9 +1239,9 @@
     "materialsPlaceholder": "One item per line",
     "saveMaterials": "Save materials",
     "cancel": "Cancel",
-    "showVendor": "Show vendor",
-    "showContact": "Show contact",
-    "showInstagram": "Show Instagram",
+    "showVendor": "Vendor",
+    "showContact": "Contact",
+    "showInstagram": "Instagram",
     "noVendorTagged": "No vendor tagged",
     "editMaterials": "Edit materials",
     "addMaterials": "+ Materials",
@@ -1305,7 +1305,8 @@
     "materialPending": "{count} × {item} (waiting for {vendor} to confirm)",
     "materialPartial": "{count} × {item} (confirmed; {asked} were requested)",
     "materialConfirmed": "{count} × {item}",
-    "editDay": "Edit day"
+    "editDay": "Edit day",
+    "showLabel": "Show:"
   },
   "Editor": {
     "loadingProject": "Loading project...",

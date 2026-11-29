@@ -1229,8 +1229,8 @@
     "exportFor": "Exportar para:",
     "everyone": "Todos",
     "printSavePdf": "Imprimir / guardar como PDF",
-    "onlySelectedVendors": "Solo se muestran e imprimen las entradas de los proveedores seleccionados.",
-    "switchesHelp": "Cada entrada tiene sus propios interruptores para los datos del proveedor que se muestran. Elige «Guardar como PDF» en el cuadro de impresión.",
+    "onlySelectedVendors": "Solo se listan los proveedores seleccionados.",
+    "switchesHelp": "Elige qué muestra cada entrada y luego imprime o guarda como PDF.",
     "printTitle": "Guion del día: {title}",
     "noBlocksDay": "No hay bloques en este día.",
     "inCharge": "Responsable: {person}",
@@ -1239,9 +1239,9 @@
     "materialsPlaceholder": "Un elemento por línea",
     "saveMaterials": "Guardar materiales",
     "cancel": "Cancelar",
-    "showVendor": "Mostrar proveedor",
-    "showContact": "Mostrar contacto",
-    "showInstagram": "Mostrar Instagram",
+    "showVendor": "Proveedor",
+    "showContact": "Contacto",
+    "showInstagram": "Instagram",
     "noVendorTagged": "Sin proveedor asignado",
     "editMaterials": "Editar materiales",
     "addMaterials": "+ Materiales",
@@ -1305,7 +1305,8 @@
     "materialPending": "{count} × {item} (pendiente de confirmar por {vendor})",
     "materialPartial": "{count} × {item} (confirmadas; se habían pedido {asked})",
     "materialConfirmed": "{count} × {item}",
-    "editDay": "Editar día"
+    "editDay": "Editar día",
+    "showLabel": "Mostrar:"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto...",

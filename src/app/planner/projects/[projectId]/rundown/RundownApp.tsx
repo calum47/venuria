@@ -26,7 +26,7 @@ type Props = {
   timetableHref?: string
 }
 
-const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
+const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const chipBase = 'rounded-full border px-3 py-1 text-xs'
 
 function errMsg(e: unknown, fallback: string): string {
@@ -80,17 +80,17 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
 
   return (
     <div className="space-y-5">
-      <div className="space-y-3 print:hidden">
+      <div className="space-y-2 print:hidden">
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {sortedDays.length > 1 && (
-            <select value={dayFilter} onChange={(e) => setDayFilter(e.target.value)} aria-label={t('day')} className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm">
+            <select value={dayFilter} onChange={(e) => setDayFilter(e.target.value)} aria-label={t('day')} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700">
               <option value="all">{t('allDays')}</option>
               {sortedDays.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
             </select>
           )}
-          <span className="text-xs text-gray-500">{t('exportFor')}</span>
-          <button type="button" aria-pressed={!filtered} onClick={() => setFilter(new Set())} className={`${chipBase} ${!filtered ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300 bg-white text-gray-700'}`}>{t('everyone')}</button>
+          <span className="ml-1 text-xs text-gray-400">{t('exportFor')}</span>
+          <button type="button" aria-pressed={!filtered} onClick={() => setFilter(new Set())} className={`${chipBase} ${!filtered ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>{t('everyone')}</button>
           {filterVendors.map((v) => {
             const on = filter.has(v.id)
             return (
@@ -99,7 +99,7 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleVendor(v.id)}
-                className={`${chipBase} ${on ? 'border-transparent' : 'border-gray-300 bg-white text-gray-700'}`}
+                className={`${chipBase} ${on ? 'border-transparent' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
                 style={on ? { background: v.colour, color: readableText(v.colour) } : undefined}
               >
                 {v.name}
@@ -107,9 +107,9 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
             )
           })}
           <span className="flex-1" />
-          <button type="button" onClick={() => window.print()} className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700">{t('printSavePdf')}</button>
+          <button type="button" onClick={() => window.print()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700">{t('printSavePdf')}</button>
         </div>
-        <p className="text-xs text-gray-500">
+        <p className="text-[11px] text-gray-400">
           {filtered ? `${t('onlySelectedVendors')} ` : ''}
           {t('switchesHelp')}
         </p>
@@ -125,13 +125,13 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
         if (rows.length === 0 && filtered) return null
         return (
           <section key={d.id} data-tour={d.id === shownDays[0]?.id ? 'rundown-list' : undefined} className="space-y-2 break-inside-avoid-page">
-            <h2 className="text-base font-semibold text-gray-900">
+            <h2 className="text-lg font-medium text-gray-900">
               {d.label}{d.day_date ? ` · ${formatDate(d.day_date, locale)}` : ''}
             </h2>
             {rows.length === 0 ? (
               <p className="text-sm text-gray-500">{t('noBlocksDay')}</p>
             ) : (
-              <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white print:border-0">
+              <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm print:rounded-none print:border-0 print:shadow-none">
                 {rows.map((r) => (
                   <RundownEntry key={r.block.id} row={r} vendor={r.block.vendor_id ? vendorById.get(r.block.vendor_id) : undefined} onPatch={patch} readOnly={readOnly} requested={r.block.vendor_id ? requested?.[r.block.vendor_id] : undefined} />
                 ))}
@@ -169,11 +169,9 @@ function RundownEntry({
     setDraft(items.join('\n'))
   }
 
-  const sw = 'inline-flex items-center gap-1 text-xs text-gray-600'
-
   return (
-    <li className="flex gap-4 px-4 py-3 text-sm break-inside-avoid">
-      <div className="w-36 shrink-0">
+    <li className="flex gap-4 px-4 py-2.5 text-sm break-inside-avoid">
+      <div className="w-32 shrink-0">
         <p className="font-medium text-gray-900">{formatRange(b.start_min, b.end_min)}</p>
         <p className="text-xs text-gray-500">{durationLabel(b.start_min, b.end_min)}</p>
       </div>
@@ -219,7 +217,7 @@ function RundownEntry({
               autoFocus
               aria-label={t('materialsAria')}
               placeholder={t('materialsPlaceholder')}
-              className="w-full rounded-lg border border-gray-300 px-2 py-1 text-sm"
+              className="w-full rounded-lg border border-gray-200 px-2 py-1 text-sm"
             />
             <div className="flex gap-2">
               <button type="button" onClick={saveMaterials} className={btn}>{t('saveMaterials')}</button>
@@ -229,17 +227,33 @@ function RundownEntry({
         )}
 
         {/* Editing controls never print */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 print:hidden">
-          {vendor ? (
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pt-0.5 print:hidden">
+          {vendor && (
             <>
-              <label className={sw}><input type="checkbox" disabled={readOnly} checked={b.show_vendor} onChange={(e) => onPatch(b, { show_vendor: e.target.checked })} /> {t('showVendor')}</label>
-              <label className={sw}><input type="checkbox" disabled={readOnly} checked={b.show_contact} onChange={(e) => onPatch(b, { show_contact: e.target.checked })} /> {t('showContact')}</label>
-              <label className={sw}><input type="checkbox" disabled={readOnly} checked={b.show_instagram} onChange={(e) => onPatch(b, { show_instagram: e.target.checked })} /> {t('showInstagram')}</label>
+              <span className="mr-0.5 text-[11px] text-gray-400">{t('showLabel')}</span>
+              {([
+                ['show_vendor', t('showVendor')],
+                ['show_contact', t('showContact')],
+                ['show_instagram', t('showInstagram')],
+              ] as const).map(([field, text]) => (
+                <button
+                  key={field}
+                  type="button"
+                  disabled={readOnly}
+                  aria-pressed={b[field]}
+                  onClick={() => onPatch(b, { [field]: !b[field] })}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] disabled:cursor-default ${b[field] ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-400 line-through'}`}
+                >
+                  {text}
+                </button>
+              ))}
             </>
-          ) : (
-            <span className="text-xs text-gray-400">{t('noVendorTagged')}</span>
           )}
-          {!readOnly && !editMaterials && <button type="button" onClick={() => setEditMaterials(true)} className={btn}>{b.materials.length > 0 ? t('editMaterials') : t('addMaterials')}</button>}
+          {!readOnly && !editMaterials && (
+            <button type="button" onClick={() => setEditMaterials(true)} className="rounded-full px-2.5 py-0.5 text-[11px] text-gray-500 hover:text-gray-800">
+              {b.materials.length > 0 ? t('editMaterials') : t('addMaterials')}
+            </button>
+          )}
         </div>
       </div>
     </li>
