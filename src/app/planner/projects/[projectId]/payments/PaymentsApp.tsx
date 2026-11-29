@@ -39,6 +39,8 @@ import { stageFromDocument, stagePdf, type StagedPdf } from './pdfStaging'
 import { UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import { requestBellRefresh } from '@/lib/notifications'
 
+const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-sm text-gray-600 hover:bg-gray-100'
+
 type View = 'list' | 'calendar'
 
 type Props = {
@@ -321,11 +323,12 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     </li>
   )
 
-  const renderPayment = (p: DbProjectPayment) => {
+  /** `showVendor` is false inside a vendor group of the list, where the group header already names the vendor. */
+  const renderPayment = (p: DbProjectPayment, showVendor = true) => {
     const st = paymentStatus(p)
     const receipts = docsByPayment.get(p.id) ?? []
     return (
-      <li key={p.id} className="px-4 py-3">
+      <li key={p.id} className="px-4 py-2.5">
         {editingId === p.id ? (
           <PaymentForm
             initial={{ ...p, vendor_name: vendorOf(p) }}
@@ -340,13 +343,13 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-gray-900">
-                  <span className="font-medium">{vendorOf(p)}</span> — {p.label}
+                  {showVendor ? <><span className="font-medium">{vendorOf(p)}</span> — {p.label}</> : <span className="font-medium">{p.label}</span>}
                   {!p.vendor_id && <span className="ml-2 text-[11px] text-gray-400">{t('notInVendorList')}</span>}
                 </p>
                 {p.notes && <p className="text-xs text-gray-500 mt-0.5">{p.notes}</p>}
               </div>
               <p className="text-sm font-medium text-gray-900 tabular-nums">{money(p.amount)}</p>
-              <p className="text-xs text-gray-500 w-28">{t('dueOn', { date: formatDateNoWeekday(p.due_date, locale) })}</p>
+              <p className="w-28 text-xs text-gray-500">{t('dueOn', { date: formatDateNoWeekday(p.due_date, locale) })}</p>
               <StatusPill status={st} />
             </div>
 
@@ -415,7 +418,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       )}
 
       {/* ── Totals ── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 divide-x divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm sm:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gray-100 sm:[&>*:nth-child(n+3)]:border-t-0">
         <Stat label={t('statTotal')} value={money(totals.total)} />
         <Stat label={t('statPaid')} value={money(totals.paid)} />
         <Stat label={t('statOutstanding')} value={money(totals.outstanding)} />
@@ -427,23 +430,32 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       </div>
 
       {/* ── Payments ── */}
-      <section className="rounded-lg border border-gray-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold text-gray-900">{t('paymentsHeading')}</h2>
-            <div role="group" aria-label={t('paymentsView')} className="flex overflow-hidden rounded-lg border border-gray-300 text-xs">
+      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="text-base font-medium text-gray-900">{t('paymentsHeading')}</h2>
+            <div role="group" aria-label={t('paymentsView')} className="flex gap-1">
               {(['list', 'calendar'] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
                   aria-pressed={view === v}
                   onClick={() => changeView(v)}
-                  className={`px-2.5 py-1 ${view === v ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                  className={`rounded-full border px-3 py-1 text-xs ${view === v ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
                 >
                   {v === 'list' ? t('viewList') : t('viewCalendar')}
                 </button>
               ))}
             </div>
+            {view === 'list' && vendorGroups.length > 1 && (
+              <button
+                type="button"
+                className="rounded-full px-2.5 py-1 text-xs text-gray-500 hover:text-gray-800"
+                onClick={() => setOpenVendors(allVendorsOpen ? new Set() : new Set(vendorGroups.map((g) => g.key)))}
+              >
+                {allVendorsOpen ? t('closeAll') : t('openAll')}
+              </button>
+            )}
           </div>
           {!showAdd && !importing && (
             <div className="flex items-center gap-2">
@@ -487,17 +499,6 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
 
         {view === 'list' ? (
           <div>
-            {vendorGroups.length > 1 && (
-              <div className="flex justify-end border-b border-gray-100 px-4 py-2 text-xs">
-                <button
-                  type="button"
-                  className="rounded-lg border border-gray-200 px-2.5 py-1 text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                  onClick={() => setOpenVendors(allVendorsOpen ? new Set() : new Set(vendorGroups.map((g) => g.key)))}
-                >
-                  {allVendorsOpen ? t('closeAll') : t('openAll')}
-                </button>
-              </div>
-            )}
             {vendorGroups.map((g) => {
               // A group with a payment being edited / marked paid / deleted stays open so its form can't be hidden.
               const busyHere = g.payments.some((p) => p.id === editingId || p.id === payingId || p.id === confirmDeleteId || p.id === attachingFor)
@@ -516,7 +517,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
                     aria-controls={panelId}
                     disabled={busyHere}
                     onClick={() => toggleVendor(g.key)}
-                    className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-left hover:bg-gray-50 disabled:cursor-default disabled:hover:bg-transparent"
+                    className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-left hover:bg-gray-50 disabled:cursor-default disabled:hover:bg-transparent"
                   >
                     <span aria-hidden className={`text-gray-400 text-xs transition-transform ${open ? 'rotate-90' : ''}`}>▶</span>
                     <span className="min-w-0 flex-1 text-sm font-medium text-gray-900 truncate">{g.name}</span>
@@ -525,13 +526,13 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
                       {receiptCount > 0 && t('fileCount', { count: receiptCount })}
                     </span>
                     {overdue > 0 && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">{t('overdueCount', { count: overdue })}</span>}
-                    <span className="text-xs text-gray-500">
-                      {unpaid.length === 0 ? t('allPaid') : `${t('amountLeft', { amount: money(outstanding) })}${nextDue ? t('nextDue', { date: formatDate(nextDue, locale) }) : ''}`}
+                    <span className="text-xs tabular-nums text-gray-500">
+                      {unpaid.length === 0 ? t('allPaid') : `${t('amountLeft', { amount: money(outstanding) })}${nextDue ? t('nextDue', { date: formatDateNoWeekday(nextDue, locale) }) : ''}`}
                     </span>
                   </button>
                   {open && (
                     <ul id={panelId} className="divide-y divide-gray-100 border-t border-gray-100 bg-white">
-                      {g.payments.map(renderPayment)}
+                      {g.payments.map((p) => renderPayment(p, false))}
                     </ul>
                   )}
                 </section>
@@ -539,7 +540,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
             })}
           </div>
         ) : (
-          <CalendarView payments={payments} eventDate={eventDate} money={money} renderPayment={renderPayment} vendorOf={vendorOf} />
+          <CalendarView payments={payments} eventDate={eventDate} currency={currency} money={money} renderPayment={renderPayment} vendorOf={vendorOf} />
         )}
       </section>
 
@@ -574,14 +575,16 @@ function chipTone(status: ReturnType<typeof paymentStatus>): string {
 function CalendarView({
   payments,
   eventDate,
+  currency,
   money,
   renderPayment,
   vendorOf,
 }: {
   payments: DbProjectPayment[]
   eventDate: string | null
+  currency: string
   money: (n: number) => string
-  renderPayment: (p: DbProjectPayment) => React.ReactNode
+  renderPayment: (p: DbProjectPayment, showVendor?: boolean) => React.ReactNode
   vendorOf: (p: DbProjectPayment) => string
 }) {
   const t = useTranslations('Pay')
@@ -601,22 +604,26 @@ function CalendarView({
   const inMonth = payments.filter((p) => p.due_date.startsWith(ym))
   const selectedPayments = selected ? byDay.get(selected) ?? [] : []
 
+  const tc = useTranslations('Common')
+  const chipMoney = (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n)
+  const go = (target: string) => { setYm(target); setSelected(null) }
+  const summary = inMonth.length === 0 ? t('nothingDueMonth') : t('dueSummary', { count: inMonth.length, amount: money(sumAmounts(inMonth.map((p) => p.amount))) })
+
+  // Same look as the calendar on the planner home page.
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 px-4 py-2">
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => { setYm(shiftMonth(ym, -1)); setSelected(null) }} className={btn} aria-label={t('prevMonth')}>←</button>
-          <button type="button" onClick={() => { setYm(shiftMonth(ym, 1)); setSelected(null) }} className={btn} aria-label={t('nextMonth')}>→</button>
-          <button type="button" onClick={() => { setYm(today.slice(0, 7)); setSelected(null) }} className={btn}>{t('today')}</button>
+          <button type="button" onClick={() => go(shiftMonth(ym, -1))} className={navBtn} aria-label={tc('previousMonth')}>←</button>
+          <p className="min-w-28 text-center text-sm font-medium text-gray-900">{monthLabel(ym, locale)}</p>
+          <button type="button" onClick={() => go(shiftMonth(ym, 1))} className={navBtn} aria-label={tc('nextMonth')}>→</button>
+          <button type="button" onClick={() => go(today.slice(0, 7))} className="ml-1 rounded-full px-2.5 py-1 text-xs text-gray-500 hover:text-gray-800">{tc('today')}</button>
         </div>
-        <p className="text-sm font-medium text-gray-900">{monthLabel(ym, locale)}</p>
-        <p className="text-xs text-gray-500">
-          {inMonth.length === 0 ? t('nothingDueMonth') : t('dueSummary', { count: inMonth.length, amount: money(sumAmounts(inMonth.map((p) => p.amount))) })}
-        </p>
+        <p className="ml-auto text-xs text-gray-500">{summary}</p>
       </div>
 
       <div className="grid grid-cols-7 border-b border-gray-100 text-center text-[11px] text-gray-400">
-        {weekdayLabels(locale).map((d) => <div key={d} className="py-1">{d}</div>)}
+        {weekdayLabels(locale).map((d) => <div key={d} className="py-2 text-xs">{d}</div>)}
       </div>
       <div className="grid grid-cols-7">
         {weeks.flat().map((cell) => {
@@ -630,28 +637,32 @@ function CalendarView({
               onClick={() => setSelected(isSelected ? null : cell.iso)}
               aria-pressed={isSelected}
               aria-label={t('dayAria', { date: formatDate(cell.iso, locale), payments: ps.length ? t('dayPayments', { count: ps.length }) : '', event: cell.iso === eventDate ? t('eventDay') : '' })}
-              className={`min-h-20 border-b border-r border-gray-100 p-1 text-left align-top ${cell.inMonth ? 'bg-white' : 'bg-gray-50'} ${isSelected ? 'ring-2 ring-inset ring-brand-600' : 'hover:bg-gray-50'}`}
+              className={`min-h-24 border-b border-r border-gray-100 p-1.5 text-left align-top sm:min-h-36 ${cell.inMonth ? 'bg-white' : 'bg-gray-50/70'} ${isSelected ? 'ring-2 ring-inset ring-brand-600' : 'hover:bg-gray-50'}`}
             >
               <span className="flex items-center gap-1">
-                <span className={isToday ? 'inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[11px] text-white' : `text-[11px] ${cell.inMonth ? 'text-gray-700' : 'text-gray-300'}`}>
+                <span className={isToday ? 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-xs text-white' : `text-xs ${cell.inMonth ? 'text-gray-700' : 'text-gray-300'}`}>
                   {cell.day}
                 </span>
                 {cell.iso === eventDate && <span className="rounded-lg bg-purple-100 px-1 text-[10px] text-purple-700">{t('event')}</span>}
               </span>
-              <span className="mt-0.5 block space-y-0.5">
-                {ps.slice(0, 2).map((p) => (
-                  <span key={p.id} title={`${vendorOf(p)} — ${p.label}: ${money(p.amount)}`} className={`block truncate rounded-lg px-1 text-[10px] ${chipTone(paymentStatus(p))}`}>
-                    {vendorOf(p)} {money(p.amount)}
+              <span className="mt-1 block divide-y divide-gray-300/60 overflow-hidden rounded-md">
+                {ps.slice(0, 3).map((p) => (
+                  <span key={p.id} title={`${vendorOf(p)} — ${p.label}: ${money(p.amount)}`} className={`block px-1.5 py-1 leading-tight ${chipTone(paymentStatus(p))}`}>
+                    <span className="flex items-baseline gap-1 text-[11px]">
+                      <span className="shrink-0 font-semibold tabular-nums">{chipMoney(p.amount)}</span>
+                      <span className="truncate">{vendorOf(p)}</span>
+                    </span>
+                    <span className="hidden truncate text-[10px] opacity-75 sm:block">{p.label}</span>
                   </span>
                 ))}
-                {ps.length > 2 && <span className="block px-1 text-[10px] text-gray-500">{t('moreCount', { count: ps.length - 2 })}</span>}
               </span>
+              {ps.length > 3 && <span className="mt-0.5 block px-1 text-[10px] text-gray-500">{t('moreCount', { count: ps.length - 3 })}</span>}
             </button>
           )
         })}
       </div>
 
-      <p className="px-4 py-2 text-[11px] text-gray-400">
+      <p className="px-4 py-1.5 text-[11px] text-gray-400">
         {t.rich('calendarLegend', { g: (c) => <span className="text-green-700">{c}</span>, r: (c) => <span className="text-red-700">{c}</span>, a: (c) => <span className="text-amber-700">{c}</span> })}
       </p>
 
@@ -660,7 +671,7 @@ function CalendarView({
           <p className="bg-gray-50 px-4 py-2 text-xs font-medium text-gray-600">
             {formatDate(selected, locale)}{selectedPayments.length === 0 ? t('noPaymentsDue') : ''}
           </p>
-          {selectedPayments.length > 0 && <ul className="divide-y divide-gray-100">{selectedPayments.map(renderPayment)}</ul>}
+          {selectedPayments.length > 0 && <ul className="divide-y divide-gray-100">{selectedPayments.map((p) => renderPayment(p))}</ul>}
         </div>
       )}
     </div>
@@ -669,9 +680,9 @@ function CalendarView({
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'bad' }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white px-4 py-3">
+    <div className="px-4 py-2.5">
       <p className="text-xs text-gray-500">{label}</p>
-      <p className={`mt-0.5 text-base font-semibold tabular-nums ${tone === 'bad' ? 'text-red-600' : 'text-gray-900'}`}>{value}</p>
+      <p className={`text-lg font-semibold tabular-nums ${tone === 'bad' ? 'text-red-600' : 'text-gray-900'}`}>{value}</p>
     </div>
   )
 }
@@ -679,7 +690,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'ba
 function StatusPill({ status }: { status: ReturnType<typeof paymentStatus> }) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
-  const base = 'w-36 rounded-full px-2.5 py-0.5 text-center text-xs font-medium'
+  const base = 'min-w-[7rem] whitespace-nowrap rounded-full px-2.5 py-0.5 text-center text-xs font-medium'
   if (status.kind === 'paid') return <span className={`${base} bg-green-50 text-green-700`}>{t('statusPaid', { date: formatDateNoWeekday(status.paidAt, locale) })}</span>
   if (status.kind === 'overdue') return <span className={`${base} bg-red-50 text-red-700`}>{t('statusOverdue', { count: status.days })}</span>
   if (status.days === 0) return <span className={`${base} bg-amber-50 text-amber-700`}>{t('statusDueToday')}</span>
