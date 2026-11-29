@@ -132,6 +132,8 @@ export async function setProjectAssignees(formData: FormData): Promise<{ error?:
   const projectId = formData.get('projectId') as string
   if (!projectId) return { error: t('missingProject') }
   const wanted = new Set(formData.getAll('plannerIds').map(String).filter(Boolean))
+  // Every project keeps at least one person assigned (also enforced by the database, migration 064).
+  if (wanted.size === 0) return { error: t('atLeastOneAssignee') }
 
   const {
     data: { user },
@@ -163,7 +165,7 @@ export async function setProjectAssignees(formData: FormData): Promise<{ error?:
       .eq('project_id', projectId)
       .in('planner_id', toRemove)
       .select('planner_id')
-    if (error) return { error: error.message }
+    if (error) return { error: error.code === '23514' ? t('atLeastOneAssignee') : error.message }
     // RLS hides rows you may not delete instead of failing, so count what really went.
     if ((removed ?? []).length !== toRemove.length) return { error: denied }
   }

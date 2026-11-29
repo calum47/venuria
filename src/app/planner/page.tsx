@@ -22,7 +22,6 @@ import { getTranslations } from 'next-intl/server'
  */
 export default async function PlannerPage({ searchParams }: { searchParams: Promise<{ assignee?: string | string[] }> }) {
   const tx = await getTranslations('Planner')
-  const tRoles = await getTranslations('Roles')
   const { assignee: assigneeParam } = await searchParams
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
@@ -55,7 +54,9 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
 
   const allRows: ProjectRowData[] = (projects ?? []).map((p) => {
     const assignees = [...(assigneesOf.get(p.id) ?? [])].map((id) => ({ id, name: nameById.get(id) ?? tx('formerTeammate') }))
-    const isMine = p.planner_id === ctx.planner.id || assignees.some((a) => a.id === ctx.planner.id)
+    // "Mine" = assigned to me. Creating a project does not count on its own (a new project assigns its creator).
+    const isMine = assignees.some((a) => a.id === ctx.planner.id)
+    const visibility = p.visibility as 'private' | 'public'
     return {
       id: p.id,
       status: p.status,
@@ -66,9 +67,9 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
       creatorId: p.planner_id,
       creatorName: nameById.get(p.planner_id) ?? tx('formerTeammate'),
       assignees,
-      visibility: p.visibility as 'private' | 'public',
-      // Same rule as planner_can_access_project; the database enforces it either way.
-      access: canAssign || isMine ? 'edit' : 'view',
+      visibility,
+      // Same rule as planner_can_access_project (migration 064); the database enforces it either way.
+      access: isMine || ctx.planner.role === 'manager' || (ctx.planner.role === 'lead' && visibility === 'public') ? 'edit' : 'view',
     }
   })
 
@@ -104,9 +105,10 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
     return 0
   }
 
-  const mine = rows.filter((r) => r.creatorId === ctx.planner.id || r.assignees.some((a) => a.id === ctx.planner.id)).sort(byDate)
-  const team = rows.filter((r) => !mine.includes(r) && r.visibility === 'public').sort(byDate)
-  const otherPrivate = rows.filter((r) => !mine.includes(r) && r.visibility === 'private').sort(byDate)
+  // Mine = assigned to me. Team projects = every other project I can see: Public ones for everyone, plus
+  // Private ones for the Manager (the database only returns Private projects to assigned people and the Manager).
+  const mine = rows.filter((r) => r.assignees.some((a) => a.id === ctx.planner.id)).sort(byDate)
+  const team = rows.filter((r) => !mine.includes(r)).sort(byDate)
 
   const renderRow = (r: ProjectRowData) => (
     <ProjectRow
@@ -114,7 +116,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
       project={r}
       meId={ctx.planner.id}
       canAssign={canAssign}
-      canToggleVisibility={canAssign || r.creatorId === ctx.planner.id}
+      canToggleVisibility={r.access === 'edit' && (canAssign || r.creatorId === ctx.planner.id)}
       teammates={teammates ?? []}
       showPeople={(teammates ?? []).length > 1}
     />
@@ -146,16 +148,6 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
             <h2 className="text-lg font-medium text-gray-900 mb-2">{tx('teamProjects')} <span className="font-sans text-sm text-gray-400">{team.length}</span></h2>
             <ul className="divide-y divide-gray-100 overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-sm">
               {team.map(renderRow)}
-            </ul>
-          </section>
-        )}
-
-        {canAssign && otherPrivate.length > 0 && (
-          <section>
-            <h2 className="text-lg font-medium text-gray-500 mb-1">{tx('teammatesPrivateProjects')} <span className="font-sans text-sm text-gray-400">{otherPrivate.length}</span></h2>
-            <p className="text-xs text-gray-400 mb-2">{tx('visibleAsRole', { role: tRoles(ctx.planner.role) })}</p>
-            <ul className="divide-y divide-gray-100 overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-sm">
-              {otherPrivate.map(renderRow)}
             </ul>
           </section>
         )}

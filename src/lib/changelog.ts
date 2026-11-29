@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-29-project-assignment',
+    date: '2026-11-29',
+    title: 'My projects now follow who is assigned',
+    roles: ['planner'],
+    items: [
+      '"Mine" lists the projects you are assigned to. Every other project you can see is under "Team projects".',
+      'Public projects are visible to everyone on your team. Private projects are visible only to the people assigned to them, and to the team manager.',
+      'A new project assigns its creator automatically, and a project always keeps at least one person assigned.',
+      'Leads still edit Public projects, but no longer see other people’s Private ones.',
+    ],
+  },
+  {
     id: '2026-11-28-vendor-requests',
     date: '2026-11-28',
     title: 'Vendor requests: send pictures and PDFs, and see all files in one place',

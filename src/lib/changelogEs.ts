@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-11-29-project-assignment': {
+    title: 'Mis proyectos ahora dependen de quién está asignado',
+    items: [
+      '«Míos» muestra los proyectos a los que estás asignado. Los demás proyectos que puedes ver están en «Proyectos del equipo».',
+      'Los proyectos Públicos los ve todo tu equipo. Los Privados solo los ven las personas asignadas y el gerente del equipo.',
+      'Un proyecto nuevo asigna automáticamente a quien lo crea, y un proyecto siempre mantiene al menos una persona asignada.',
+      'Los líderes siguen editando los proyectos Públicos, pero ya no ven los Privados de otras personas.',
+    ],
+  },
   '2026-11-28-vendor-requests': {
     title: 'Solicitudes a proveedores: envía imágenes y PDF y ve todos los archivos en un solo lugar',
     items: [
