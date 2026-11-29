@@ -132,7 +132,6 @@
     "defaultsToDaysDaysBefore": "Defaults to {days} days before the event",
     "showProjectsOf": "Show projects of",
     "everyone": "Everyone",
-    "unassigned": "Unassigned",
     "nameYou": "{name} (You)",
     "you": "you",
     "assignedTo": "Assigned to: {names}",

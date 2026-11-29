@@ -18,7 +18,7 @@ import { getTranslations } from 'next-intl/server'
  *   - Mine:  created by me or assigned to me
  *   - Team:  everything else that is Public
  *   - Teammates' private: (Lead/Manager only) kept out of the main team list on purpose
- * The payments calendar/list covers the same projects, restricted to the ones the planner can edit.
+ * The payments calendar/list covers the projects the planner can edit; for the Manager that is all of them, filter or not.
  */
 export default async function PlannerPage({ searchParams }: { searchParams: Promise<{ assignee?: string | string[] }> }) {
   const tx = await getTranslations('Planner')
@@ -74,13 +74,15 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
   })
 
   // Lead/Manager filter by assignee. Members never get one: their list is already only theirs plus Public.
-  const assigneeFilter = canAssign && typeof assigneeParam === 'string' ? assigneeParam : ''
-  const rows = assigneeFilter
-    ? allRows.filter((r) => (assigneeFilter === 'none' ? r.assignees.length === 0 : r.assignees.some((a) => a.id === assigneeFilter)))
-    : allRows
+  // Only a real teammate id counts, so an old ?assignee=none link just shows everyone.
+  const assigneeFilter =
+    canAssign && typeof assigneeParam === 'string' && (teammates ?? []).some((t) => t.id === assigneeParam) ? assigneeParam : ''
+  const rows = assigneeFilter ? allRows.filter((r) => r.assignees.some((a) => a.id === assigneeFilter)) : allRows
 
-  // Payments are only readable on projects you can edit (RLS); keep the ones in the filtered list.
-  const titleById = new Map(rows.map((r) => [r.id, projectTitle(r.coupleNames, r.venueName)]))
+  // Payments are only readable on projects you can edit (RLS). The Manager edits every project of the team,
+  // so their payments always cover all of them, whatever the assignee filter shows above; others follow the filter.
+  const paymentProjects = ctx.planner.role === 'manager' ? allRows : rows
+  const titleById = new Map(paymentProjects.map((r) => [r.id, projectTitle(r.coupleNames, r.venueName)]))
   const payments: OverviewPayment[] = (paymentRows ?? [])
     .filter((p) => titleById.has(p.project_id))
     .map((p) => ({

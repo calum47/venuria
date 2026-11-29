@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
-/** Managers and Leads: narrow My Projects (and its payments) to one teammate's projects, or to unassigned ones. */
+/** Managers and Leads: narrow the project lists to one teammate's projects (the Manager's payments stay complete). */
 export default function AssigneeFilter({
   teammates,
   value,
@@ -24,7 +24,6 @@ export default function AssigneeFilter({
         className="rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900"
       >
         <option value="">{tx('everyone')}</option>
-        <option value="none">{tx('unassigned')}</option>
         {teammates.map((t) => (
           <option key={t.id} value={t.id}>{t.id === meId ? tx('nameYou', { name: t.name }) : t.name}</option>
         ))}
