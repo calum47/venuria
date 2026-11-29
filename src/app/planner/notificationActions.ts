@@ -3,6 +3,7 @@
 import { projectTitle } from '@/lib/projectTitle'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
+import { getProjectAccess } from '@/lib/projectAccess'
 import { madridToday } from '@/lib/rsvp'
 import { addDays } from '@/lib/projectDates'
 import { PAYMENT_LEAD_DAYS, buildBell, EMPTY_BELL, pendingVendorDocs, type BellData } from '@/lib/notifications'
@@ -54,7 +55,15 @@ export async function getBell(): Promise<BellData> {
     if (payRes.error || reviewRes.error) return { ...EMPTY_BELL, currency: ctx.team.currency }
 
     const payments = payRes.data ?? []
-    const reviewGuests = reviewRes.data ?? []
+    // RSVP reviews are a to-do: only for projects this person can edit. Members who can merely view a Public
+    // project can read its guests but cannot act on them, so they are not notified.
+    const reviewProjects = [...new Set((reviewRes.data ?? []).map((g) => g.project_id as string))]
+    const editable = new Set(
+      (await Promise.all(reviewProjects.map(async (id) => ((await getProjectAccess(supabase, id)) === 'edit' ? id : null)))).filter(
+        (id): id is string => id !== null,
+      ),
+    )
+    const reviewGuests = (reviewRes.data ?? []).filter((g) => editable.has(g.project_id as string))
     const opened = new Set((openedRes.data ?? []).map((r) => r.document_id as string))
     const docsWaiting = docRes.error
       ? []
