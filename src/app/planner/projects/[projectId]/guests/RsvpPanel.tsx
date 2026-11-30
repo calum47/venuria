@@ -38,9 +38,10 @@ type Props = {
 }
 
 /**
- * The project's RSVP link: on/off, deadline, welcome text, plus-ones, and the
- * running counts. One link per project; anyone holding it can answer, so a
- * guest's FIRST answer is the only one the link accepts (changes are made here).
+ * The project's RSVP link: on/off, deadline, welcome text, who guests may add or
+ * answer for, and the running counts. One link per project; anyone holding it can
+ * answer. Every answer is kept as a version and the latest one is current; the
+ * planner is only asked to look at what matters (see lib/rsvp.ts and migration 069).
  */
 export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName }: Props) {
   const t = useTranslations('Rsvp')
@@ -51,6 +52,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const [deadline, setDeadline] = useState(initial?.deadline ?? '')
   const [welcome, setWelcome] = useState(initial?.welcome_message ?? '')
   const [plusOne, setPlusOne] = useState(initial?.allow_plus_one ?? true)
+  const [answerOthers, setAnswerOthers] = useState(initial?.allow_answer_for_others ?? true)
+  const [ageBands, setAgeBands] = useState<('baby' | 'child' | 'teen')[]>(initial?.age_bands ?? ['baby', 'child', 'teen'])
+  const [companionNote, setCompanionNote] = useState(initial?.companion_note ?? '')
   const [defaultLang, setDefaultLang] = useState<Lang>(initial?.default_lang ?? 'en')
   const [order, setOrder] = useState<RsvpSectionKey[]>(normalizeSectionOrder(initial?.section_order))
   const [busy, setBusy] = useState<string | null>(null)
@@ -64,6 +68,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
     (deadline || null) !== (cfg?.deadline ?? null) ||
     (welcome.trim() || null) !== (cfg?.welcome_message ?? null) ||
     plusOne !== (cfg?.allow_plus_one ?? true) ||
+    answerOthers !== (cfg?.allow_answer_for_others ?? true) ||
+    [...ageBands].sort().join() !== [...(cfg?.age_bands ?? ['baby', 'child', 'teen'])].sort().join() ||
+    (companionNote.trim() || null) !== (cfg?.companion_note ?? null) ||
     defaultLang !== (cfg?.default_lang ?? 'en') ||
     order.join() !== normalizeSectionOrder(cfg?.section_order).join()
   const url = cfg ? `${origin}${rsvpPath(cfg.token)}` : ''
@@ -83,7 +90,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
 
   const save = () =>
     run('save', async () => {
-      const saved = await saveRsvpSettings(projectId, { enabled, deadline: deadline || null, welcome_message: welcome, allow_plus_one: plusOne, default_lang: defaultLang, section_order: order })
+      const saved = await saveRsvpSettings(projectId, { enabled, deadline: deadline || null, welcome_message: welcome, allow_plus_one: plusOne, allow_answer_for_others: answerOthers, age_bands: ageBands, companion_note: companionNote, default_lang: defaultLang, section_order: order })
       setCfg(saved)
       const tr = await translateRsvpText(projectId)
       if (tr !== 'ok') setError(tr === 'not_configured' ? t('translateNotConfigured') : t('translateFailed'))
@@ -112,7 +119,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
           <span className="text-sm font-medium text-gray-900">{t('linkTitle')}</span>
           <span className="ml-2 text-xs text-gray-500">
             {cfg?.enabled ? (deadlinePassed ? t('deadlinePassed') : t('open')) : t('off')}{t('summary', { attending: sum.attending, declined: sum.declined, maybe: sum.maybe, pending: sum.pending })}
-            {sum.needsReview > 0 ? t('toReviewCount', { count: sum.needsReview }) : ''}
+            {sum.needsReview > 0 ? t('toReviewCount', { count: sum.needsReview }) : ''}{sum.pendingCompanions > 0 ? t('pendingCompanionsCount', { count: sum.pendingCompanions }) : ''}
           </span>
         </span>
         <span className="text-xs text-gray-400">{open ? t('hide') : t('show')}</span>
@@ -168,6 +175,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
             <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
               <div className="flex flex-wrap items-center gap-2 pb-0.5">
                 <button type="button" aria-pressed={enabled} onClick={() => setEnabled(!enabled)} className={toggleCls(enabled)}>{enabled && '✓ '}{t('acceptAnswers')}</button>
+                <button type="button" aria-pressed={answerOthers} onClick={() => setAnswerOthers(!answerOthers)} className={toggleCls(answerOthers)}>{answerOthers && '✓ '}{t('allowAnswerForOthers')}</button>
                 <button type="button" aria-pressed={plusOne} onClick={() => setPlusOne(!plusOne)} className={toggleCls(plusOne)}>{plusOne && '✓ '}{t('allowPlusOne')}</button>
               </div>
               <label className="text-xs text-gray-600">
@@ -182,6 +190,25 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                   ))}
                 </select>
               </label>
+            </div>
+            <div className="space-y-2 rounded-lg bg-gray-50 p-3">
+              <fieldset className="flex flex-wrap items-center gap-2">
+                <legend className="mb-1 text-xs font-medium text-gray-700">{t('ageBandsLabel')}</legend>
+                {(['baby', 'child', 'teen'] as const).map((b) => {
+                  const on = ageBands.includes(b)
+                  return (
+                    <button key={b} type="button" aria-pressed={on} onClick={() => setAgeBands(on ? ageBands.filter((x) => x !== b) : [...ageBands, b])} className={toggleCls(on)}>
+                      {on && '✓ '}{t(`ageBand_${b}`)}
+                    </button>
+                  )
+                })}
+              </fieldset>
+              <p className="text-xs text-gray-500">{t('ageBandsHelp')}</p>
+              <label className="block text-xs font-medium text-gray-700">
+                {t('companionNoteLabel')}
+                <textarea value={companionNote} onChange={(e) => setCompanionNote(e.target.value)} maxLength={500} rows={2} placeholder={t('companionNotePlaceholder')} className={input + ' mt-1 block w-full'} />
+              </label>
+              <p className="text-xs text-gray-500">{t('companionNoteHelp')}</p>
             </div>
 
             <label className="block text-xs text-gray-600">

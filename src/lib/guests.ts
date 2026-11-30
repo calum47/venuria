@@ -16,7 +16,8 @@ export const MAX_SOURCE_PHOTO_BYTES = 20 * 1024 * 1024
 export const PHOTO_MAX_EDGE = 640
 export const MAX_STAY_RANGE_NIGHTS = 31
 
-export type AgeGroup = 'adult' | 'child' | 'baby'
+/** Baby 0–2, child 3–12, teen 13–18, adult 19+. */
+export type AgeGroup = 'adult' | 'teen' | 'child' | 'baby'
 /** `t` is the "Guests" translator. */
 export function ageLabel(group: AgeGroup, t: Tr): string {
   return t(`age_${group}`)
@@ -246,7 +247,7 @@ export function filterGuests<G extends GuestLike>(
   })
 }
 
-const AGE_ORDER: Record<AgeGroup, number> = { adult: 0, child: 1, baby: 2 }
+const AGE_ORDER: Record<AgeGroup, number> = { adult: 0, teen: 1, child: 2, baby: 3 }
 
 /**
  * 'name': alphabetical. 'family': a family sorts as one block (by family name)

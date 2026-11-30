@@ -18,7 +18,14 @@ type Props = {
   welcomes: Record<Lang, string | null>
   coupleNames: string | null
   deadline: string | null
-  allowPlusOne: boolean
+  /** Guests may add people who are not on the list (the planner reviews them). */
+  allowNewPeople: boolean
+  /** Guests may answer for people who are on the list, in the same submission. */
+  allowAnswerForOthers: boolean
+  /** Age bands asked for a child, in order: any of baby, child, teen. Empty = no age question. */
+  ageBands: ('baby' | 'child' | 'teen')[]
+  /** The planner's own words about who may come, in each language. */
+  companionNotes: Record<Lang, string | null>
   venueName: string | null
   eventDate: string | null
   /** The page content in each language, so switching language switches the planner's text too. */
@@ -30,7 +37,10 @@ type Props = {
   controllerEmail: string | null
 }
 
-type Step = 'name' | 'confirm' | 'answers' | 'done'
+type Step = 'name' | 'choose' | 'confirm' | 'answers' | 'done'
+
+const MAX_COMPANIONS = 8
+type Companion = { key: number; relation: 'partner' | 'child' | 'other'; name: string; status: RsvpStatus; dietary: string; age: string }
 
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20'
 const primary = 'w-full rounded-lg bg-brand-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50'
@@ -49,7 +59,7 @@ function longDate(iso: string, lang: Lang): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-export default function RsvpForm({ token, initialLang, welcomes, coupleNames, deadline, allowPlusOne, venueName, eventDate, contents, preview, sectionOrder, controllerName, controllerEmail }: Props) {
+export default function RsvpForm({ token, initialLang, welcomes, coupleNames, deadline, allowNewPeople, allowAnswerForOthers, ageBands, companionNotes, venueName, eventDate, contents, preview, sectionOrder, controllerName, controllerEmail }: Props) {
   const [lang, setLang] = useState<Lang>(initialLang)
   const [mapSelected, setMapSelected] = useState<string | null>(null)
   const t = TEXT[lang]
@@ -62,9 +72,16 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const [notOnList, setNotOnList] = useState(false)
   const [status, setStatus] = useState<RsvpStatus | ''>('')
   const [dietary, setDietary] = useState('')
-  const [plusOne, setPlusOne] = useState(false)
-  const [plusName, setPlusName] = useState('')
-  const [plusDietary, setPlusDietary] = useState('')
+  const [choices, setChoices] = useState<string[]>([])
+  const [companions, setCompanions] = useState<Companion[]>([])
+  const nextKey = useRef(1)
+  const showCompanions = allowNewPeople || allowAnswerForOthers
+  const companionNote = companionNotes[lang]
+  const ageLabelOf: Record<string, string> = { baby: t.ageBaby, child: t.ageChild, teen: t.ageTeen }
+  const addCompanion = () =>
+    setCompanions((c) => [...c, { key: nextKey.current++, relation: c.length === 0 ? 'partner' : 'child', name: '', status: 'attending', dietary: '', age: ageBands[0] ?? 'child' }])
+  const patchCompanion = (key: number, patch: Partial<Companion>) => setCompanions((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)))
+  const removeCompanion = (key: number) => setCompanions((c) => c.filter((x) => x.key !== key))
   const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('') // honeypot
   const [busy, setBusy] = useState(false)
@@ -85,28 +102,33 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const lookupMessage = (r: LookupResult['state']): string | null => {
     switch (r) {
       case 'ambiguous': return t.ambiguous
-      case 'answered': return t.answered
       case 'rate_limited': return t.rateLimited
       case 'error': return t.generalError
       default: return null
     }
   }
 
-  const onLookup = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!name.trim() || busy) return
+  const runLookup = async (typed: string) => {
+    if (!typed.trim() || busy) return
     setBusy(true)
     setMessage(null)
     try {
-      const r = await lookupGuest(token, name)
+      const r = await lookupGuest(token, typed)
       if (r.state === 'closed') return setClosed(true)
       if (r.state === 'match') {
+        setName(r.displayName)
         setMatchedName(r.displayName)
+        setDietary(r.dietary ?? '')
         setNotOnList(false)
         return setStep('confirm')
       }
+      if (r.state === 'choose') {
+        setChoices(r.names)
+        return setStep('choose')
+      }
       if (r.state === 'none') {
         setNotOnList(true)
+        setDietary('')
         return setStep('answers')
       }
       setMessage(lookupMessage(r.state))
@@ -117,12 +139,20 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
     }
   }
 
-  const submitMessage = (r: SubmitResult['result']): string | null => {
-    switch (r) {
-      case 'already_answered': return t.answered
-      case 'plus_one_exists': return t.plusOneExists
+  const onLookup = (e: React.FormEvent) => {
+    e.preventDefault()
+    void runLookup(name)
+  }
+
+  const submitMessage = (r: SubmitResult): string | null => {
+    const who = 'index' in r ? companions[r.index - 1]?.name.trim() ?? '' : ''
+    switch (r.result) {
       case 'rate_limited': return t.rateLimited
       case 'ambiguous': return t.ambiguous
+      case 'person_ambiguous': return fill(t.personAmbiguous, { name: who })
+      case 'not_on_list': return fill(t.personNotOnList, { name: who })
+      case 'not_allowed': return fill(t.personNotAllowed, { name: who })
+      case 'duplicate': return fill(t.personDuplicate, { name: who })
       case 'invalid':
       case 'error': return t.generalError
       default: return null
@@ -136,11 +166,16 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
     setMessage(null)
     try {
       const r = await submitRsvp(token, {
-        name,
-        status,
-        dietary,
-        plusName: plusOne ? plusName : '',
-        plusDietary: plusOne ? plusDietary : '',
+        people: [
+          { name: notOnList ? name : matchedName, status, dietary },
+          ...companions.map((c) => ({
+            name: c.name,
+            relation: c.relation,
+            status: c.status,
+            dietary: c.status === 'declined' ? '' : c.dietary,
+            ageGroup: c.relation === 'child' && ageBands.length > 0 ? c.age : undefined,
+          })),
+        ],
         consent,
         website,
       })
@@ -151,7 +186,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
         setMessage(t.ambiguous)
         return
       }
-      setMessage(submitMessage(r.result))
+      setMessage(submitMessage(r))
     } catch {
       setMessage(t.generalError)
     } finally {
@@ -352,9 +387,12 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   )
 
   const doneBlock = (
-    <p className="rounded-2xl bg-brand-50 px-5 py-6 text-center font-serif text-2xl leading-snug text-brand-900 [font-size-adjust:0.47]" role="status">
-      {status === 'declined' ? t.thanksDeclined : status === 'maybe' ? t.thanksMaybe : t.thanksAttending}
-    </p>
+    <div className="space-y-3" role="status">
+      <p className="rounded-2xl bg-brand-50 px-5 py-6 text-center font-serif text-2xl leading-snug text-brand-900 [font-size-adjust:0.47]">
+        {status === 'declined' ? t.thanksDeclined : status === 'maybe' ? t.thanksMaybe : t.thanksAttending}
+      </p>
+      <p className="text-center text-sm text-gray-500">{t.changeViaCouple}</p>
+    </div>
   )
 
   const formBlock = closed ? closedBlock : step === 'done' ? doneBlock : (
@@ -372,10 +410,22 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
         </form>
       )}
 
+      {step === 'choose' && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-gray-900">{t.chooseTitle}</p>
+          <p className="text-xs text-gray-500">{t.chooseHelp}</p>
+          {choices.map((c) => (
+            <button key={c} type="button" disabled={busy} onClick={() => void runLookup(c)} className={secondary}>{c}</button>
+          ))}
+          <button type="button" onClick={() => { setStep('name'); setMessage(null) }} className={secondary}>{t.back}</button>
+        </div>
+      )}
+
       {step === 'confirm' && (
         <div className="space-y-3">
           <p className="text-sm text-gray-500">{t.confirmTitle}</p>
           <p className="rounded-xl bg-brand-50 px-4 py-4 text-center font-serif text-2xl font-semibold text-gray-900 [font-size-adjust:0.47]">{matchedName}</p>
+          <p className="text-xs text-gray-500">{t.continuingNote}</p>
           <button type="button" onClick={() => setStep('answers')} className={primary}>{t.yesMe}</button>
           <button type="button" onClick={() => { setStep('name'); setMessage(null) }} className={secondary}>{t.notMe}</button>
         </div>
@@ -404,25 +454,55 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
             </div>
           )}
 
-          {status === 'attending' && allowPlusOne && (
-            <div className="space-y-2">
-              <label className="flex items-center gap-2 text-sm text-gray-900">
-                <input type="checkbox" checked={plusOne} onChange={(e) => setPlusOne(e.target.checked)} />
-                {t.plusOneCheck}
-              </label>
-              {plusOne && (
-                <div className="space-y-2 rounded-md border border-gray-200 p-3">
-                  <div className="space-y-1">
-                    <label htmlFor="rsvp-plus" className="block text-sm text-gray-900">{t.plusName}</label>
-                    <input id="rsvp-plus" value={plusName} onChange={(e) => setPlusName(e.target.value)} maxLength={120} className={field} required />
+          {showCompanions && (
+            <fieldset className="space-y-3 rounded-xl border border-gray-200 p-3">
+              <legend className="px-1 text-sm font-medium text-gray-900">{t.companionsTitle}</legend>
+              <p className="text-xs text-gray-500">{t.companionsHelp}</p>
+              {companionNote?.trim() && <p className="whitespace-pre-line rounded-md bg-brand-50 px-3 py-2 text-xs text-brand-900">{companionNote}</p>}
+              {companions.map((c) => (
+                <div key={c.key} className="space-y-2 rounded-lg bg-gray-50 p-3">
+                  <div className="flex items-end gap-2">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <label htmlFor={`rel-${c.key}`} className="block text-xs font-medium text-gray-700">{t.relationLabel}</label>
+                      <select id={`rel-${c.key}`} value={c.relation} onChange={(e) => patchCompanion(c.key, { relation: e.target.value as Companion['relation'] })} className={field}>
+                        <option value="partner">{t.relPartner}</option>
+                        <option value="child">{t.relChild}</option>
+                        <option value="other">{t.relOther}</option>
+                      </select>
+                    </div>
+                    <button type="button" onClick={() => removeCompanion(c.key)} className="shrink-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-xs text-gray-700 hover:bg-gray-50">{t.removePerson}</button>
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor="rsvp-plus-diet" className="block text-sm text-gray-900">{t.plusDietary}</label>
-                    <textarea id="rsvp-plus-diet" value={plusDietary} onChange={(e) => setPlusDietary(e.target.value)} maxLength={500} rows={2} className={field} />
+                    <label htmlFor={`cn-${c.key}`} className="block text-xs font-medium text-gray-700">{t.companionName}</label>
+                    <input id={`cn-${c.key}`} value={c.name} onChange={(e) => patchCompanion(c.key, { name: e.target.value })} maxLength={120} className={field} />
+                    <p className="text-xs text-gray-500">{t.companionNameHelp}</p>
                   </div>
+                  {c.relation === 'child' && ageBands.length > 0 && (
+                    <div className="space-y-1">
+                      <label htmlFor={`age-${c.key}`} className="block text-xs font-medium text-gray-700">{t.ageLabel}</label>
+                      <select id={`age-${c.key}`} value={c.age} onChange={(e) => patchCompanion(c.key, { age: e.target.value })} className={field}>
+                        {ageBands.map((a) => <option key={a} value={a}>{ageLabelOf[a]}</option>)}
+                      </select>
+                    </div>
+                  )}
+                  <div className="space-y-1">
+                    <label htmlFor={`st-${c.key}`} className="block text-xs font-medium text-gray-700">{t.personAttendQ}</label>
+                    <select id={`st-${c.key}`} value={c.status} onChange={(e) => patchCompanion(c.key, { status: e.target.value as RsvpStatus })} className={field}>
+                      {(['attending', 'declined', 'maybe'] as const).map((s) => <option key={s} value={s}>{t[s]}</option>)}
+                    </select>
+                  </div>
+                  {c.status !== 'declined' && (
+                    <div className="space-y-1">
+                      <label htmlFor={`cd-${c.key}`} className="block text-xs font-medium text-gray-700">{t.personDietary}</label>
+                      <textarea id={`cd-${c.key}`} value={c.dietary} onChange={(e) => patchCompanion(c.key, { dietary: e.target.value })} maxLength={500} rows={2} className={field} />
+                    </div>
+                  )}
                 </div>
+              ))}
+              {companions.length < MAX_COMPANIONS && (
+                <button type="button" onClick={addCompanion} className={secondary}>+ {t.addPerson}</button>
               )}
-            </div>
+            </fieldset>
           )}
 
           {/* Honeypot: invisible to people, tempting to bots. */}
@@ -443,7 +523,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
             {coming && <p className="pl-6 text-xs text-gray-500">{t.privacy}</p>}
           </div>
 
-          <button type="submit" disabled={busy || !status || !consent || (plusOne && !plusName.trim())} className={primary}>
+          <button type="submit" disabled={busy || !status || !consent || companions.some((c) => !c.name.trim())} className={primary}>
             {busy ? t.sending : t.submit}
           </button>
           <button type="button" onClick={() => { setStep('name'); setMessage(null) }} className={secondary}>{t.back}</button>

@@ -30,6 +30,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-rsvp-companions',
+    date: '2026-12-01',
+    title: 'RSVP: "Who\'s coming with you?" replaces the plus-one',
+    roles: ['planner'],
+    items: [
+      'Guests can now answer for their partner, their children or anyone else in the same form. Each person gets their own answer and shows as "Partner of…", "Kid of…" or "Guest of…" in the guest list.',
+      'Every answer is kept: the latest one is the current one, and a guest\'s history shows who entered each answer. You are only asked to review what matters: a person who matched nobody on the list, a change of attendance, removed dietary information, or an edit of yours replaced by the guest.',
+      'In the RSVP link settings you choose whether guests may answer for others on the list, whether they may add people who are not on it, which age groups are asked for children (baby, child, teen) and a short note about who may come.',
+      'New age group "Teen" (13–18). New "Reject" for people the couple does not want, and a Links section to fix links by hand.',
+      'If a guest types a name that is too short or matches several people, they pick theirs from a list. Saved dietary information is shown to an adult who confirms their own name; it is never shown for children.',
+    ],
+  },
+  {
     id: '2026-11-29-project-assignment',
     date: '2026-11-29',
     title: 'My projects now follow who is assigned',

@@ -11,6 +11,16 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-rsvp-companions': {
+    title: 'Confirmación de asistencia: «¿Quién viene contigo?» sustituye al acompañante',
+    items: [
+      'Los invitados ahora pueden responder por su pareja, sus hijos o cualquier otra persona en el mismo formulario. Cada persona tiene su propia respuesta y aparece como «Pareja de…», «Hijo/a de…» o «Invitado/a de…» en la lista de invitados.',
+      'Se guardan todas las respuestas: la última es la actual, y el historial del invitado muestra quién introdujo cada una. Solo se te pide revisar lo importante: una persona que no coincidió con nadie de la lista, un cambio de asistencia, información dietética eliminada o un cambio tuyo reemplazado por el invitado.',
+      'En los ajustes del enlace eliges si los invitados pueden responder por otros de la lista, si pueden añadir personas que no están en ella, qué edades se preguntan para los niños (bebé, niño, adolescente) y una nota breve sobre quién puede venir.',
+      'Nuevo grupo de edad «Adolescente» (13–18). Nuevo «Rechazar» para personas que la pareja no quiere, y una sección de Vínculos para corregirlos a mano.',
+      'Si un invitado escribe un nombre demasiado corto o que coincide con varias personas, elige el suyo en una lista. La información dietética guardada se muestra a un adulto que confirma su propio nombre; nunca se muestra para niños.',
+    ],
+  },
   '2026-11-29-project-assignment': {
     title: 'Mis proyectos ahora dependen de quién está asignado',
     items: [

@@ -172,6 +172,7 @@ export default function GuestImport({
                       <td className="px-2 py-1">
                         <select value={r.age} onChange={(e) => patch(i, { age: e.target.value as ImportAge })} className={cell} aria-label={t('rowAge', { name: r.name })}>
                           <option value="adult">{ageLabel('adult', t)}</option>
+                          <option value="teen">{ageLabel('teen', t)}</option>
                           <option value="child">{ageLabel('child', t)}</option>
                           <option value="baby">{ageLabel('baby', t)}</option>
                         </select>

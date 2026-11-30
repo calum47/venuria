@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateActio
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
+import type { Tr } from '@/i18n/types'
 
-import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestStay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
 import {
   createFamily,
   createGuest,
@@ -40,8 +41,9 @@ import {
   type SeatInfo,
 } from '@/lib/guests'
 import { prepareGuestPhoto } from '@/lib/guestPhoto'
-import { markRsvpReviewed, setGuestRsvp } from '@/lib/supabase/rsvpQueries'
-import { RSVP_STATUSES, type RsvpStatus } from '@/lib/rsvp'
+import { addGuestLink, deleteGuestLink, markRsvpReviewed, setGuestRejected, setGuestRsvp } from '@/lib/supabase/rsvpQueries'
+import { RSVP_STATUSES, nearestNames, type RsvpStatus } from '@/lib/rsvp'
+import { linksOf, storedLink, type LinkChoice, type LinkKind } from '@/lib/guestLinks'
 import RsvpPanel from './RsvpPanel'
 import GuestImport from '@/components/guests/GuestImport'
 import { addDays, todayIso } from '@/lib/projectDates'
@@ -54,6 +56,8 @@ type Props = {
   initialGuests: DbGuest[]
   initialFamilies: DbGuestFamily[]
   initialStays: DbGuestStay[]
+  initialLinks: DbGuestLink[]
+  initialVersions: DbGuestRsvpVersion[]
   seats: Record<string, SeatInfo[]>
   initialPhotoUrls: Record<string, string>
   /** The project's RSVP link settings (null until the planner first opens them). */
@@ -84,7 +88,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, initialSelectedId = null, readOnly = false }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, initialSelectedId = null, readOnly = false }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
@@ -95,6 +99,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   }, [reviewCount])
   const [families, setFamilies] = useState<DbGuestFamily[]>(initialFamilies)
   const [stays, setStays] = useState<DbGuestStay[]>(initialStays)
+  const [links, setLinks] = useState<DbGuestLink[]>(initialLinks)
+  const versions = initialVersions
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(initialPhotoUrls)
   const [filters, setFilters] = useState<GuestFilters>(NO_FILTERS)
   const [sortMode, setSortMode] = useState<'name' | 'family'>('name')
@@ -103,7 +109,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const [newName, setNewName] = useState('')
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
-  const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review'>('')
+  const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review' | 'newpeople'>('')
 
   const staysByGuest = useMemo(() => {
     const m: Record<string, DbGuestStay[]> = {}
@@ -116,10 +122,14 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
     const base = sortGuests(filterGuests(guests, filters, { families, seats, stays: staysByGuest }), families, sortMode)
     if (!rsvpFilter) return base
     return base.filter((g) =>
-      rsvpFilter === 'review' ? g.rsvp_needs_review : rsvpFilter === 'pending' ? !g.rsvp_status : g.rsvp_status === rsvpFilter,
+      rsvpFilter === 'review' ? g.rsvp_needs_review
+      : rsvpFilter === 'newpeople' ? g.rsvp_needs_review && g.rsvp_review.some((r) => r.reason === 'no_match')
+      : rsvpFilter === 'pending' ? !g.rsvp_status : g.rsvp_status === rsvpFilter,
     )
   }, [guests, filters, families, seats, staysByGuest, sortMode, rsvpFilter])
   const guestById = useMemo(() => new Map(guests.map((g) => [g.id, g])), [guests])
+  // A guest deleted here takes their links with them in the database; mirror that so the list never shows a ghost.
+  const liveLinks = useMemo(() => links.filter((l) => guestById.has(l.guest_a) && guestById.has(l.guest_b)), [links, guestById])
   const filtering = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) || rsvpFilter !== ''
   const multiRoom = useMemo(() => new Set(Object.values(seats).flat().map((s) => s.room)).size > 1, [seats])
   const selected = selectedId ? guests.find((g) => g.id === selectedId) ?? null : null
@@ -262,6 +272,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           {RSVP_STATUSES.map((st) => <option key={st} value={st}>{t(`rsvp_${st}`)}</option>)}
           <option value="pending">{t('pending')}</option>
           <option value="review">{t('toReviewViaLink')}</option>
+          <option value="newpeople">{t('newPeopleViaLink')}</option>
         </select>
         <select value={sortMode} onChange={(e) => setSortMode(e.target.value as 'name' | 'family')} className={selectPill} aria-label={t('sortGuests')}>
           <option value="name">{t('sortName')}</option>
@@ -378,13 +389,13 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                 const newBlock = sortMode === 'family' && i > 0 && visible[i - 1].family_id !== g.family_id
                 const gSeats = seats[g.id] ?? []
                 const gStays = staysByGuest[g.id] ?? []
-                const plusOne = g.plus_one_of ? guestById.get(g.plus_one_of) : undefined
-                const sub = [plusOne ? t('plusOneOf', { name: plusOne.name }) : '', g.notes ?? ''].filter(Boolean).join(' · ')
+                const linkText = linksOf(g.id, liveLinks).map((l) => linkLabel(l.kind, guestById.get(l.otherId)?.name ?? '', t))
+                const sub = [...linkText, g.notes ?? ''].filter(Boolean).join(' · ')
                 return (
                   <tr
                     key={g.id}
                     onClick={() => setSelectedId(g.id)}
-                    className={`cursor-pointer border-t hover:bg-gray-50 ${newBlock ? 'border-t-2 border-gray-300' : 'border-gray-100'} ${selectedId === g.id ? 'bg-amber-50' : ''}`}
+                    className={`cursor-pointer border-t hover:bg-gray-50 ${g.invitation_status === 'rejected' ? 'opacity-50' : ''} ${newBlock ? 'border-t-2 border-gray-300' : 'border-gray-100'} ${selectedId === g.id ? 'bg-amber-50' : ''}`}
                   >
                     <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()}>
                       <input
@@ -412,7 +423,9 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5">
                       {g.rsvp_status ? <Pill tone={g.rsvp_status === 'attending' ? 'green' : g.rsvp_status === 'maybe' ? 'amber' : 'gray'}>{t(`rsvp_${g.rsvp_status}`)}</Pill> : <span className="text-gray-400">{t('pending')}</span>}
-                      {g.rsvp_needs_review && <span className="ml-1.5"><Pill tone="blue">{t('toReview')}</Pill></span>}
+                      {g.invitation_status === 'rejected'
+                        ? <span className="ml-1.5"><Pill tone="gray">{t('rejected')}</Pill></span>
+                        : g.rsvp_needs_review && <span className="ml-1.5"><Pill tone="blue">{g.rsvp_review.some((r) => r.reason === 'no_match') ? t('notOnList') : t('toReview')}</Pill></span>}
                     </td>
                     <td className="hidden max-w-[12rem] px-3 py-1.5 text-gray-700 md:table-cell">
                       {hasDietary(g) ? <span className="block truncate" title={g.dietary ?? ''}>{g.dietary}</span> : <span className="text-gray-400">—</span>}
@@ -447,6 +460,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           families={families}
           stays={staysByGuest[selected.id] ?? []}
           allStays={stays}
+          links={liveLinks}
+          versions={versions}
           seats={seats[selected.id] ?? []}
           multiRoom={multiRoom}
           photoUrl={selected.photo_path ? photoUrls[selected.photo_path] : undefined}
@@ -456,6 +471,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           setGuests={setGuests}
           setFamilies={setFamilies}
           setStays={setStays}
+          setLinks={setLinks}
           setPhotoUrls={setPhotoUrls}
           onSelect={setSelectedId}
           onClose={() => setSelectedId(null)}
@@ -464,6 +480,11 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       )}
     </div>
   )
+}
+
+/** "Partner of Ana", "Kid of Ana", ... (name empty: just the label, for lists that print the name as a link). */
+function linkLabel(kind: LinkKind, name: string, t: Tr): string {
+  return name ? t(`link_${kind}`, { name }) : t(`link_${kind}`, { name: '' }).replace(/\s+$/, '')
 }
 
 // ── Small pieces ───────────────────────────────────────────────────────────────
@@ -501,6 +522,8 @@ type PanelProps = {
   families: DbGuestFamily[]
   stays: DbGuestStay[]
   allStays: DbGuestStay[]
+  links: DbGuestLink[]
+  versions: DbGuestRsvpVersion[]
   seats: SeatInfo[]
   multiRoom: boolean
   photoUrl: string | undefined
@@ -510,6 +533,7 @@ type PanelProps = {
   setGuests: Dispatch<SetStateAction<DbGuest[]>>
   setFamilies: Dispatch<SetStateAction<DbGuestFamily[]>>
   setStays: Dispatch<SetStateAction<DbGuestStay[]>>
+  setLinks: Dispatch<SetStateAction<DbGuestLink[]>>
   setPhotoUrls: Dispatch<SetStateAction<Record<string, string>>>
   onSelect: (id: string) => void
   onClose: () => void
@@ -599,7 +623,34 @@ function GuestPanel(p: PanelProps) {
       replaceGuest(await markRsvpReviewed(guest.id))
     })
 
-  const inviter = guest.plus_one_of ? p.guests.find((x) => x.id === guest.plus_one_of) : undefined
+  const reject = (rejected: boolean) =>
+    run('reject', async () => {
+      replaceGuest(await setGuestRejected(guest.id, rejected))
+    })
+
+  // Links
+  const guestName = (id: string) => p.guests.find((x) => x.id === id)?.name ?? ''
+  const myLinks = linksOf(guest.id, p.links)
+  const [linkChoice, setLinkChoice] = useState<LinkChoice>('partner')
+  const [linkTarget, setLinkTarget] = useState('')
+  const addLink = () =>
+    run('link', async () => {
+      if (!linkTarget) return
+      const s = storedLink(linkChoice, guest.id, linkTarget)
+      const created = await addGuestLink(p.projectId, s.a, s.b, s.relation)
+      p.setLinks((prev) => [...prev, created])
+      setLinkTarget('')
+    })
+  const removeLink = (id: string) =>
+    run('link', async () => {
+      await deleteGuestLink(id)
+      p.setLinks((prev) => prev.filter((l) => l.id !== id))
+    })
+
+  // Why the row is flagged, and the closest names for a person who matched nobody.
+  const noMatch = guest.rsvp_review.some((r) => r.reason === 'no_match')
+  const similar = noMatch ? nearestNames(guest.name, p.guests.filter((x) => x.id !== guest.id)) : []
+  const myVersions = p.versions.filter((v) => v.guest_id === guest.id).sort((a, b) => b.id - a.id).slice(0, 10)
 
   const dismissFlag = () =>
     run('dismiss', async () => {
@@ -768,7 +819,7 @@ function GuestPanel(p: PanelProps) {
             <div>
               <label className={label} htmlFor="g-age">{t('age')}</label>
               <select id="g-age" value={age} onChange={(e) => setAge(e.target.value as DbAgeGroup)} className={input}>
-                {(['adult', 'child', 'baby'] as DbAgeGroup[]).map((k) => <option key={k} value={k}>{ageLabel(k, t)}</option>)}
+                {(['adult', 'teen', 'child', 'baby'] as DbAgeGroup[]).map((k) => <option key={k} value={k}>{ageLabel(k, t)}</option>)}
               </select>
             </div>
             <div>
@@ -829,16 +880,75 @@ function GuestPanel(p: PanelProps) {
             )}
           </div>
 
+          {/* Links */}
+          <div className={section}>
+            <p className={heading}>{t('links')}</p>
+            {myLinks.length === 0 ? <p className="text-sm text-gray-500">{t('noLinks')}</p> : (
+              <ul className="space-y-1">
+                {myLinks.map((l) => (
+                  <li key={l.linkId} className="flex items-center justify-between gap-2 text-sm text-gray-700">
+                    <span>
+                      {linkLabel(l.kind, '', t)}{' '}
+                      <button type="button" onClick={() => p.onSelect(l.otherId)} disabled={dirty} className="underline hover:text-gray-900 disabled:no-underline disabled:opacity-60">{guestName(l.otherId)}</button>
+                    </span>
+                    {!p.readOnly && <button type="button" onClick={() => removeLink(l.linkId)} disabled={busy === 'link'} className={btn}>{t('remove')}</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!p.readOnly && (
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value as LinkChoice)} className={input} aria-label={t('linkType')}>
+                  {(['partner', 'kidOf', 'parentOf', 'guestOf'] as LinkChoice[]).map((c) => <option key={c} value={c}>{t(`linkChoice_${c}`)}</option>)}
+                </select>
+                <select value={linkTarget} onChange={(e) => setLinkTarget(e.target.value)} className={input + ' min-w-0 flex-1'} aria-label={t('linkTo')}>
+                  <option value="">{t('chooseGuest')}</option>
+                  {[...p.guests].filter((x) => x.id !== guest.id).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                <button type="button" onClick={addLink} disabled={busy === 'link' || !linkTarget} className={btn}>{t('add')}</button>
+              </div>
+            )}
+          </div>
+
           {/* RSVP */}
           <div className={section}>
             <p className={heading}>{t('rsvp')}</p>
-            {guest.rsvp_needs_review && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
-                <span>
-                  {guest.plus_one_of ? t('addedPlusOne') : t('addedViaLink')}{' '}
-                  {t('reviewHelp')}
-                </span>
-                <button type="button" disabled={busy !== null} onClick={reviewed} className={btn}>{t('markReviewed')}</button>
+            {guest.invitation_status === 'rejected' && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700">
+                <span>{t('rejectedHelp')}</span>
+                {!p.readOnly && <button type="button" disabled={busy !== null} onClick={() => reject(false)} className={btn}>{t('undoReject')}</button>}
+              </div>
+            )}
+            {guest.rsvp_needs_review && guest.invitation_status !== 'rejected' && (
+              <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {(guest.rsvp_review.length > 0 ? guest.rsvp_review : [{ reason: 'no_match' as const }]).map((r, i) => (
+                    <li key={i}>
+                      {r.reason === 'no_match' ? t('reviewNoMatch')
+                        : r.reason === 'attendance_changed' ? t('reviewAttendance', { date: shortDate(r.on, locale), from: t(`rsvp_${r.from}`), to: t(`rsvp_${r.to}`) })
+                        : r.reason === 'dietary_removed' ? t('reviewDietaryRemoved', { date: shortDate(r.on, locale) })
+                        : t('reviewPlannerEdit', { date: shortDate(r.on, locale) })}
+                    </li>
+                  ))}
+                </ul>
+                {similar.length > 0 && (
+                  <p>
+                    {t('similarNames')}{' '}
+                    {similar.map((o, i) => (
+                      <span key={o.id}>
+                        {i > 0 && ', '}
+                        <button type="button" onClick={() => p.onSelect(o.id)} disabled={dirty} className="underline hover:text-blue-950 disabled:no-underline disabled:opacity-60">{o.name}</button>
+                      </span>
+                    ))}
+                    . {t('similarNamesHelp')}
+                  </p>
+                )}
+                {!p.readOnly && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={busy !== null} onClick={reviewed} className={btn}>{t('markReviewed')}</button>
+                    {noMatch && <button type="button" disabled={busy !== null} onClick={() => reject(true)} className={btn}>{t('rejectPerson')}</button>}
+                  </div>
+                )}
               </div>
             )}
             <div className="flex flex-wrap items-center gap-2">
@@ -852,11 +962,23 @@ function GuestPanel(p: PanelProps) {
                   : t('noAnswerYet')}
               </span>
             </div>
-            {inviter && (
-              <p className="text-xs text-gray-600">
-                {t('plusOneOfLabel')}{' '}
-                <button type="button" onClick={() => p.onSelect(inviter.id)} disabled={dirty} className="underline hover:text-gray-900 disabled:no-underline disabled:opacity-60">{inviter.name}</button>
-              </p>
+            {myVersions.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('answerHistory')}</p>
+                <ul className="space-y-0.5 text-xs text-gray-600">
+                  {myVersions.map((v, i) => (
+                    <li key={v.id}>
+                      <span className={i === 0 ? 'font-medium text-gray-800' : ''}>
+                        {shortDate(v.created_at.slice(0, 10), locale)} · {v.rsvp_status ? t(`rsvp_${v.rsvp_status}`) : t('pending')}
+                        {v.dietary ? ` · ${v.dietary}` : ''}
+                      </span>
+                      {v.source === 'planner' ? <span className="text-gray-400"> · {t('byTeam')}</span>
+                        : v.entered_by_guest_id ? <span className="text-gray-400"> · {t('enteredBy', { name: guestName(v.entered_by_guest_id) })}</span> : null}
+                      {i === 0 && <span className="text-gray-400"> · {t('current')}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
 

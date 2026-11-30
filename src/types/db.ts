@@ -70,7 +70,7 @@ export type DbLayoutObject = {
   extra_data: Record<string, unknown> | null
 }
 
-export type DbAgeGroup = 'adult' | 'child' | 'baby'
+export type DbAgeGroup = 'adult' | 'teen' | 'child' | 'baby'
 
 export type DbGuest = {
   id: string
@@ -97,8 +97,43 @@ export type DbGuest = {
   rsvp_consent_at: string | null
   /** Added through the link (not on the list) or a plus-one: the planner has not looked at it yet. */
   rsvp_needs_review: boolean
-  /** Set on a plus-one: the guest who brought them. */
+  /** Old plus-one link (migration 025). Superseded by guest_links (migration 069); kept until the cleanup migration. */
   plus_one_of: string | null
+  // Migration 069
+  /** 'rejected': the couple said no to this person; link answers are kept but change nothing. */
+  invitation_status: 'invited' | 'rejected'
+  /** Why the row is flagged "To review" (empty = nothing to review). */
+  rsvp_review: RsvpReviewReason[]
+}
+
+export type RsvpReviewReason =
+  | { reason: 'no_match'; on?: string }
+  | { reason: 'attendance_changed'; on: string; from: 'attending' | 'declined' | 'maybe'; to: 'attending' | 'declined' | 'maybe' }
+  | { reason: 'dietary_removed'; on: string }
+  | { reason: 'planner_edit_replaced'; on: string }
+
+/** Migration 069: partner (symmetric, guest_a < guest_b), parent (a = parent, b = child), companion (a added b). */
+export type DbGuestLink = {
+  id: string
+  project_id: string
+  guest_a: string
+  guest_b: string
+  relation: 'partner' | 'parent' | 'companion'
+  created_at: string
+}
+
+/** Migration 069: every answer ever given for a guest. */
+export type DbGuestRsvpVersion = {
+  id: number
+  project_id: string
+  guest_id: string
+  source: 'link' | 'planner'
+  /** The guest who typed it when it was not the guest themselves. */
+  entered_by_guest_id: string | null
+  rsvp_status: 'attending' | 'declined' | 'maybe' | null
+  dietary: string | null
+  age_group: DbAgeGroup | null
+  created_at: string
 }
 
 /** One row per project (migration 025): the shared RSVP link and its settings. */
@@ -108,7 +143,15 @@ export type DbProjectRsvp = {
   enabled: boolean
   deadline: string | null
   welcome_message: string | null
+  /** Guests may add people who are not on the list (flagged "To review"). */
   allow_plus_one: boolean
+  // Migration 069
+  /** Guests may answer for people who are on the list, in the same submission. */
+  allow_answer_for_others: boolean
+  /** Age bands guests are asked for when adding a child: any of baby, child, teen. Empty = not asked. */
+  age_bands: ('baby' | 'child' | 'teen')[]
+  /** The planner's free-text companion policy, shown on the page (not enforced). */
+  companion_note: string | null
   created_at: string
   updated_at: string
   // Migration 026: page content

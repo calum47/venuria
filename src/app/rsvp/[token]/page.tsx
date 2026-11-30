@@ -22,7 +22,7 @@ type Props = {
  * Public RSVP page (migrations 025 + 026). Not under proxy.ts protection: guests
  * have no account. Reads with the service-role client, and only ever exposes
  * what the guest needs: venue name, event date, the planner's welcome text and
- * page content, the deadline and whether a plus-one may be added. Images come
+ * page content, the deadline and whether guests may add or answer for other people. Images come
  * from a private bucket as 1-hour signed URLs. A wrong, switched-off or expired
  * link all show the same "closed" page, so the page cannot be used to probe tokens.
  *
@@ -93,7 +93,10 @@ export default async function RsvpPage({ params, searchParams }: Props) {
           welcomes={Object.fromEntries(LANGS.map((l) => [l, pickText(cfg.translations, l, 'welcome_message', cfg.welcome_message)])) as Record<Lang, string | null>}
           coupleNames={project?.couple_names ?? null}
           deadline={cfg.deadline}
-          allowPlusOne={cfg.allow_plus_one}
+          allowNewPeople={cfg.allow_plus_one}
+          allowAnswerForOthers={cfg.allow_answer_for_others}
+          ageBands={cfg.age_bands}
+          companionNotes={Object.fromEntries(LANGS.map((l) => [l, pickText(cfg.translations, l, 'companion_note', cfg.companion_note)])) as Record<Lang, string | null>}
           venueName={venueName}
           eventDate={project?.event_date ?? null}
           contents={Object.fromEntries(LANGS.map((l) => [l, buildPublicContent(cfg, photos, hotels, urls, l, (eventRows ?? []) as DbRsvpEvent[])])) as Record<Lang, PublicContent>}

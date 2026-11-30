@@ -25,7 +25,7 @@ function hexRgb(hex: string): [number, number, number] {
 /** Builds the PDF in memory. Works in the browser and in Node (used by the tests). */
 export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
   const { t, locale } = opts
-  const AGE_LABEL = { adult: t('ageAdult'), child: t('ageChild'), baby: t('ageBaby') } as const
+  const AGE_LABEL = { adult: t('ageAdult'), teen: t('ageTeen'), child: t('ageChild'), baby: t('ageBaby') } as const
   const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' }) as Doc
   const style = opts.style ?? DEFAULT_PDF_STYLE
   const fontInfo = fontOption(style.font)
@@ -418,7 +418,7 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
         total: g.length,
         vip: count((x) => x.vip),
         speeches: count((x) => x.speech),
-        children: count((x) => x.ageGroup === 'child'),
+        children: count((x) => x.ageGroup === 'child' || x.ageGroup === 'teen'),
         babies: count((x) => x.ageGroup === 'baby'),
         dietary: count((x) => !!x.dietary?.trim()),
       }),

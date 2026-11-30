@@ -1,5 +1,5 @@
 import { supabase } from './client'
-import type { DbGuest, DbProjectRsvp } from '@/types/db'
+import type { DbGuest, DbGuestLink, DbProjectRsvp } from '@/types/db'
 import type { RsvpStatus } from '@/lib/rsvp'
 import { newReadableToken, type RsvpLinkSeed } from '@/lib/rsvpLink'
 
@@ -11,7 +11,12 @@ export type RsvpSettings = {
   enabled: boolean
   deadline: string | null
   welcome_message: string | null
+  /** Guests may add people who are not on the list. */
   allow_plus_one: boolean
+  /** Guests may answer for people on the list, in the same submission. */
+  allow_answer_for_others: boolean
+  age_bands: ('baby' | 'child' | 'teen')[]
+  companion_note: string | null
   default_lang: 'es' | 'en' | 'fr'
   section_order: string[]
 }
@@ -53,6 +58,9 @@ export async function saveRsvpSettings(projectId: string, s: RsvpSettings): Prom
         deadline: s.deadline || null,
         welcome_message: s.welcome_message?.trim() || null,
         allow_plus_one: s.allow_plus_one,
+        allow_answer_for_others: s.allow_answer_for_others,
+        age_bands: s.age_bands,
+        companion_note: s.companion_note?.trim() || null,
         default_lang: s.default_lang,
         section_order: s.section_order,
       },
@@ -89,11 +97,40 @@ export async function setGuestRsvp(id: string, status: RsvpStatus | null): Promi
   return data as DbGuest
 }
 
-/** The planner has looked at a guest who was added through the link. */
+/** The planner has looked at a guest who was added or changed through the link: every reason is cleared. */
 export async function markRsvpReviewed(id: string): Promise<DbGuest> {
-  const { data, error } = await supabase.from('guests').update({ rsvp_needs_review: false }).eq('id', id).select('*').single()
+  const { data, error } = await supabase.from('guests').update({ rsvp_needs_review: false, rsvp_review: [] }).eq('id', id).select('*').single()
   if (error) throw error
   return data as DbGuest
+}
+
+/**
+ * The couple said no to this person. Their link answers are still kept (as versions) but change nothing, and they
+ * are left out of the counts. Rejecting also clears the review flag. `rejected = false` takes it back.
+ */
+export async function setGuestRejected(id: string, rejected: boolean): Promise<DbGuest> {
+  const patch = rejected
+    ? { invitation_status: 'rejected' as const, rsvp_needs_review: false, rsvp_review: [] }
+    : { invitation_status: 'invited' as const }
+  const { data, error } = await supabase.from('guests').update(patch).eq('id', id).select('*').single()
+  if (error) throw error
+  return data as DbGuest
+}
+
+// ── Links between guests (migration 069) ────────────────────────────────────
+
+/** partner: stored once, smaller id first. parent: `a` is the parent. companion: `a` is the guest who brought `b`. */
+export async function addGuestLink(projectId: string, a: string, b: string, relation: DbGuestLink['relation']): Promise<DbGuestLink> {
+  if (a === b) throw new Error('A guest cannot be linked to themselves')
+  const [guest_a, guest_b] = relation === 'partner' && a > b ? [b, a] : [a, b]
+  const { data, error } = await supabase.from('guest_links').insert({ project_id: projectId, guest_a, guest_b, relation }).select('*').single()
+  if (error) throw error
+  return data as DbGuestLink
+}
+
+export async function deleteGuestLink(id: string): Promise<void> {
+  const { error } = await supabase.from('guest_links').delete().eq('id', id)
+  if (error) throw error
 }
 
 // ── Page content (migration 026) ────────────────────────────────────────────

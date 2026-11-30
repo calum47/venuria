@@ -60,7 +60,7 @@ export function importKind(file: { name: string; type: string }): ImportKind | n
 
 export const IMPORT_ACCEPT = '.txt,.csv,.pdf'
 
-export type ImportAge = 'adult' | 'child' | 'baby'
+export type ImportAge = 'adult' | 'teen' | 'child' | 'baby'
 
 /** One guest as read from a file. `family` is a key into ImportResult.families ('' = none). */
 export type ImportGuest = {

@@ -32,7 +32,7 @@ export type PdfGuest = {
   name: string
   vip: boolean
   speech: boolean
-  ageGroup: 'adult' | 'child' | 'baby'
+  ageGroup: 'adult' | 'teen' | 'child' | 'baby'
   dietary: string | null
   notes: string | null
   family: string | null

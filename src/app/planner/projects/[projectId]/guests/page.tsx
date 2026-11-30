@@ -9,7 +9,7 @@ import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
 import { GUEST_PHOTOS_BUCKET, buildSeatIndex } from '@/lib/guests'
 import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
-import type { DbGuest, DbGuestFamily, DbGuestStay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
 import GuestsApp from './GuestsApp'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
@@ -55,7 +55,7 @@ export default async function GuestsPage({
   if (!project) notFound()
   const access = await getProjectAccess(supabase, projectId)
 
-  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes] = await Promise.all([
+  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes, linksRes, versionsRes] = await Promise.all([
     supabase.from('guests').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_families').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_stays').select('*').eq('project_id', projectId).order('night'),
@@ -68,6 +68,8 @@ export default async function GuestsPage({
     supabase.from('project_rsvp_photos').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('project_rsvp_hotels').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('project_rsvp_events').select('*').eq('project_id', projectId).order('event_date', { nullsFirst: false }).order('starts_at', { nullsFirst: false }).order('position'),
+    supabase.from('guest_links').select('*').eq('project_id', projectId),
+    supabase.from('guest_rsvp_versions').select('*').eq('project_id', projectId).order('id', { ascending: false }).limit(5000),
   ])
 
   const objects = objectsRes.data ?? []
@@ -89,7 +91,7 @@ export default async function GuestsPage({
   }
 
   const loadError =
-    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? catalogRes.error
+    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? linksRes.error ?? versionsRes.error ?? catalogRes.error
   const rsvpCfg = (rsvpRes.data ?? null) as DbProjectRsvp | null
   const rsvpPhotos = (rsvpPhotosRes.data ?? []) as DbRsvpPhoto[]
   const rsvpHotels = (rsvpHotelsRes.data ?? []) as DbRsvpHotel[]
@@ -135,6 +137,8 @@ export default async function GuestsPage({
           initialGuests={guests}
           initialFamilies={(familiesRes.data ?? []) as DbGuestFamily[]}
           initialStays={(staysRes.data ?? []) as DbGuestStay[]}
+          initialLinks={(linksRes.data ?? []) as DbGuestLink[]}
+          initialVersions={(versionsRes.data ?? []) as DbGuestRsvpVersion[]}
           seats={seats}
           initialSelectedId={guests.some((g) => g.id === preselect) ? preselect : null}
           initialPhotoUrls={photoUrls}
