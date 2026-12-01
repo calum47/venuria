@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbThreadNote, DbVendorThread } from '@/types/db'
+import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbVendorThread } from '@/types/db'
 import {
   createPayment,
   createPayments,
   deletePayment,
   deleteProjectDocument,
   getDocumentUrl,
+  linkPaymentsToVendor,
   copyPdfObject,
   registerDocument,
   removeStagedPdf,
@@ -38,6 +39,7 @@ import PdfImportReview from './PdfImportReview'
 import { stageFromDocument, stagePdf, type StagedPdf } from './pdfStaging'
 import { UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import { requestBellRefresh } from '@/lib/notifications'
+import VendorResolveDialog, { vendorKey, type VendorRef } from './VendorResolveDialog'
 
 const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-sm text-gray-600 hover:bg-gray-100'
 
@@ -51,18 +53,42 @@ type Props = {
   initialView: View
   initialPayments: DbProjectPayment[]
   initialDocuments: DbProjectDocument[]
-  /** The team's vendor list (team_vendors): suggestions while typing, and the current name of linked vendors. */
-  vendors: { id: string; name: string }[]
+  /** The team's vendor list (team_vendors): suggestions while typing, the current name of linked vendors, and the list every payment's vendor must come from. */
+  vendors: DbTeamVendor[]
+  /** The team's category list (migration 075), for vendors added from this page. */
+  categories: DbTeamCategory[]
   /** Venuria vendors tagged on this project, their request threads and notes (migration 061). */
   projectVendors: { id: string; name: string }[]
   threads: DbVendorThread[]
   notes: DbThreadNote[]
 }
 
-export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialPayments, initialDocuments, vendors, projectVendors, threads, notes }: Props) {
+export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes }: Props) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
-  const vendorNameById = useMemo(() => new Map(vendors.map((v) => [v.id, v.name])), [vendors])
+  const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
+  const vendorNameById = useMemo(() => new Map(vendorList.map((v) => [v.id, v.name])), [vendorList])
+  // Names typed that are not on the team list wait here until the planner adds or matches them.
+  const [resolving, setResolving] = useState<{ names: string[]; done: (m: Map<string, VendorRef> | null) => void } | null>(null)
+
+  /**
+   * Every payment needs a vendor from the team list. Returns typed-name key → vendor for all `names`,
+   * asking the planner about the ones not on the list; null if they cancel.
+   */
+  const resolveVendors = (names: string[]): Promise<Map<string, VendorRef> | null> => {
+    const known = new Map(vendorList.map((v) => [vendorKey(v.name), { id: v.id, name: v.name }]))
+    const unknown = [...new Map(names.filter((n) => !known.has(vendorKey(n))).map((n) => [vendorKey(n), n])).values()]
+    if (unknown.length === 0) return Promise.resolve(known)
+    return new Promise((resolve) =>
+      setResolving({
+        names: unknown,
+        done: (m) => {
+          setResolving(null)
+          resolve(m ? new Map([...known, ...m]) : null)
+        },
+      }),
+    )
+  }
   /** A linked vendor shows its current name (it may have been renamed since the payment was saved). */
   const vendorOf = (p: DbProjectPayment) => (p.vendor_id ? vendorNameById.get(p.vendor_id) : undefined) ?? p.vendor_name
   // numeric(12,2) can arrive as a string from some clients — normalise once.
@@ -145,8 +171,11 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   const replacePayment = (p: DbProjectPayment) =>
     setPayments((cur) => cur.map((x) => (x.id === p.id ? { ...p, amount: Number(p.amount) } : x)))
 
-  const savePayment = (id: string | null, v: PaymentInput, pdf?: PendingPdf) =>
+  const savePayment = (id: string | null, typed: PaymentInput, pdf?: PendingPdf) =>
     run(id ?? 'new', async () => {
+      const vendors = await resolveVendors([typed.vendorName])
+      if (!vendors) return
+      const v = { ...typed, vendorName: vendors.get(vendorKey(typed.vendorName))!.name }
       if (id) {
         replacePayment(await updatePayment(id, v))
         setEditingId(null)
@@ -215,10 +244,13 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     setImporting(null)
   }
 
-  const saveImport = (inputs: PaymentInput[], pdf: { kind: DbDocumentKind; label: string }) => {
+  const saveImport = (typed: PaymentInput[], pdf: { kind: DbDocumentKind; label: string }) => {
     if (importing?.stage !== 'review') return
     const staged = importing.staged
     return run('import', async () => {
+      const vendors = await resolveVendors(typed.map((x) => x.vendorName))
+      if (!vendors) return
+      const inputs = typed.map((x) => ({ ...x, vendorName: vendors.get(vendorKey(x.vendorName))!.name }))
       // One insert for all rows: they are all saved or none are.
       const created = await createPayments(projectId, inputs)
       setPayments((cur) => [...cur, ...created.map((p) => ({ ...p, amount: Number(p.amount) }))])
@@ -258,6 +290,17 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       }
     })
   }
+
+  /** An older payment whose vendor is not on the list: add or match it, then link every payment of this project with that name. */
+  const linkUnlisted = (name: string) =>
+    run(`link:${vendorKey(name)}`, async () => {
+      const vendors = await resolveVendors([name])
+      if (!vendors) return
+      const vendor = vendors.get(vendorKey(name))!
+      const rawNames = [...new Set(payments.filter((x) => !x.vendor_id && vendorKey(x.vendor_name) === vendorKey(name)).map((x) => x.vendor_name))]
+      const linked = await linkPaymentsToVendor(projectId, rawNames, vendor.id)
+      for (const p of linked) replacePayment(p)
+    })
 
   const markPaid = (id: string) =>
     run(id, async () => {
@@ -344,7 +387,11 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-gray-900">
                   {showVendor ? <><span className="font-medium">{vendorOf(p)}</span> — {p.label}</> : <span className="font-medium">{p.label}</span>}
-                  {!p.vendor_id && <span className="ml-2 text-[11px] text-gray-400">{t('notInVendorList')}</span>}
+                  {!p.vendor_id && (
+                    <button type="button" onClick={() => linkUnlisted(p.vendor_name)} disabled={busy === `link:${vendorKey(p.vendor_name)}`} className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800 hover:bg-amber-100">
+                      {t('notInVendorListFix')}
+                    </button>
+                  )}
                 </p>
                 {p.notes && <p className="text-xs text-gray-500 mt-0.5">{p.notes}</p>}
               </div>
@@ -409,12 +456,22 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     <div className="space-y-6">
       {/* Vendor suggestions for every payment form on this page; PaymentFields points its vendor input at this id. */}
       <datalist id="team-vendor-names">
-        {vendors.map((v) => (
+        {vendorList.map((v) => (
           <option key={v.id} value={v.name} />
         ))}
       </datalist>
       {error && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
+      {resolving && (
+        <VendorResolveDialog
+          teamId={teamId}
+          names={resolving.names}
+          vendors={vendorList}
+          categories={categories}
+          onCreated={(v) => setVendorList((cur) => [...cur, v].sort((a, b) => a.name.localeCompare(b.name)))}
+          onDone={resolving.done}
+        />
       )}
 
       {/* ── Totals ── */}

@@ -1226,7 +1226,6 @@
     "payNotAttached": "The payment was saved, but the PDF could not be attached: {error} Use “Attach receipt” to add it again.",
     "paymentsNotAttached": "The payments were saved, but the PDF could not be attached to: {list}. Use “Attach receipt” on {count, plural, one {that payment} other {those payments}} to add it again.",
     "validPaymentDate": "Enter a valid payment date.",
-    "notInVendorList": "not in vendor list",
     "dueOn": "Due {date}",
     "markUnpaid": "Mark unpaid",
     "paidOn": "Paid on",
@@ -1315,7 +1314,17 @@
     "attachShort": "Attach files",
     "attachFiles": "Attach files for the vendor",
     "attachHint": "Pictures or PDFs. The vendor sees them in this request.",
-    "attachingProgress": "Uploading {done} of {total}…"
+    "attachingProgress": "Uploading {done} of {total}…",
+    "notInVendorListFix": "Not in vendor list · fix",
+    "vendorResolveTitle": "Vendor not on your list",
+    "vendorResolveIntro": "Every payment needs a vendor from your team's list, so the budget can group it by category. Add it as a new vendor, or say which vendor it is.",
+    "vendorResolveAddNew": "Add as a new vendor",
+    "vendorResolveCategory": "Choose a category",
+    "vendorResolveExisting": "It's a vendor already on the list",
+    "vendorResolvePick": "Choose the vendor",
+    "vendorResolveConfirm": "Continue",
+    "vendorResolveNeedCategory": "Choose a category for «{name}».",
+    "vendorResolveNeedVendor": "Choose which vendor «{name}» is."
   },
   "Timetable": {
     "startInvalid": "Start time is not a time (try 18:30).",

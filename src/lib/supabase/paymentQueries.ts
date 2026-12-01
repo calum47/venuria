@@ -69,6 +69,23 @@ export async function updatePayment(id: string, input: PaymentInput): Promise<Db
   return data as DbProjectPayment
 }
 
+/**
+ * Links this project's unlinked payments written as any of `vendorNames` to a team vendor, keeping the
+ * typed text (the link trigger accepts a vendor of the same team; setting only vendor_id is not logged).
+ */
+export async function linkPaymentsToVendor(projectId: string, vendorNames: string[], vendorId: string): Promise<DbProjectPayment[]> {
+  if (vendorNames.length === 0) return []
+  const { data, error } = await supabase
+    .from('project_payments')
+    .update({ vendor_id: vendorId })
+    .eq('project_id', projectId)
+    .is('vendor_id', null)
+    .in('vendor_name', vendorNames)
+    .select('*')
+  if (error) throw error
+  return (data ?? []) as DbProjectPayment[]
+}
+
 /** paidAt = 'YYYY-MM-DD' marks it paid on that day; null marks it unpaid again. */
 export async function setPaymentPaid(id: string, paidAt: string | null): Promise<DbProjectPayment> {
   const { data, error } = await supabase

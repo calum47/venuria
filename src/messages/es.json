@@ -1226,7 +1226,6 @@
     "payNotAttached": "El pago se ha guardado, pero no se ha podido adjuntar el PDF: {error} Usa «Adjuntar recibo» para añadirlo de nuevo.",
     "paymentsNotAttached": "Los pagos se han guardado, pero no se ha podido adjuntar el PDF a: {list}. Usa «Adjuntar recibo» en {count, plural, one {ese pago} other {esos pagos}} para añadirlo de nuevo.",
     "validPaymentDate": "Introduce una fecha de pago válida.",
-    "notInVendorList": "no está en la lista de proveedores",
     "dueOn": "Vence el {date}",
     "markUnpaid": "Marcar como no pagado",
     "paidOn": "Pagado el",
@@ -1315,7 +1314,17 @@
     "attachShort": "Adjuntar archivos",
     "attachFiles": "Adjuntar archivos para el proveedor",
     "attachHint": "Imágenes o PDF. El proveedor los ve en esta solicitud.",
-    "attachingProgress": "Subiendo {done} de {total}…"
+    "attachingProgress": "Subiendo {done} de {total}…",
+    "notInVendorListFix": "No está en proveedores · arreglar",
+    "vendorResolveTitle": "Proveedor que no está en tu lista",
+    "vendorResolveIntro": "Cada pago necesita un proveedor de la lista de tu equipo, para que el presupuesto lo agrupe por categoría. Añádelo como proveedor nuevo o indica qué proveedor es.",
+    "vendorResolveAddNew": "Añadir como proveedor nuevo",
+    "vendorResolveCategory": "Elige una categoría",
+    "vendorResolveExisting": "Es un proveedor que ya está en la lista",
+    "vendorResolvePick": "Elige el proveedor",
+    "vendorResolveConfirm": "Continuar",
+    "vendorResolveNeedCategory": "Elige una categoría para «{name}».",
+    "vendorResolveNeedVendor": "Elige qué proveedor es «{name}»."
   },
   "Timetable": {
     "startInvalid": "La hora de inicio no es una hora válida (prueba con 18:30).",
