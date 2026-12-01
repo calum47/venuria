@@ -20,8 +20,8 @@ export default function JoinForm({ token, teamName, roleLabel }: { token: string
     if (problem) return setError(problem)
     if (password !== confirm) return setError(t('passwordsDonTMatch'))
     startTransition(async () => {
-      const r = await acceptInvite(fd)
-      if (r?.error) setError(r.error)
+      const result = await acceptInvite(fd)
+      if (result?.error) setError(result.error)
     })
   }
 

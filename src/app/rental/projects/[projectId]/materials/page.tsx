@@ -19,9 +19,9 @@ export default async function VendorMaterialsPage({ params }: { params: Promise<
   const tcat = await getTranslations('Categories')
   const tc = await getTranslations('Common')
   const supabase = await createClient()
-  const v = await loadVendorProject(supabase, projectId)
-  if (!v) return <main className="p-8"><p className="text-sm text-gray-500">{t('noAccess')}</p></main>
-  const { ctx, project } = v
+  const vendorProject = await loadVendorProject(supabase, projectId)
+  if (!vendorProject) return <main className="p-8"><p className="text-sm text-gray-500">{t('noAccess')}</p></main>
+  const { ctx, project } = vendorProject
   const title = projectTitle(project.couple_names, project.venueName ?? tc('unknownVenue'))
 
   const objects = await getAllLayoutObjectsForProject(projectId, supabase)

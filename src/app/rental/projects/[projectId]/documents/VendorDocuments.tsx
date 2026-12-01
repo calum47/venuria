@@ -80,10 +80,10 @@ export default function VendorDocuments({ projectId, teamId, companyName, thread
   const toggleThread = (id: string, wasOpen: boolean) => {
     if (!wasOpen) void vendorMarkThreadSeen(id).then(requestBellRefresh)
     setOpenThreads((cur) => {
-      const n = new Set(cur)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
+      const next = new Set(cur)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
     })
   }
 
@@ -91,8 +91,8 @@ export default function VendorDocuments({ projectId, teamId, companyName, thread
     run(threadId, async () => {
       const body = (draft[threadId] ?? '').trim()
       if (!body) return
-      const r = await vendorAddNote(projectId, threadId, body)
-      if (r.error) throw new Error(r.error)
+      const result = await vendorAddNote(projectId, threadId, body)
+      if (result.error) throw new Error(result.error)
       setDraft((cur) => ({ ...cur, [threadId]: '' }))
       requestBellRefresh()
       router.refresh()

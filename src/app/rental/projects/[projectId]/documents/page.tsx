@@ -7,26 +7,22 @@ import type { DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db
 import { loadVendorProject } from '../loadVendorProject'
 import VendorDocuments from './VendorDocuments'
 
-/**
- * The vendor's side of the document exchange (migration 062): its request threads on this project, the notes
- * chat, the files the planner shared with it and the ones it sent. Row-level security does the filtering: a
- * vendor only gets threads of its own company, and documents tagged to it AND shared with it.
- */
+/** The vendor's side of the document exchange: its request threads, notes chat, and files shared both ways. RLS limits it to the vendor's own company's threads and documents shared with it. */
 export default async function VendorDocumentsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
   const t = await getTranslations('VendorDocs')
   const tv = await getTranslations('VendorProjects')
   const tc = await getTranslations('Common')
   const supabase = await createClient()
-  const v = await loadVendorProject(supabase, projectId)
-  if (!v) {
+  const vendorProject = await loadVendorProject(supabase, projectId)
+  if (!vendorProject) {
     return (
       <main className="min-h-screen bg-gray-50 p-8">
         <p className="text-sm text-gray-500">{tv('noAccess')}</p>
       </main>
     )
   }
-  const { ctx, project } = v
+  const { ctx, project } = vendorProject
   const [{ data: teamRow }, { data: threads }, { data: documents }, { data: notes }] = await Promise.all([
     supabase.from('projects').select('team_id').eq('id', projectId).maybeSingle(),
     supabase.from('project_vendor_threads').select('id, project_id, rental_company_id, title, quantity').eq('project_id', projectId).order('created_at'),

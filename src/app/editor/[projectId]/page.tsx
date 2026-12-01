@@ -293,13 +293,8 @@ export default function EditorPage() {
       ?? catalogItems.find((i) => i.name.toLowerCase().includes('chair'))
 
     const isRound = tableItem.name.toLowerCase().includes('round')
-    // A Sweetheart Table seats the couple side-by-side facing the room, not
-    // one at each end — the default "all-sides" proportional split (used by
-    // every other table) would put 1 chair top + 1 bottom for a 2-seat table,
-    // which is wrong for this specific table. Force both chairs onto one edge
-    // instead, via the same per-side mechanism the properties panel already
-    // exposes (chairSides) — so it's correct on drop and still fully
-    // editable afterwards through the existing Top/Bottom/Left/Right toggles.
+        // A Sweetheart Table seats the couple side by side facing the room, so both chairs go on one edge (via chairSides)
+        // instead of the default top+bottom split. Still editable afterwards with the Top/Bottom/Left/Right toggles.
     const isSweetheart = tableItem.name === 'Sweetheart Table'
 
     useLayoutStore.getState().addObject(tableObject)

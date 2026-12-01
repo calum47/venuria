@@ -6,12 +6,9 @@ import { passwordProblem } from '@/lib/passwordPolicy'
 import { getTranslations } from 'next-intl/server'
 
 /**
- * Admin sets a temporary password on someone else's login (forgotten password, locked out).
- *
- * The caller's own session is checked first: the service-role client used below bypasses RLS, so this
- * check is the only thing between "any signed-in user" and "change anyone's password".
- * The password is only ever used for this one Auth call: it is not stored, logged or returned.
- * Supabase Auth keeps only a one-way hash of it, like for every other password.
+ * Admin sets a temporary password on someone else's login. The caller's own session is checked first: the service-role client
+ * below bypasses RLS, so that check is the only thing stopping any signed-in user. The password is used for this one Auth call only
+ * (not stored, logged or returned).
  */
 export async function POST(request: Request) {
   const t = await getTranslations('Errors')

@@ -4,10 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { DOCUMENTS_BUCKET, MAX_PDF_BYTES } from '@/lib/payments'
 import { extractWithClaude } from '@/lib/pdfPaymentsServer'
 
-// Reads payment details (vendor, amount, due date…) out of a PDF already uploaded to the
-// private project-documents bucket. The browser never sees the API key and never talks to
-// Anthropic: it sends the storage path, this route downloads the file AS THE SIGNED-IN USER
-// (so the bucket's RLS decides whether they may read it) and asks Claude to extract.
+// Extracts payment details (vendor, amount, due date…) from a PDF already in the private project-documents bucket.
+// The browser never sees the API key: it sends the storage path, and this route downloads the file AS THE SIGNED-IN USER (bucket RLS decides) and asks Claude.
 
 export const runtime = 'nodejs'
 // PDF reading can take several seconds. Vercel caps this by plan; the value is a ceiling, not a promise.

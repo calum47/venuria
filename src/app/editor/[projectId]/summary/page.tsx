@@ -131,11 +131,8 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
     .map((id) => {
       const item = catalogById.get(id)
       const used = usedCounts.get(id) ?? 0
-      // Stock tracking covers tables, chairs and the table-setting categories (plates,
-      // cutlery, glassware, candles, flowers). Everything else (decorations) has no
-      // catalog_item_stock rows, so venueStock reads as 0 and every unit would look like
-      // a "shortfall." Track that distinction so the UI can show "not tracked" instead
-      // of a false shortfall for categories that were never in scope for stock.
+            // Stock is tracked only for tables, chairs and table-setting categories. Other items (decorations) have no
+            // catalog_item_stock rows, so venueStock would read 0 and look like a shortfall; flag them "not tracked" instead.
       const isStockTracked = !!item && STOCK_TRACKED_CATEGORIES.includes(item.category)
       const venueStock = venueStockById.get(id) ?? 0
       const rentedQty = (rentalAvailabilityByItem.get(id) ?? []).reduce((a, o) => a + (o.status === 'pending' ? o.chosen : o.granted), 0)

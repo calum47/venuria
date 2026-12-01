@@ -2,12 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
- * Public endpoint behind the landing page's "Request a demo" form. Stores the request in public.demo_requests
- * using the service role (the table has no browser-facing policies).
- *
- * Spam protection is deliberately light: a hidden "website" field that real people never fill in, strict length
- * limits, and a per-IP cap kept in memory. The in-memory cap only holds within one server instance (serverless
- * instances don't share it), so it slows a casual abuser but is not a hard limit.
+ * Public endpoint behind the landing page's "Request a demo" form; stores into public.demo_requests via the service role.
+ * Spam protection is light: a hidden "website" honeypot field, length limits, and a per-IP cap in memory (per server instance only,
+ * so it slows casual abuse but is not a hard limit).
  */
 
 const ROLES = ['planner', 'venue', 'rental', 'other'] as const

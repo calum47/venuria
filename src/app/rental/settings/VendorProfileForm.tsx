@@ -28,8 +28,8 @@ export default function VendorProfileForm({ initial }: { initial: Initial }) {
     setError(null)
     setSaved(false)
     startTransition(async () => {
-      const r = await saveVendorProfile(fd)
-      if (r.error) setError(r.error)
+      const result = await saveVendorProfile(fd)
+      if (result.error) setError(result.error)
       else setSaved(true)
     })
   }

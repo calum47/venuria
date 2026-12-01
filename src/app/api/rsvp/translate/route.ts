@@ -4,10 +4,8 @@ import { translateTexts } from '@/lib/rsvpTranslateServer'
 import { TRANSLATED_FIELDS, mergeTranslations, needsTranslation } from '@/lib/rsvpTranslations'
 
 /**
- * Translates the planner's RSVP page text for a project into ES / EN / FR and stores it (migration 055).
- * Called by the planner's browser after saving text. Everything is read and written with the planner's own session,
- * so row-level security decides whether they may touch this project. Only text without an up-to-date translation
- * is sent to Claude, so calling it when nothing changed costs nothing.
+ * Translates the planner's RSVP page text into ES / EN / FR and stores it. Read and written with the planner's own session, so RLS
+ * decides access. Only text without an up-to-date translation is sent to Claude, so a no-change call costs nothing.
  */
 export const runtime = 'nodejs'
 export const maxDuration = 60

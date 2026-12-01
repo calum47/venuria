@@ -16,15 +16,15 @@ export default async function VendorProjectHubPage({ params }: { params: Promise
   const tc = await getTranslations('Common')
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
-  const v = await loadVendorProject(supabase, projectId)
-  if (!v) {
+  const vendorProject = await loadVendorProject(supabase, projectId)
+  if (!vendorProject) {
     return (
       <main className="min-h-screen bg-gray-50 p-8">
         <p className="text-sm text-gray-500">{t('noAccess')}</p>
       </main>
     )
   }
-  const { ctx, project } = v
+  const { ctx, project } = vendorProject
   const venue = project.venueName ?? tc('unknownVenue')
 
   return (

@@ -7,13 +7,7 @@ import { getTranslations } from 'next-intl/server'
 
 type Params = { token: string }
 
-/**
- * Public invite landing page (Phase 22b). Not under proxy.ts protection —
- * the recipient has no account yet. Reads the invite with the service-role
- * client (no RLS path exists for an outsider, by design) but only ever
- * exposes the team name and role; the token itself is what the visitor
- * already holds.
- */
+/** Public invite landing page (outside proxy.ts: the recipient has no account). Reads the invite with the service role but exposes only the team name and role. */
 export default async function JoinPage({ params }: { params: Promise<Params> }) {
   const t = await getTranslations('Join')
   const { token } = await params

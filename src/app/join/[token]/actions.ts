@@ -10,16 +10,9 @@ function generatePlannerCode() {
 }
 
 /**
- * Accept an invite: create the auth user + planner row in the invite's team,
- * consume the token. Service-role throughout — there is no session yet.
- *
- * Double-use is prevented by the conditional UPDATE that consumes the token
- * (`used_at is null and expires_at > now()`): two concurrent submissions
- * race on that row and exactly one wins. The loser sees "already used".
- *
- * Order matters: consume the token FIRST (cheap, reversible), then create
- * the login. If the planner insert fails after the auth user exists, the
- * auth user is deleted and the token is released again.
+ * Accepts an invite: creates the auth user + planner row in the invite's team and consumes the token. Service-role (no session yet).
+ * A conditional UPDATE (`used_at is null and expires_at > now()`) consumes the token, so concurrent submissions have exactly one winner.
+ * The token is consumed FIRST (cheap, reversible); if the planner insert then fails, the auth user is deleted and the token released.
  */
 export async function acceptInvite(formData: FormData): Promise<{ error?: string }> {
   const t = await getTranslations('Errors')

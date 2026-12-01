@@ -47,9 +47,9 @@ export default function SourcingCell({
     setError(null)
     setValues((v) => ({ ...v, [o.companyId]: qty }))
     startTransition(async () => {
-      const r = await setItemSource(projectId, itemId, o.companyId, qty)
-      if (r.error) {
-        setError(r.error)
+      const result = await setItemSource(projectId, itemId, o.companyId, qty)
+      if (result.error) {
+        setError(result.error)
         setValues((v) => ({ ...v, [o.companyId]: o.chosen }))
       }
     })

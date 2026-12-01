@@ -3,14 +3,10 @@ import { createClient } from '@/lib/supabase/server'
 import { isShortMapsHost, parseMapsUrl, unwrapConsent, type LatLng } from '@/lib/mapLocation'
 
 /**
- * Finds a place's position for the RSVP map, from a Google Maps link and/or an address.
- * Planners only (any signed-in user; guests never reach this). The planner's browser calls it when they save,
- * and stores the result: guests viewing the page cause no lookups.
- *
- * Order: position inside the link → short link followed to its real address (server side, only the two short-link
- * hosts are ever fetched, so this cannot be pointed at other sites) → the place name from the link → the address.
- * Address and name lookups use OpenStreetMap's public Nominatim service, whose policy asks for a real
- * User-Agent and at most one request per second; a few lookups per save is well inside that.
+ * Finds a place's position for the RSVP map from a Google Maps link and/or an address. Planners only; called on save, and the
+ * result is stored, so guests cause no lookups.
+ * Order: position in the link → short link followed server-side (only the two short-link hosts are ever fetched) → place name
+ * from the link → the address. Name/address lookups use OpenStreetMap Nominatim (real User-Agent, max 1 request/second).
  */
 
 type Result = { ok: true; lat: number; lng: number; source: 'link' | 'link-name' | 'address' } | { ok: false; reason: 'none' | 'unreachable' }

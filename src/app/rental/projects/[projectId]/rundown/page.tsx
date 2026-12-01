@@ -18,9 +18,9 @@ export default async function VendorRundownPage({ params }: { params: Promise<{ 
   const tc = await getTranslations('Common')
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
-  const v = await loadVendorProject(supabase, projectId)
-  if (!v) return <main className="p-8"><p className="text-sm text-gray-500">{tv('noAccess')}</p></main>
-  const { ctx, project } = v
+  const vendorProject = await loadVendorProject(supabase, projectId)
+  if (!vendorProject) return <main className="p-8"><p className="text-sm text-gray-500">{tv('noAccess')}</p></main>
+  const { ctx, project } = vendorProject
   const venueName = project.venueName ?? tc('unknownVenue')
   const title = projectTitle(project.couple_names, venueName)
 
