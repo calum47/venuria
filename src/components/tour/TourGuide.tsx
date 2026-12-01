@@ -35,17 +35,11 @@ function unionBox(names: string[]): Box | null {
 }
 
 /**
- * Guided tour for planners. Mounted once in the root layout so it survives navigation between pages.
- *
- * - Offers itself once, on /planner, to a planner who has never answered (stored in user_metadata).
- * - Started again from Settings via the START_TOUR_EVENT window event.
- * - Starting asks the server for the project to walk through: the planner's most recent own project, or,
- *   if they have none, a freshly created practice project (see tourActions.ts).
- * - Each step belongs to a route; the tour navigates there, waits for the spotlight target to render
- *   and skips the step if it never appears (e.g. the catalogue on a view-only project).
- * - Interactive steps (place a table, add a guest) exist only on the practice project. The page stays
- *   clickable during them and the step completes when the thing actually happens. Elsewhere the same
- *   steps just explain, so a real project is never changed by the tour.
+ * Guided tour for planners, mounted once in the root layout so it survives navigation.
+ * - Offered once on /planner to a planner who never answered (stored in user_metadata); restartable from Settings via START_TOUR_EVENT.
+ * - Starting asks the server for a project: the planner's latest own, or a new practice project (see tourActions.ts).
+ * - Each step has a route; the tour navigates, waits for the spotlight target, and skips the step if it never appears.
+ * - Interactive steps (place a table, add a guest) exist only on the practice project; elsewhere they just explain, so a real project is never changed.
  */
 export default function TourGuide() {
   const t = useTranslations('Tour')

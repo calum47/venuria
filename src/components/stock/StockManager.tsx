@@ -47,10 +47,7 @@ export default function StockManager({ ownerType, ownerId }: Props) {
   const [items, setItems] = useState<DbCatalogItem[]>([])
   const [quantities, setQuantities] = useState<Record<string, number>>({})
   const [savedQuantities, setSavedQuantities] = useState<Record<string, number>>({})
-  // Keyed by ownerId so a stale in-flight load (e.g. from a fast owner switch)
-  // can't overwrite state for the wrong owner — same "derive, don't reset"
-  // approach as FloorPlanCanvas/FloorPlanEditor's image-loading effects, so
-  // there's no synchronous setState at the top of the effect body.
+  // Keyed by ownerId so a stale in-flight load can't overwrite another owner's state (no sync setState in the effect body).
   const [loadedForOwnerId, setLoadedForOwnerId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)

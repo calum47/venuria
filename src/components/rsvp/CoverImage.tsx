@@ -5,10 +5,7 @@ import { PHONE_MAX_WIDTH, coverLayout, coverTransform, isDefaultView, type Cover
 
 export type CoverMetrics = { W: number; H: number; iw: number; ih: number }
 
-/**
- * The cover photo, framed by `view`. Fills its (positioned) parent. With the default view it is a plain
- * object-cover image, exactly as before; otherwise it is placed with the maths in lib/coverFrame.
- */
+/** The cover photo, framed by `view`. Fills its positioned parent. Default view = plain object-cover; otherwise placed with lib/coverFrame. */
 export default function CoverImage({ url, view, mobileView = null, forcePhone, onMetrics }: { url: string; view: CoverView; mobileView?: CoverView | null; /** Editor preview: true/false picks the framing; undefined = follow the screen width. */ forcePhone?: boolean; onMetrics?: (m: CoverMetrics) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const img = useRef<HTMLImageElement>(null)

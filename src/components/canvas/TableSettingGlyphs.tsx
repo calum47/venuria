@@ -5,17 +5,10 @@ import type { LayoutObject, TableSettingItem } from '@/types'
 import type { DbCatalogItem } from '@/types/db'
 import { cmToPixels } from '@/lib/utils/coordinates'
 
-// Draws a table's setting on the 2D floor plan, inside the table's own rotated
-// Group (origin = table centre). Everything is drawn at real catalog size.
-//
-//   per-seat items  → one place setting in front of every chair, pointing at the
-//                     table centre: plates (stacked), forks on the left, knives and
-//                     spoons on the right, glasses to the front-right
-//   per-table items → a row down the middle of the table: runner underneath,
-//                     then vases, candles, centrepieces
-//
-// All shapes are non-interactive (listening=false) so dragging and clicking the
-// table works exactly as before.
+// Draws a table's setting on the 2D plan inside its rotated Group (origin = table centre), at real catalog size.
+// Per-seat items: one place setting in front of each chair (plates, forks left, knives/spoons right, glasses front-right).
+// Per-table items: a row down the middle (runner, vases, candles, centrepieces).
+// Non-interactive (listening=false) so dragging and clicking the table is unaffected.
 
 type Props = {
   table: LayoutObject

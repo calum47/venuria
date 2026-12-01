@@ -20,20 +20,10 @@ type Line = { key: string; text: string }
 type Group = { actor: string; when: string; lines: Line[] }
 
 /**
- * Mounted in the editor once the project is loaded. Reads the user's previous
- * "last opened" stamp, fetches activity by OTHER users since then, stamps
- * "opened now", and shows a summary if there's anything to show.
- *
- * Order matters: read the old stamp → query → write the new stamp. Writing
- * first would hide everything.
- *
- * First-ever open of a project shows nothing (there's no "since" to diff
- * against) — it just sets the stamp so the next open works.
- *
- * Note (18 Sep 2026): until multi-planner access exists, the only "other
- * user" who can edit a planner's project is an admin — so in practice this
- * stays empty for now. The triggers still record history from today, so
- * nothing is lost for when teams arrive.
+ * Mounted in the editor once the project is loaded. Reads the user's previous "last opened" stamp, fetches activity
+ * by OTHER users since then, writes the new stamp, and shows a summary if there is any.
+ * Order matters: writing the stamp first would hide everything. First-ever open shows nothing and only sets the stamp.
+ * (18 Sep 2026: until multi-planner access exists, only an admin counts as another user, so this stays empty for now.)
  */
 export default function ProjectActivityModal({ projectId, rooms }: Props) {
   const t = useTranslations('Activity')
@@ -112,11 +102,8 @@ export default function ProjectActivityModal({ projectId, rooms }: Props) {
 }
 
 // ─── Aggregation ─────────────────────────────────────────────────────────────
-//
-// Raw rows are one-per-object. A planner dragging five tables around a room
-// should read as "moved 5 tables in Sala Principal", not five lines. Group by
-// actor + calendar day, then within that collapse by (entity, action, room)
-// into a count, keeping a couple of names for flavour.
+// Rows are one per object. Group by actor + day, then collapse by (entity, action, room) into a count,
+// so five moved tables read as one line.
 
 function aggregate(
   events: DbProjectActivity[],

@@ -63,10 +63,7 @@ export default function AutoArrangeModal({
     setIsRunning(true)
 
     try {
-      // Same "shared master item" chair resolution used everywhere else a
-      // table needs a default chair type (see handleChairCountConfirm in the
-      // editor page) — Auto-Arrange doesn't introduce a separate chair-type
-      // picker, it follows the existing convention.
+      // Default chair type: the shared master item, same as handleChairCountConfirm in the editor page.
       const chairCatalogItem =
         catalogItems.find((i) => i.category === 'chairs') ??
         catalogItems.find((i) => i.name.toLowerCase().includes('chair'))

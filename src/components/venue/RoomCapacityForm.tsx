@@ -19,22 +19,22 @@ export default function RoomCapacityForm({ room, onSaved }: Props) {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
 
-  const parse = (v: string): number | null | undefined => {
-    const x = v.trim()
-    if (x === '') return null
-    const n = Number(x)
-    return Number.isInteger(n) && n >= 0 && n <= 100000 ? n : undefined
+  const parse = (input: string): number | null | undefined => {
+    const trimmed = input.trim()
+    if (trimmed === '') return null
+    const count = Number(trimmed)
+    return Number.isInteger(count) && count >= 0 && count <= 100000 ? count : undefined
   }
 
   const save = async () => {
-    const s = parse(seated)
-    const st = parse(standing)
-    if (s === undefined || st === undefined) return setMessage({ ok: false, text: t('capacityWholeNumbers') })
+    const seatedCount = parse(seated)
+    const standingCount = parse(standing)
+    if (seatedCount === undefined || standingCount === undefined) return setMessage({ ok: false, text: t('capacityWholeNumbers') })
     setSaving(true)
     setMessage(null)
     try {
-      await updateRoomCapacity(room.id, s, st)
-      onSaved({ ...room, capacity_seated: s, capacity_standing: st })
+      await updateRoomCapacity(room.id, seatedCount, standingCount)
+      onSaved({ ...room, capacity_seated: seatedCount, capacity_standing: standingCount })
       setMessage({ ok: true, text: t('capacitySaved') })
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : t('capacitySaveFailed') })

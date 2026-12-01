@@ -17,7 +17,7 @@ export function DemoForm() {
     const form = new FormData(e.currentTarget)
     setState('sending')
     try {
-      const res = await fetch('/api/demo-request', {
+      const response = await fetch('/api/demo-request', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -31,7 +31,7 @@ export function DemoForm() {
           locale,
         }),
       })
-      setState(res.ok ? 'done' : res.status === 400 ? 'invalid' : 'error')
+      setState(response.ok ? 'done' : response.status === 400 ? 'invalid' : 'error')
     } catch {
       setState('error')
     }

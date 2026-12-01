@@ -28,13 +28,7 @@ const MIN_ZOOM = 0.1
 const MAX_ZOOM = 3
 const FRAME_MAX_HEIGHT = 600
 
-/**
- * NOTE: the parent (RoomFloorPlanManager) renders this with `key={room.id}`,
- * so React fully remounts it on room switch — that's what resets boundaryDraft/
- * obstaclesDraft/tool/etc back to this room's values instead of carrying over
- * the previous room's in-progress edits. Don't remove the key without adding
- * back an explicit reset path.
- */
+/** NOTE: the parent renders this with `key={room.id}` so a room switch remounts it and resets the drafts. Don't remove the key without an explicit reset. */
 export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props) {
   const t = useTranslations('Venue')
   const [tool, setTool] = useState<Tool>('view')
@@ -151,14 +145,9 @@ export default function FloorPlanEditor({ venueId, room, onRoomUpdated }: Props)
   // ─── Stage click handling per active tool ───────────────────────────────────
 
   /**
-   * getPointerPosition() returns the mouse position in Stage-space (raw canvas
-   * pixels, BEFORE the Stage's own scaleX/scaleY zoom transform is undone —
-   * Konva does not do that for you), and everything we draw lives inside
-   * <Layer x={STAGE_PADDING} y={STAGE_PADDING}>. So a raw stage position needs
-   * dividing by the current zoom, then shifting back by the padding, to land
-   * in the same native-pixel coordinate space every point is stored in
-   * (dragging is unaffected by this — Konva's node.x()/y() during a drag are
-   * already reported in that same undistorted local space regardless of zoom).
+   * getPointerPosition() is in raw Stage pixels (Konva doesn't undo the Stage zoom), and everything is drawn inside
+   * <Layer x={STAGE_PADDING} y={STAGE_PADDING}>. So divide by zoom, then subtract the padding, to get stored native-pixel coordinates.
+   * (Drag positions from node.x()/y() are already in that space.)
    */
   const getLayerPoint = (stage: Konva.Stage): Point2D => {
     const pos = stage.getPointerPosition()
@@ -713,10 +702,7 @@ function ObstacleShapeRender({
       closed
       {...shared}
       onDragEnd={(e) => {
-        // Group-less freeform drag: Konva reports the Line's own x/y offset
-        // (it starts at 0,0 since points are absolute), so that offset is the
-        // px delta to apply to every point, then reset the node back to 0,0
-        // since the points array itself now carries the new position.
+        // Freeform drag without a Group: the Line's own x/y offset (it starts at 0,0, points are absolute) is the delta for every point; then reset the node to 0,0.
         const deltaPx = { x: e.target.x(), y: e.target.y() }
         const deltaCm = { x: deltaPx.x * cmPerPx, y: deltaPx.y * cmPerPx }
         e.target.position({ x: 0, y: 0 })

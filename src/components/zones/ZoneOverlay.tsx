@@ -27,17 +27,10 @@ const HANDLE_RADIUS = 5
 const MIN_RECT_PX = 16
 
 /**
- * Rendered inside FloorPlanCanvas's Layer, after the grid and before the
- * furniture, so zones read as painted floor areas under the tables.
- *
- * View mode (editable=false): nothing listens, so clicks fall through to the
- * stage/furniture exactly as before zones existed.
- *
- * Edit mode: shapes are draggable (translate), the selected shape shows
- * handles (rect corners / polygon vertices), and an in-progress draft is
- * drawn while the planner is creating a new zone. Live feedback goes through
- * onChangeLocal; onCommit fires once at the end of a gesture so each drag is
- * one DB write, not hundreds.
+ * Rendered inside FloorPlanCanvas's Layer, after the grid and before the furniture (zones read as floor paint).
+ * View mode (editable=false): nothing listens, so clicks fall through.
+ * Edit mode: shapes drag, the selected one shows handles, and a draft shows while creating. onChangeLocal gives live feedback;
+ * onCommit fires once per gesture, so one drag = one DB write.
  */
 export default function ZoneOverlay({
   zones,

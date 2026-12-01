@@ -5,10 +5,9 @@ import { useTranslations } from 'next-intl'
 import { displayToIso, isoToDisplay } from '@/lib/dateInput'
 
 /**
- * A date box that always reads and writes dd/mm/yyyy, whatever the device's language or region
- * (a native <input type="date"> shows the device's own format and cannot be forced).
- * The value going in and out is an ISO date ("2027-05-21"), or '' while empty / incomplete / not a real date.
- * The calendar icon opens the device's own date picker as a shortcut.
+ * Date box that always shows dd/mm/yyyy (a native date input follows the device's format and can't be forced).
+ * Value in and out is an ISO date ("2027-05-21"), or '' while empty, incomplete or not a real date.
+ * The calendar icon opens the device's own picker.
  */
 export function DateField({
   id,

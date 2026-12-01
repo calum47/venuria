@@ -15,10 +15,7 @@ import {
   lineTotal,
 } from '@/lib/tableSetting'
 
-// Body of the "Table setting" section in the properties panel (the section title and
-// item count live in the panel's collapsible header). Applying a template copies its
-// items onto the table — or onto every eligible table in the current room; after that
-// each table is edited on its own and never changes the others.
+// Body of the "Table setting" section. Applying a template copies its items onto the table (or every eligible table in the room); each table is then edited on its own.
 
 type Props = {
   object: LayoutObject

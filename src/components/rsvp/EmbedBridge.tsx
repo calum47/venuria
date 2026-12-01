@@ -4,12 +4,10 @@ import { useEffect } from 'react'
 import { EMBED_HEIGHT_MESSAGE, EMBED_PING_MESSAGE, isEmbedded } from '@/lib/rsvpEmbed'
 
 /**
- * Renders nothing. When the RSVP page is inside an iframe (a planner's own website), it
- *  1. marks <html data-embedded="true"> so globals.css drops the "full screen height" rules
- *     (inside an iframe 100vh is the iframe's own height, so the page could never shrink), and
- *  2. tells the host page the content height whenever it changes (language switch, step change,
- *     images loading), so the host can size the iframe exactly and no empty box is left below.
- * See src/lib/rsvpEmbed.ts. Outside an iframe it does nothing at all.
+ * Renders nothing. Inside an iframe (a planner's own website) it:
+ *  1. sets <html data-embedded="true"> so globals.css drops the full-screen-height rules (100vh would be the iframe's height),
+ *  2. reports the content height to the host page on every change, so the host can size the iframe exactly.
+ * See src/lib/rsvpEmbed.ts. Does nothing outside an iframe.
  */
 export default function EmbedBridge() {
   useEffect(() => {

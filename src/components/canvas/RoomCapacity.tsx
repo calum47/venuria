@@ -24,12 +24,12 @@ type Props = {
 }
 
 /**
- * Area capacity in the editor (migration 024):
- *  - the first time a room is opened in a project the planner must choose Seated or Standing,
- *  - a small "load / limit" badge in the toolbar with a way to change the scene,
- *  - a warning (not a block) when the room is over the venue's limit; "Continue anyway" asks for
- *    a note, which is stored and logged. The warning returns if the room grows past what the note covered.
- * Only people who can edit the project (planner team) are asked or can change anything.
+ * Area capacity in the editor:
+ *  - first open of a room in a project: planner picks Seated or Standing,
+ *  - toolbar "load / limit" badge with a way to change the scene,
+ *  - over the venue limit: a warning, not a block. "Continue anyway" asks for a note (stored and logged);
+ *    the warning returns if the room grows past what the note covered.
+ * Only planner-team members who can edit the project are asked or can change anything.
  */
 export default function RoomCapacity({ projectId, room, chairsInRoom, guestTotal }: Props) {
   const [settings, setSettings] = useState<DbProjectRoomSetting[] | null>(null)

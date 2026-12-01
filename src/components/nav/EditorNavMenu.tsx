@@ -6,11 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { supabase } from '@/lib/supabase/client'
 
-/**
- * Compact version of the planner nav for the editor toolbar, which has no
- * room for a full bar. Before this, the editor had no way back to the
- * dashboard except the browser's back button.
- */
+/** Compact planner nav for the editor toolbar, which has no room for the full bar. */
 export default function EditorNavMenu() {
   const t = useTranslations('Nav')
   const tc = useTranslations('Common')

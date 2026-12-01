@@ -8,11 +8,9 @@ import GuestImport from '@/components/guests/GuestImport'
 
 type Props = {
   projectId: string
-  // Called when user starts dragging a guest card — passes guestId
-  onDragStart: (guestId: string) => void
 }
 
-export default function GuestPanel({ projectId, onDragStart }: Props) {
+export default function GuestPanel({ projectId }: Props) {
   const t = useTranslations('GuestPanel')
   const tc = useTranslations('Common')
   const { guests, seatAssignments, addGuest: addGuestLocal, removeGuest } = useGuestStore()
@@ -81,7 +79,6 @@ export default function GuestPanel({ projectId, onDragStart }: Props) {
               draggable
               onDragStart={(e) => {
                 e.dataTransfer.setData('guestId', guest.id)
-                onDragStart(guest.id)
               }}
               className="flex items-center gap-2 px-4 py-1.5 hover:bg-gray-50 cursor-grab active:cursor-grabbing group border-b border-gray-50"
               title={assignmentCount > 0 ? t('seatedIn', { count: assignmentCount }) : undefined}

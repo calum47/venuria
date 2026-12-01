@@ -38,7 +38,6 @@ type Props = {
   /** `anchor` = the chair's rectangle in viewport pixels, so the seat popover can open next to it. */
   onChairClickInGuestMode?: (chairId: string, anchor?: { left: number; top: number; width: number; height: number }) => void
   onGuestDropOnChair?: (chairId: string, guestId: string) => void
-  draggingGuestId?: string | null
   /** View-only: nothing can be moved, dropped, resized or deleted. */
   viewOnly?: boolean
   // ── Zones (Phase 4b) — all optional so existing callers are unaffected ──
@@ -75,7 +74,6 @@ export default function FloorPlanCanvas({
   onZoneDelete,
   onChairClickInGuestMode,
   onGuestDropOnChair,
-  draggingGuestId,
   viewOnly = false,
 }: Props) {
   const t = useTranslations('Canvas')
@@ -139,15 +137,7 @@ export default function FloorPlanCanvas({
     y: cmToPixels(p.y, BASE_SCALE) + CANVAS_PADDING,
   }))
 
-  // Every boundary/obstacle-aware collision check below uses this instead of
-  // branching on hasTracedBoundary — an untraced room falls back to a
-  // synthetic 4-corner rectangle (0,0)-(roomWidthCm,roomDepthCm), which is a
-  // perfectly valid polygon for the exact same point-in-polygon/footprint
-  // logic used for a real traced boundary. Previously the untraced fallback
-  // used a separate axis-aligned half-width/half-height clamp that ignored
-  // rotation entirely (the long-open Phase 1 "rotated object boundary
-  // clamping" item) — folding it into the same polygon path fixes that for
-  // free instead of maintaining two different collision implementations.
+  // Boundary for every collision check. An untraced room uses a synthetic rectangle (0,0)-(roomWidthCm,roomDepthCm), so rotation-aware polygon logic works there too.
   const effectiveBoundaryCm: Point2D[] = hasTracedBoundary
     ? boundaryPolygonCm
     : [
@@ -157,10 +147,7 @@ export default function FloorPlanCanvas({
         { x: 0, y: roomDepthCm },
       ]
 
-  // Track the loaded image keyed by the url it was loaded for, rather than
-  // clearing state synchronously when the url changes/disappears — the state
-  // setter only ever runs inside the async onload callback, and a stale image
-  // is derived away automatically once the url no longer matches.
+  // Keyed by the url the image was loaded for; a stale image is dropped once the url no longer matches (no sync setState).
   const [loadedFloorPlan, setLoadedFloorPlan] = useState<{ url: string; img: HTMLImageElement } | null>(null)
   useEffect(() => {
     const url = currentRoom?.floor_plan_image_url
@@ -270,10 +257,7 @@ export default function FloorPlanCanvas({
     const oldZoom = zoomRef.current
     const pointer = stage.getPointerPosition()
     if (!pointer) return
-    // Trackpad pinch arrives as wheel events with ctrlKey set and small deltas; a
-    // two-finger trackpad scroll is also small deltas. Scale those proportionally so
-    // they don't zoom absurdly fast. A physical wheel notch (large delta, or line
-    // mode) keeps the fixed 10% step.
+    // Trackpad pinch and two-finger scroll send small wheel deltas: scale those proportionally. A mouse-wheel notch (large delta or line mode) keeps the fixed 10% step.
     const dy = e.evt.deltaY
     const isWheelNotch = e.evt.deltaMode !== 0 || Math.abs(dy) >= 40
     const delta = e.evt.ctrlKey
@@ -311,10 +295,10 @@ export default function FloorPlanCanvas({
       // Zone shapes cancel bubbling on mousedown, so reaching here means
       // empty canvas: start a rect draft if that's the tool, otherwise nothing.
       if (e.evt.button !== 0 || zoneTool !== 'rect') return
-      const p = getCanvasPoint()
-      if (!p) return
-      zoneRectStart.current = p
-      setZoneDraft({ type: 'rect', startPx: p, currentPx: p })
+      const point = getCanvasPoint()
+      if (!point) return
+      zoneRectStart.current = point
+      setZoneDraft({ type: 'rect', startPx: point, currentPx: point })
       return
     }
     if (e.evt.button === 0) {
@@ -362,12 +346,12 @@ export default function FloorPlanCanvas({
     }
     if (zoneMode) {
       if (!zoneDraft) return
-      const p = getCanvasPoint()
-      if (!p) return
+      const point = getCanvasPoint()
+      if (!point) return
       if (zoneDraft.type === 'rect' && zoneRectStart.current) {
-        setZoneDraft({ type: 'rect', startPx: zoneRectStart.current, currentPx: p })
+        setZoneDraft({ type: 'rect', startPx: zoneRectStart.current, currentPx: point })
       } else if (zoneDraft.type === 'polygon') {
-        setZoneDraft({ ...zoneDraft, cursorPx: p })
+        setZoneDraft({ ...zoneDraft, cursorPx: point })
       }
       return
     }
@@ -427,10 +411,7 @@ export default function FloorPlanCanvas({
             w: Math.abs(canvasX - selectionStart.current.x),
             h: Math.abs(canvasY - selectionStart.current.y),
           }
-          // A dragged marquee is followed by a click on the empty floor under the
-          // cursor; without this the click-to-deselect handler would wipe the
-          // selection just made (only when released over empty floor — hence the
-          // "works every few tries" behaviour). didPan doubles as "swallow the next click".
+          // A marquee drag is followed by a click on the empty floor, which would deselect it. didPan also means "swallow the next click".
           if (rect.w > 5 || rect.h > 5) didPan.current = true
           if (rect.w > 5 && rect.h > 5) {
             const selected = layoutObjects.filter((obj) => {
@@ -448,12 +429,7 @@ export default function FloorPlanCanvas({
     }
   }
 
-  /**
-   * Resolves a candidate drop position (canvas px) against the room's
-   * boundary (traced polygon, or a synthetic rectangle for untraced rooms —
-   * see effectiveBoundaryCm) and obstacles, for the free-dragged object
-   * itself (table or any non-chair item). Rotation-aware in both cases.
-   */
+  /** Snaps a candidate drop position (canvas px) for the dragged table/item to the boundary (see effectiveBoundaryCm) and obstacles. Rotation-aware. */
   const resolveDragPosition = (
     xPx: number,
     yPx: number,
@@ -476,16 +452,9 @@ export default function FloorPlanCanvas({
   }
 
   /**
-   * Same boundary/obstacle snap as `resolveDragPosition`, but in cm and keyed
-   * by object id — used for every OTHER positionCm write during a drag (chair
-   * mirror pairs, edge-reassigned chairs, table→chair cascade, multi-select),
-   * so "act like real walls" applies uniformly rather than only to whichever
-   * object Konva is directly dragging. `fromCm` defaults to the object's
-   * current stored position (its last known-valid state).
-   *
-   * No-op (returns `candidateCm` unchanged) only when the object/its catalog
-   * item can't be found (shouldn't normally happen) — every room, traced or
-   * not, now goes through the same polygon collision via effectiveBoundaryCm.
+   * Same snap as `resolveDragPosition`, but in cm and keyed by object id. Used for every other position written during a drag
+   * (chair pairs, reassigned chairs, table→chair cascade, multi-select). `fromCm` defaults to the object's stored position.
+   * Returns `candidateCm` unchanged only if the object or its catalog item isn't found.
    */
   const snapPositionToRoom = (
     objectId: string,
@@ -504,13 +473,8 @@ export default function FloorPlanCanvas({
   }
 
   /**
-   * Multi-select group move: finds the largest delta-scale t∈[0,1] such that
-   * EVERY selected object's footprint (each at its own start position + t ×
-   * the shared requested delta) stays valid. Applying the same t to the
-   * whole group keeps it rigid — everyone moves by the same fraction of the
-   * requested delta and stops together, rather than each object snapping to
-   * its own nearest valid point independently (which let the group visually
-   * separate when only one member reached a wall/obstacle first).
+   * Group move: finds the largest scale t∈[0,1] of the requested delta at which EVERY selected footprint stays valid.
+   * One shared t keeps the group rigid and stops it together.
    */
   const resolveGroupDelta = (
     ids: string[],
@@ -571,12 +535,12 @@ export default function FloorPlanCanvas({
       const flat = await flattenForJpg(shot, branding)
       const url = flat.toDataURL('image/jpeg', 0.92)
       const safe = currentRoom.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'room'
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `venuria-${safe}.jpg`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `venuria-${safe}.jpg`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
     } finally {
       stage.scale(prev.scale)
       stage.position(prev.pos)
@@ -656,12 +620,12 @@ export default function FloorPlanCanvas({
           const deltaCmX = currentXCm - startCm.x
           const deltaCmY = currentYCm - startCm.y
           const allObjects = store.layoutObjects
-          const t = resolveGroupDelta(currentSelectedIds, multiDragStartPositions.current, { x: deltaCmX, y: deltaCmY })
-          if (t < 1) {
+          const moveFraction = resolveGroupDelta(currentSelectedIds, multiDragStartPositions.current, { x: deltaCmX, y: deltaCmY })
+          if (moveFraction < 1) {
             // Cap the dragged object's own on-screen position too, so it
             // doesn't visually outrun the rest of the group once the group
             // as a whole has hit a wall/obstacle.
-            const cappedCm = { x: startCm.x + deltaCmX * t, y: startCm.y + deltaCmY * t }
+            const cappedCm = { x: startCm.x + deltaCmX * moveFraction, y: startCm.y + deltaCmY * moveFraction }
             e.target.position({
               x: cmToPixels(cappedCm.x, BASE_SCALE) + roomOffsetX,
               y: cmToPixels(cappedCm.y, BASE_SCALE) + roomOffsetY,
@@ -672,7 +636,7 @@ export default function FloorPlanCanvas({
             const other = allObjects.find((o) => o.id === id)
             const otherStart = multiDragStartPositions.current.get(id)
             if (!other || !otherStart) return
-            store.updateObject(id, { positionCm: { x: otherStart.x + deltaCmX * t, y: otherStart.y + deltaCmY * t } })
+            store.updateObject(id, { positionCm: { x: otherStart.x + deltaCmX * moveFraction, y: otherStart.y + deltaCmY * moveFraction } })
           })
         }
         return
@@ -696,13 +660,7 @@ export default function FloorPlanCanvas({
         const angleRad = (angleDeg * Math.PI) / 180
         const lockedXCm = parentTable.positionCm.x + distanceFromCenter * Math.cos(angleRad)
         const lockedYCm = parentTable.positionCm.y + distanceFromCenter * Math.sin(angleRad)
-        // Live-snap the primary dragged chair too — previously this only
-        // happened at drag-end, so a round chair could visibly sit inside a
-        // wall/obstacle for the whole drag gesture before jumping to a valid
-        // spot on release. fromCm is obj.positionCm (stable for this whole
-        // gesture, since round-chair position isn't written to the store
-        // until drop — only rotationDeg is), so every frame searches from
-        // the same known-good starting point.
+        // Live-snap the dragged chair too, always searching from obj.positionCm (stable for the whole gesture, since round-chair position is only stored on drop).
         const snappedRoundChair = snapPositionToRoom(obj.id, { x: lockedXCm, y: lockedYCm }, angleDeg + 90)
         e.target.position({
           x: cmToPixels(snappedRoundChair.x, BASE_SCALE) + roomOffsetX,
@@ -781,9 +739,9 @@ export default function FloorPlanCanvas({
           const deltaCmX = currentXCm - startCm.x
           const deltaCmY = currentYCm - startCm.y
           const allObjects = store.layoutObjects
-          const t = resolveGroupDelta(currentSelectedIds, multiDragStartPositions.current, { x: deltaCmX, y: deltaCmY })
-          if (t < 1) {
-            const cappedCm = { x: startCm.x + deltaCmX * t, y: startCm.y + deltaCmY * t }
+          const moveFraction = resolveGroupDelta(currentSelectedIds, multiDragStartPositions.current, { x: deltaCmX, y: deltaCmY })
+          if (moveFraction < 1) {
+            const cappedCm = { x: startCm.x + deltaCmX * moveFraction, y: startCm.y + deltaCmY * moveFraction }
             e.target.position({
               x: cmToPixels(cappedCm.x, BASE_SCALE) + roomOffsetX,
               y: cmToPixels(cappedCm.y, BASE_SCALE) + roomOffsetY,
@@ -793,7 +751,7 @@ export default function FloorPlanCanvas({
             const other = allObjects.find((o) => o.id === id)
             const otherStart = multiDragStartPositions.current.get(id)
             if (!other || !otherStart) return
-            store.updateObject(id, { positionCm: { x: otherStart.x + deltaCmX * t, y: otherStart.y + deltaCmY * t } })
+            store.updateObject(id, { positionCm: { x: otherStart.x + deltaCmX * moveFraction, y: otherStart.y + deltaCmY * moveFraction } })
           })
         }
         multiDragStartPositions.current.clear()
@@ -922,8 +880,8 @@ export default function FloorPlanCanvas({
     const handleClick = (e: Konva.KonvaEventObject<Event>) => {
       if (isGuestMode && isChair) {
         const box = stageRef.current?.container().getBoundingClientRect()
-        const r = e.currentTarget.getClientRect()
-        onChairClickInGuestMode?.(obj.id, box ? { left: box.left + r.x, top: box.top + r.y, width: r.width, height: r.height } : undefined)
+        const chairRect = e.currentTarget.getClientRect()
+        onChairClickInGuestMode?.(obj.id, box ? { left: box.left + chairRect.x, top: box.top + chairRect.y, width: chairRect.width, height: chairRect.height } : undefined)
         return
       }
       selectObject(obj.id)
@@ -1022,14 +980,14 @@ export default function FloorPlanCanvas({
     setTooltip(null)
     if (zoneMode) {
       if (zoneTool === 'polygon') {
-        const p = getCanvasPoint()
-        if (!p) return
+        const point = getCanvasPoint()
+        if (!point) return
         setZoneDraft((prev) => {
           const pts = prev?.type === 'polygon' ? prev.pointsPx : []
           const last = pts[pts.length - 1]
           // A double-click also fires two clicks at the same spot — ignore the repeat.
-          if (last && Math.hypot(last.x - p.x, last.y - p.y) < 3) return prev
-          return { type: 'polygon', pointsPx: [...pts, p], cursorPx: p }
+          if (last && Math.hypot(last.x - point.x, last.y - point.y) < 3) return prev
+          return { type: 'polygon', pointsPx: [...pts, point], cursorPx: point }
         })
         return
       }
@@ -1106,15 +1064,7 @@ export default function FloorPlanCanvas({
     const widthCm = item.width_cm ?? 50
     const depthCm = item.depth_cm ?? 50
 
-    // A fresh drop has no configuration yet (no chairs assigned, nothing to
-    // lose) — unlike moving an already-placed table, where snapping to the
-    // nearest valid spot makes sense so you don't lose that setup, here it's
-    // simpler to just refuse the drop outright when it's outside the
-    // boundary or inside an obstacle. Placing nothing means there's nothing
-    // to configure, so onTableDropped never fires and the chair-count
-    // popover correctly never shows for a table that isn't there. Uses
-    // effectiveBoundaryCm so this is rotation-aware and correct even in
-    // untraced rooms, same as every other collision check in this file.
+    // A new table has no setup to lose, so a drop outside the boundary or inside an obstacle is refused (no table, no chair-count popover).
     const candidateCm = { x: pixelsToCm(x - roomOffsetX, BASE_SCALE), y: pixelsToCm(y - roomOffsetY, BASE_SCALE) }
     const footprint = getFootprintCorners(candidateCm, widthCm, depthCm, 0)
     const { valid } = validateFootprint(footprint, effectiveBoundaryCm, obstacles)

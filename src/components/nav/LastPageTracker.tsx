@@ -6,9 +6,8 @@ import { supabase } from '@/lib/supabase/client'
 import { projectPageOf } from '@/lib/lastPage'
 
 /**
- * Remembers the last project page (hub, editor, guests, payments, …) the signed-in user opened, so the
- * nav's "Last project" can return there. Mounted once in the root layout; writes one row per user.
- * Waits a moment before writing so quickly clicking through pages doesn't write each one.
+ * Remembers the last project page the user opened, so the nav's "Last project" can return there.
+ * Mounted once in the root layout; one row per user, written after a short delay so quick click-throughs don't write each page.
  */
 export default function LastPageTracker() {
   const pathname = usePathname()

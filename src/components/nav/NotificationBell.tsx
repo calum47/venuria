@@ -14,10 +14,8 @@ import { BellButton, BellEmpty, BellPanel, BellSection, bellItemCls } from './Be
 const POLL_MS = 120_000
 
 /**
- * The bell in the planner nav. The layout is not re-rendered on client-side
- * navigation, so the list is fetched here: on mount, on every route change,
- * when the tab regains focus, every two minutes, and when a page that changes
- * something the bell shows (mark reviewed, mark paid) asks for a refresh.
+ * The planner nav bell. The layout doesn't re-render on client navigation, so the list is fetched here: on mount, on route change,
+ * on tab focus, every two minutes, and when a page that changes bell content (mark reviewed/paid) asks for a refresh.
  */
 export default function NotificationBell() {
   const t = useTranslations('Bell')

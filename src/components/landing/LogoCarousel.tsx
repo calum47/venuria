@@ -1,9 +1,8 @@
 import Image from 'next/image'
 
 /**
- * "Used by" strip: logos slide slowly from right to left, pause on hover, and stand still for people who ask
- * their system for reduced motion. Add a logo by dropping the file in public/landing/logos/ and listing it here
- * with the permission of the company it belongs to. Entries with no `src` render a neutral placeholder.
+ * "Used by" strip: logos slide right to left, pause on hover, and stand still under reduced motion.
+ * Add a logo: drop the file in public/landing/logos/ and list it here, with the company's permission. No `src` = neutral placeholder.
  */
 export type LogoItem = { name: string; src?: string; kind: 'planner' | 'vendor' }
 

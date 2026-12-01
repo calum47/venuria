@@ -125,9 +125,6 @@ export default function EditorPage() {
   // Where that chair is on screen, so the popover opens beside it instead of in the middle
   const [assigningAnchor, setAssigningAnchor] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
 
-  // Guest being dragged from the guest panel onto the canvas
-  const [draggingGuestId, setDraggingGuestId] = useState<string | null>(null)
-
   // ── Refs (keep stable values accessible inside async callbacks) ─────────────
 
   const exportJpgRef = useRef<(() => Promise<void>) | null>(null)
@@ -196,7 +193,7 @@ export default function EditorPage() {
     }
 
     init()
-  }, [projectId])
+  }, [projectId, router, setProjectId, setLayoutObjects, setGuests, setSeatAssignments])
 
   // ── Zones (Phase 4b) — per room, reloaded on every room switch ─────────────
 
@@ -237,12 +234,12 @@ export default function EditorPage() {
         setIsSaving(false)
       }
     }, 2000)
-  }, [projectId])
+  }, [projectId, setIsSaving, setLastSaved])
 
   useEffect(() => {
     if (!projectId || isLoading) return
     triggerSave()
-  }, [layoutObjects, projectId, isLoading])
+  }, [layoutObjects, projectId, isLoading, triggerSave])
 
   // ── Room switching ──────────────────────────────────────────────────────────
 
@@ -546,7 +543,6 @@ export default function EditorPage() {
               isGuestMode={isGuestMode}
               onChairClickInGuestMode={(id, anchor) => { setAssigningAnchor(anchor ?? null); setAssigningChairId(id) }}
               onGuestDropOnChair={handleGuestDropOnChair}
-              draggingGuestId={draggingGuestId}
               viewOnly={viewOnly}
               zones={zones}
               zoneMode={zoneMode}
@@ -586,10 +582,7 @@ export default function EditorPage() {
 
           {/* Guest panel — only in guest mode */}
           {isGuestMode && (
-            <GuestPanel
-              projectId={projectId}
-              onDragStart={setDraggingGuestId}
-            />
+            <GuestPanel projectId={projectId} />
           )}
         </div>
       </div>

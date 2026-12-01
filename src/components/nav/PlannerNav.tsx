@@ -22,13 +22,7 @@ type Props = {
   vendorTag?: boolean
 }
 
-/**
- * Persistent nav for every planner screen (Phase 22 spec). Rendered by
- * app/planner/layout.tsx; the editor gets a compact menu version instead
- * (EditorNavMenu) because its toolbar has no room for a full bar.
- *
- * "My Stock" links to Phase 23's inventory page, added once that existed.
- */
+/** Persistent nav for every planner screen (rendered by app/planner/layout.tsx). The editor uses the compact EditorNavMenu instead. */
 export default function PlannerNav({ plannerName, role, teamName, lastProjectId, lastPath, vendorName, vendorTag = false }: Props) {
   const pathname = usePathname()
   const t = useTranslations('Nav')

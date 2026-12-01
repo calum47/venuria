@@ -12,16 +12,9 @@ import { CHANGELOG, localizedEntry, unseenEntries, whatsNewAllowedOn, type Chang
 const SEEN_KEY = 'last_seen_changelog_id'
 
 /**
- * Mounted once in the root layout. On load, if there's a session and there
- * are release-notes entries this user hasn't acknowledged, shows them.
- *
- * The "seen" marker is the id of the newest entry the user dismissed, stored
- * in Supabase auth user_metadata — per user, follows them across devices, no
- * table needed, and only the user themselves can write it.
- *
- * Cheap in the common case: if the stored marker already equals the newest
- * entry's id, we bail before resolving the role (which costs up to five
- * lookups). Role is only resolved when something might be unseen.
+ * Mounted once in the root layout: shows release notes the signed-in user hasn't acknowledged.
+ * The "seen" marker (id of the newest dismissed entry) lives in auth user_metadata: per user, follows them across devices.
+ * If it already equals the newest entry, we bail before resolving the role (up to five lookups).
  */
 export default function WhatsNewModal() {
   const t = useTranslations('WhatsNew')
