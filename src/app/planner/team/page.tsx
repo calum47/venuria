@@ -1,12 +1,11 @@
-import Link from 'next/link'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import TeamManager from './TeamManager'
+import { InviteCard, Roster, type Invite, type Member } from './TeamManager'
+import TeamDetails from './TeamDetails'
 import { getPlannerContext, type PlannerRole } from '@/lib/supabase/plannerContext'
 import { getTranslations } from 'next-intl/server'
-import { Avatar, RoleBadge } from './TeamBits'
 
-/** My Team. Everyone sees the roster; the manager also gets invite links, pending invites and role/remove controls. Team name and currency are edited in Settings. */
+/** My Team. Everyone sees the roster and the team details; the manager also gets invite links, role/remove controls and edits the team details (moved here from Settings). */
 export default async function TeamPage() {
   const t = await getTranslations('Team')
   const supabase = await createClient()
@@ -50,50 +49,26 @@ export default async function TeamPage() {
   )
 
   const isManager = ctx.planner.role === 'manager'
+  const list: Member[] = roster.map((m) => ({ id: m.id, name: m.name, email: m.email, role: m.role as PlannerRole, joined: m.created_at ?? null }))
 
   return (
     <main className="px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-3xl space-y-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-semibold text-gray-900">{ctx.team.name}</h1>
-            <p className="mt-0.5 text-sm text-gray-500">
-              {t('members', { count: roster.length, currency: ctx.team.currency })}
-            </p>
-          </div>
-          {isManager && (
-            <Link href="/planner/settings" className="shrink-0 text-sm text-gray-500 hover:text-gray-900">
-              {t('teamSettings')}
-            </Link>
-          )}
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{t('pageEyebrow')}</p>
+          <h1 className="mt-1 text-4xl font-semibold tracking-tight text-gray-900">{ctx.team.name}</h1>
+          <p className="mt-1 text-sm text-gray-500">{t('members', { count: roster.length, currency: ctx.team.currency })}</p>
         </div>
 
-        {isManager ? (
-          <TeamManager
-            meId={ctx.planner.id}
-            members={roster.map((m) => ({ id: m.id, name: m.name, email: m.email, role: m.role as PlannerRole }))}
-            invites={(invites ?? []) as { id: string; role: 'lead' | 'member'; expires_at: string; token: string }[]}
-            origin={origin}
-          />
-        ) : (
-          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            {roster.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={m.name} />
-                  <div className="min-w-0">
-                    <p className="truncate text-gray-900">
-                      {m.name}
-                      {m.id === ctx.planner.id && <span className="ml-2 text-xs text-gray-400">{t('you')}</span>}
-                    </p>
-                    <p className="truncate text-xs text-gray-400">{m.email}</p>
-                  </div>
-                </div>
-                <RoleBadge role={m.role as PlannerRole} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="space-y-5">
+            <Roster meId={ctx.planner.id} members={list} canManage={isManager} />
+            {isManager && (
+              <InviteCard origin={origin} invites={(invites ?? []) as Invite[]} />
+            )}
+          </div>
+          <TeamDetails team={ctx.team} canEdit={isManager} />
+        </div>
       </div>
     </main>
   )

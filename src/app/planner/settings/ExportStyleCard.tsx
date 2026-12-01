@@ -218,8 +218,8 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
   return (
     <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
       <div>
-        <h2 className="text-base font-medium text-gray-900">{t('title')}</h2>
-        <p className="mt-0.5 text-xs text-gray-400">
+        <h2 className="text-xl text-gray-900">{t('title')}</h2>
+        <p className="mt-0.5 text-xs text-gray-500">
           {t('intro')}
         </p>
       </div>
@@ -350,7 +350,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 bg-white/95 px-1 py-2 backdrop-blur">
             <button
               type="button"
               onClick={save}
@@ -371,8 +371,8 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
           {message && <p className={`text-sm ${message.kind === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{message.text}</p>}
         </div>
 
-        {/* Live preview */}
-        <div className="min-w-0">
+        {/* Live preview: stays in view while the controls scroll */}
+        <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-gray-500">{t('previewFrom')}</span>
             {projects.length > 0 ? (
@@ -396,7 +396,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
             )}
             {rendering && <span className="text-xs text-gray-400">{t('updating')}</span>}
           </div>
-          <div className="h-[560px] overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+          <div className="h-[560px] overflow-hidden rounded-xl border border-gray-200 bg-gray-50 lg:h-[calc(100vh-9rem)] lg:max-h-[760px]">
             {projects.length === 0 ? (
               <p className="p-6 text-sm text-gray-400">{t('createFirst')}</p>
             ) : dataError || previewError ? (
