@@ -59,6 +59,8 @@ export type BellData = {
   vendorNotes: VendorNoteNotification[]
   /** Migration 078: the couple uploaded proof of payment on an unpaid payment; stays until the planner marks it paid. */
   coupleProofs?: { paymentId: string; projectId: string; projectLabel: string; vendorName: string; label: string }[]
+  /** Migration 079: tasks assigned to me / updated by someone else since I opened them / due, and (Managers, Leads) tasks with no owner in the team. */
+  tasks?: (import('./taskNotices').TaskNotice & { projectLabel: string })[]
   /** Badge number: reviews still open + payment reminders not yet seen today + vendor documents and replies. */
   unseen: number
 }

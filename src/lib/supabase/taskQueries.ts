@@ -4,7 +4,7 @@ import { TASK_SELECT, toTaskViews, type DbProjectTask, type DbTaskUpdate, type T
 // Tasks (migration 076). Browser client: RLS and the guard trigger are the real gate (Members only
 // see and assign themselves; updates are append-only and stamped with the signed-in planner).
 
-export type TaskInput = { title: string; assigneeId: string; vendorId: string | null; categoryIds: string[] }
+export type TaskInput = { title: string; assigneeId: string; vendorId: string | null; categoryIds: string[]; dueDate: string | null }
 
 async function reload(id: string): Promise<TaskView> {
   const { data, error } = await supabase.from('project_tasks').select(TASK_SELECT).eq('id', id).single()
@@ -15,7 +15,7 @@ async function reload(id: string): Promise<TaskView> {
 export async function createTask(projectId: string, input: TaskInput): Promise<TaskView> {
   const { data, error } = await supabase
     .from('project_tasks')
-    .insert({ project_id: projectId, title: input.title.trim(), assignee_id: input.assigneeId, vendor_id: input.vendorId })
+    .insert({ project_id: projectId, title: input.title.trim(), assignee_id: input.assigneeId, vendor_id: input.vendorId, due_date: input.dueDate })
     .select('id')
     .single()
   if (error) throw error
@@ -25,7 +25,7 @@ export async function createTask(projectId: string, input: TaskInput): Promise<T
 
 export async function updateTask(
   id: string,
-  patch: Partial<{ title: string; status: TaskStatus; assignee_id: string; vendor_id: string | null }>,
+  patch: Partial<{ title: string; status: TaskStatus; assignee_id: string; vendor_id: string | null; due_date: string | null }>,
 ): Promise<TaskView> {
   const { error } = await supabase.from('project_tasks').update(patch).eq('id', id)
   if (error) throw error
@@ -67,4 +67,9 @@ export async function addTaskUpdate(taskId: string, body: string): Promise<DbTas
     .single()
   if (error) throw error
   return data as DbTaskUpdate
+}
+
+/** Records that I opened this task now (clears its "assigned to you" / "updated" notice). */
+export async function markTaskSeen(taskId: string, userId: string): Promise<void> {
+  await supabase.from('task_seen').upsert({ user_id: userId, task_id: taskId, seen_at: new Date().toISOString() })
 }

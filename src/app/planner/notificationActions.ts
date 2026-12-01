@@ -9,6 +9,7 @@ import { addDays } from '@/lib/projectDates'
 import { PAYMENT_LEAD_DAYS, buildBell, EMPTY_BELL, pendingVendorDocs, type BellData } from '@/lib/notifications'
 import { formatDate } from '@/lib/projectDates'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { taskNotices } from '@/lib/taskNotices'
 import type { Locale } from '@/i18n/config'
 
 /** Loads the bell for the signed-in planner. RLS (planner_can_access_project) decides what shows. Returns an empty bell instead of throwing, so a failed poll can't break the nav. */
@@ -47,6 +48,7 @@ export async function getBell(): Promise<BellData> {
       supabase.from('thread_seen').select('thread_id, seen_at').eq('user_id', ctx.userId).limit(2000),
       supabase.from('project_vendor_threads').select('id, project_id, title, rental_company_id').limit(1000),
     ])
+    const taskList = await taskNotices(supabase, { userId: ctx.userId, plannerId: ctx.planner.id, role: ctx.planner.role, teamId: ctx.team.id }, today).catch(() => [])
     // Proofs of payment from the couple (migration 078), only on projects this person can edit.
     const { data: proofRows } = await supabase
       .from('project_payments')
@@ -86,6 +88,7 @@ export async function getBell(): Promise<BellData> {
         ...payments.map((p) => p.project_id),
         ...reviewGuests.map((g) => g.project_id),
         ...proofs.map((p) => p.project_id as string),
+        ...taskList.map((x) => x.projectId),
         ...docsWaiting.map((d) => d.project_id as string),
         ...notesWaiting.map(([id]) => threadById.get(id)!.project_id as string),
       ]),
@@ -158,7 +161,15 @@ export async function getBell(): Promise<BellData> {
       vendorName: p.vendor_name as string,
       label: p.label as string,
     }))
-    return { ...base, vendorDocs, vendorNotes, coupleProofs, unseen: base.unseen + vendorDocs.length + vendorNotes.length + coupleProofs.length }
+    const tasks = taskList.map((x) => ({ ...x, projectLabel: label(x.projectId) }))
+    return {
+      ...base,
+      vendorDocs,
+      vendorNotes,
+      coupleProofs,
+      tasks,
+      unseen: base.unseen + vendorDocs.length + vendorNotes.length + coupleProofs.length + tasks.length,
+    }
   } catch {
     return EMPTY_BELL
   }

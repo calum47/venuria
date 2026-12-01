@@ -11,6 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-task-reminders': {
+    title: 'Tareas: fechas límite y avisos',
+    items: [
+      'Una tarea puede tener una fecha límite (opcional) y siempre muestra cuándo y quién la creó.',
+      'Al entrar, Mis proyectos te dice cuántas tareas te han asignado, tienen novedades o vencen; la campana las muestra hasta que abres la tarea (o, si vence, hasta que está hecha).',
+      'Los Managers y Leads reciben un aviso cuando una tarea es de alguien que dejó el equipo o cuya cuenta se borró, para dársela a otra persona.',
+    ],
+  },
   '2026-12-01-couple-access': {
     title: 'Acceso de la pareja: un usuario para la pareja',
     items: [

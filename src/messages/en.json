@@ -99,7 +99,13 @@
     "vendorSent": "{vendor}: {label}",
     "vendorNotes": "{count, plural, one {# new note} other {# new notes}} from {vendor}",
     "coupleGroup": "From the couple",
-    "coupleProof": "Proof of payment: {vendor} · {label}"
+    "coupleProof": "Proof of payment: {vendor} · {label}",
+    "tasksGroup": "Tasks",
+    "task_assigned": "Assigned to you",
+    "task_updated": "New update",
+    "task_overdue": "Overdue",
+    "task_today": "Due today",
+    "task_needs_owner": "Needs a new owner"
   },
   "Dates": {
     "today": "Today",
@@ -2395,7 +2401,23 @@
     "addUpdate": "Add update",
     "openProject": "Open the project's tasks",
     "delete": "Delete",
-    "keep": "Keep"
+    "keep": "Keep",
+    "dueOptional": "Due by (optional)",
+    "dueInvalid": "Enter the due date as dd/mm/yyyy.",
+    "dueOn": "Due {date}",
+    "dueToday": "Due today",
+    "overdue": "Overdue",
+    "clearDue": "No due date",
+    "createdOn": "Created {date}",
+    "createdBy": "by {name}",
+    "needsOwner": "Needs a new owner",
+    "chooseOwner": "Choose who takes it",
+    "noticeTitle": "Tasks:",
+    "noticeAssigned": "{count, plural, one {# assigned to you} other {# assigned to you}}",
+    "noticeUpdated": "{count, plural, one {# updated} other {# updated}}",
+    "noticeDue": "{count, plural, one {# due} other {# due}}",
+    "noticeNeedsOwner": "{count, plural, one {# needs a new owner} other {# need a new owner}}",
+    "openMyTasks": "Open My tasks"
   },
   "Diets": {
     "pageTitle": "Diet count",

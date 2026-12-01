@@ -7,6 +7,9 @@ import { projectTitle } from '@/lib/projectTitle'
 import AssigneeFilter from './AssigneeFilter'
 import PaymentsOverview, { type OverviewPayment } from './PaymentsOverview'
 import { getTranslations } from 'next-intl/server'
+import Link from 'next/link'
+import { taskNotices } from '@/lib/taskNotices'
+import { madridToday } from '@/lib/rsvp'
 
 /**
  * My projects. RLS decides what each planner gets:
@@ -120,10 +123,29 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
     />
   )
 
+  // Tasks needing attention, shown on sign-in (migration 079): assigned to me, updated by someone else, due, or without an owner.
+  const notices = await taskNotices(supabase, { userId: ctx.userId, plannerId: ctx.planner.id, role: ctx.planner.role, teamId: ctx.team.id }, madridToday()).catch(() => [])
+  const tt = await getTranslations('Tasks')
+  const noticeCount = (k: string) => notices.filter((n) => n.kind === k).length
+  const noticeParts = [
+    noticeCount('assigned') && tt('noticeAssigned', { count: noticeCount('assigned') }),
+    noticeCount('updated') && tt('noticeUpdated', { count: noticeCount('updated') }),
+    noticeCount('overdue') + noticeCount('today') && tt('noticeDue', { count: noticeCount('overdue') + noticeCount('today') }),
+    noticeCount('needs_owner') && tt('noticeNeedsOwner', { count: noticeCount('needs_owner') }),
+  ].filter(Boolean) as string[]
+
   return (
     <main className="px-4 sm:px-6 py-10">
       <div className="max-w-4xl mx-auto space-y-7">
         <h1 className="text-3xl font-semibold text-gray-900">{tx('myProjects')}</h1>
+
+        {noticeParts.length > 0 && (
+          <Link href="/planner/tasks" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100">
+            <span className="font-medium">{tt('noticeTitle')}</span>
+            <span>{noticeParts.join(' · ')}</span>
+            <span className="ml-auto text-xs underline underline-offset-2">{tt('openMyTasks')}</span>
+          </Link>
+        )}
 
         <section data-tour="new-project">
           <NewProjectForm venues={venues ?? []} defaultOpen={mine.length === 0}>

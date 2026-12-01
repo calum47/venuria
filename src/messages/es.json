@@ -99,7 +99,13 @@
     "vendorSent": "{vendor}: {label}",
     "vendorNotes": "{count, plural, one {# nota nueva} other {# notas nuevas}} de {vendor}",
     "coupleGroup": "De la pareja",
-    "coupleProof": "Justificante de pago: {vendor} · {label}"
+    "coupleProof": "Justificante de pago: {vendor} · {label}",
+    "tasksGroup": "Tareas",
+    "task_assigned": "Asignada a ti",
+    "task_updated": "Novedad",
+    "task_overdue": "Vencida",
+    "task_today": "Vence hoy",
+    "task_needs_owner": "Necesita responsable"
   },
   "Dates": {
     "today": "Hoy",
@@ -2395,7 +2401,23 @@
     "addUpdate": "Añadir novedad",
     "openProject": "Abrir las tareas del proyecto",
     "delete": "Borrar",
-    "keep": "Mantener"
+    "keep": "Mantener",
+    "dueOptional": "Fecha límite (opcional)",
+    "dueInvalid": "Escribe la fecha límite como dd/mm/aaaa.",
+    "dueOn": "Vence el {date}",
+    "dueToday": "Vence hoy",
+    "overdue": "Vencida",
+    "clearDue": "Sin fecha",
+    "createdOn": "Creada el {date}",
+    "createdBy": "por {name}",
+    "needsOwner": "Necesita responsable",
+    "chooseOwner": "Elige quién la lleva",
+    "noticeTitle": "Tareas:",
+    "noticeAssigned": "{count, plural, one {# asignada a ti} other {# asignadas a ti}}",
+    "noticeUpdated": "{count, plural, one {# con novedades} other {# con novedades}}",
+    "noticeDue": "{count, plural, one {# vence} other {# vencen}}",
+    "noticeNeedsOwner": "{count, plural, one {# necesita responsable} other {# necesitan responsable}}",
+    "openMyTasks": "Abrir Mis tareas"
   },
   "Diets": {
     "pageTitle": "Recuento de dietas",

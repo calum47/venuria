@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
+import { DateField } from '@/components/DateField'
+import { formatDateNoWeekday, isIsoDate, todayIso } from '@/lib/projectDates'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
-import { TASK_STATUSES, sortTasks, type DbTaskUpdate, type TaskStatus, type TaskView } from '@/lib/tasks'
-import { addTaskUpdate, createTask, deleteTask, listTaskUpdates, setTaskCategories, updateTask } from '@/lib/supabase/taskQueries'
+import { TASK_STATUSES, dueState, sortTasks, type DbTaskUpdate, type TaskStatus, type TaskView } from '@/lib/tasks'
+import { addTaskUpdate, createTask, deleteTask, listTaskUpdates, markTaskSeen, setTaskCategories, updateTask } from '@/lib/supabase/taskQueries'
 
 const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
@@ -28,7 +30,9 @@ export type TaskBoardProps = {
   vendors: DbTeamVendor[]
   /** The team's planners (assignee choices and names). */
   people: { id: string; name: string }[]
-  me: { id: string; role: 'manager' | 'lead' | 'member' }
+  me: { id: string; userId: string; role: 'manager' | 'lead' | 'member' }
+  /** Open this task when the page loads (a link from the bell: ?task=…). */
+  initialOpenId?: string | null
   /** Projects tasks can be added to (one = the project page; several = My Tasks with a picker). Empty = no adding. */
   projects: { id: string; title: string }[]
   /** Show the project name on each card and link to it (My Tasks). */
@@ -37,11 +41,11 @@ export type TaskBoardProps = {
   projectNames?: { id: string; title: string }[]
 }
 
-export default function TaskBoard({ initialTasks, categories, vendors, people, me, projects, showProject = false, projectNames }: TaskBoardProps) {
+export default function TaskBoard({ initialTasks, categories, vendors, people, me, projects, showProject = false, projectNames, initialOpenId = null }: TaskBoardProps) {
   const t = useTranslations('Tasks')
   const [tasks, setTasks] = useState<TaskView[]>(initialTasks)
   const [group, setGroup] = useState<Group>('status')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(initialOpenId)
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lead = me.role === 'manager' || me.role === 'lead'
@@ -72,6 +76,9 @@ export default function TaskBoard({ initialTasks, categories, vendors, people, m
   }, [tasks, group, categories, vendorName, t])
 
   const replace = (task: TaskView) => setTasks((cur) => cur.map((x) => (x.id === task.id ? task : x)))
+  const locale = useLocale() as Locale
+  const today = todayIso()
+  const noOwner = (task: TaskView) => !task.assignee_id || !personName.has(task.assignee_id)
 
   return (
     <div className="space-y-4">
@@ -136,11 +143,21 @@ export default function TaskBoard({ initialTasks, categories, vendors, people, m
                         </span>
                       )}
                       <span className="block text-sm text-gray-900">{task.title}</span>
+                      {(task.due_date || (lead && noOwner(task))) && (
+                        <span className="flex flex-wrap gap-1">
+                          {lead && noOwner(task) && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] text-red-700">{t('needsOwner')}</span>}
+                          {task.due_date && (
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] ${dueState(task, today) === 'overdue' ? 'bg-red-50 text-red-700' : dueState(task, today) === 'today' ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'}`}>
+                              {dueState(task, today) === 'overdue' ? t('overdue') : dueState(task, today) === 'today' ? t('dueToday') : t('dueOn', { date: formatDateNoWeekday(task.due_date, locale) })}
+                            </span>
+                          )}
+                        </span>
+                      )}
                       <span className="block text-[11px] text-gray-500">
                         {[
                           group !== 'status' ? t(`status_${task.status}`) : null,
                           task.vendor_id ? vendorName.get(task.vendor_id) : null,
-                          lead ? personName.get(task.assignee_id) : null,
+                          lead && task.assignee_id ? personName.get(task.assignee_id) : null,
                           showProject ? projectTitle.get(task.project_id) : null,
                         ]
                           .filter(Boolean)
@@ -222,15 +239,17 @@ function NewTaskForm({
   const [assigneeId, setAssigneeId] = useState(me.id)
   const [vendorId, setVendorId] = useState('')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [dueDate, setDueDate] = useState('')
   const [busy, setBusy] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !projectId) return setError(t('needTitleProject'))
+    if (dueDate && !isIsoDate(dueDate)) return setError(t('dueInvalid'))
     setError(null)
     setBusy(true)
     try {
-      onCreated(await createTask(projectId, { title, assigneeId, vendorId: vendorId || null, categoryIds }))
+      onCreated(await createTask(projectId, { title, assigneeId, vendorId: vendorId || null, categoryIds, dueDate: dueDate || null }))
     } catch (err) {
       setError(errText(err, t('somethingWrong')))
       setBusy(false)
@@ -261,6 +280,10 @@ function NewTaskForm({
           ))}
         </select>
       </div>
+      <label className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+        {t('dueOptional')}
+        <span className="w-40"><DateField value={dueDate} onChange={setDueDate} className={input} /></span>
+      </label>
       <CategoryChecks categories={categories} value={categoryIds} onChange={setCategoryIds} />
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className={btnPrimary}>{t('addTask')}</button>
@@ -284,7 +307,7 @@ function TaskDetail({
 }: {
   task: TaskView
   lead: boolean
-  me: { id: string }
+  me: { id: string; userId: string }
   people: { id: string; name: string }[]
   categories: DbTeamCategory[]
   vendors: DbTeamVendor[]
@@ -301,6 +324,10 @@ function TaskDetail({
   const [note, setNote] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const canDelete = lead || (task.assignee_id === me.id && task.created_by === me.id)
+
+  useEffect(() => {
+    void markTaskSeen(task.id, me.userId)
+  }, [task.id, me.userId])
 
   useEffect(() => {
     let live = true
@@ -331,8 +358,15 @@ function TaskDetail({
 
   const when = (iso: string) => new Date(iso).toLocaleString(INTL_TAG[locale], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
+  const [due, setDue] = useState(task.due_date ?? '')
+  const creator = people.find((p) => p.id === task.created_by)?.name
+
   return (
     <div className="space-y-3 border-t border-gray-100 px-3 py-3 text-sm">
+      <p className="text-[11px] text-gray-500">
+        {t('createdOn', { date: formatDateNoWeekday(task.created_at.slice(0, 10), locale) })}
+        {creator ? ` · ${t('createdBy', { name: creator })}` : ''}
+      </p>
       <div className="flex gap-2">
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} aria-label={t('title')} className={`${input} min-w-0 flex-1`} />
         {title.trim() && title.trim() !== task.title && (
@@ -350,13 +384,26 @@ function TaskDetail({
       {lead && (
         <label className="block">
           <span className="mb-0.5 block text-[11px] text-gray-500">{t('assignee')}</span>
-          <select value={task.assignee_id} disabled={busy} onChange={(e) => guard(async () => onChange(await updateTask(task.id, { assignee_id: e.target.value })))} className={`${input} w-full`}>
+          <select value={task.assignee_id && people.some((p) => p.id === task.assignee_id) ? task.assignee_id : ''} disabled={busy} onChange={(e) => e.target.value && guard(async () => onChange(await updateTask(task.id, { assignee_id: e.target.value })))} className={`${input} w-full`}>
+            {!(task.assignee_id && people.some((p) => p.id === task.assignee_id)) && <option value="">{t('chooseOwner')}</option>}
             {people.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
         </label>
       )}
+      <div>
+        <span className="mb-0.5 block text-[11px] text-gray-500">{t('dueOptional')}</span>
+        <div className="flex items-center gap-2">
+          <span className="w-40"><DateField value={due} onChange={setDue} className={input} /></span>
+          {due !== (task.due_date ?? '') && (due === '' || isIsoDate(due)) && (
+            <button type="button" disabled={busy} onClick={() => guard(async () => onChange(await updateTask(task.id, { due_date: due || null })))} className={btn}>{t('save')}</button>
+          )}
+          {task.due_date && (
+            <button type="button" disabled={busy} onClick={() => { setDue(''); void guard(async () => onChange(await updateTask(task.id, { due_date: null }))) }} className="text-xs text-gray-500 hover:text-gray-900">{t('clearDue')}</button>
+          )}
+        </div>
+      </div>
       <label className="block">
         <span className="mb-0.5 block text-[11px] text-gray-500">{t('vendor')}</span>
         <select value={task.vendor_id ?? ''} disabled={busy} onChange={(e) => guard(async () => onChange(await updateTask(task.id, { vendor_id: e.target.value || null })))} className={`${input} w-full`}>

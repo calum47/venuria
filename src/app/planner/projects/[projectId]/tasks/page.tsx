@@ -12,8 +12,9 @@ import TaskBoard from '@/components/tasks/TaskBoard'
 type Params = { projectId: string }
 
 /** The project's tasks. Members see the ones assigned to them; Managers and Leads see all (RLS, migration 076). */
-export default async function ProjectTasksPage({ params }: { params: Promise<Params> }) {
+export default async function ProjectTasksPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ task?: string | string[] }> }) {
   const { projectId } = await params
+  const { task: openTask } = await searchParams
   const supabase = await createClient()
   const t = await getTranslations('Tasks')
   const ctx = await getPlannerContext(supabase)
@@ -53,7 +54,8 @@ export default async function ProjectTasksPage({ params }: { params: Promise<Par
           categories={(categories ?? []) as DbTeamCategory[]}
           vendors={(vendors ?? []) as DbTeamVendor[]}
           people={(people ?? []) as { id: string; name: string }[]}
-          me={{ id: ctx.planner.id, role: ctx.planner.role }}
+          me={{ id: ctx.planner.id, userId: ctx.userId, role: ctx.planner.role }}
+          initialOpenId={typeof openTask === 'string' ? openTask : null}
           projects={access === 'edit' ? [{ id: projectId, title }] : []}
         />
       </div>

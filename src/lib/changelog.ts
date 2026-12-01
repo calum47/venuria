@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-task-reminders',
+    date: '2026-12-01',
+    title: 'Tasks: due dates and reminders',
+    roles: ['planner'],
+    items: [
+      'A task can have a "due by" date (optional) and always shows when and by whom it was created.',
+      'When you sign in, My projects tells you how many tasks were assigned to you, got a new update, or are due; the bell lists them until you open the task (or, for due tasks, until it is done).',
+      'Managers and Leads are told when a task belongs to someone who left the team or whose account was deleted, so they can give it to someone else.',
+    ],
+  },
+  {
     id: '2026-12-01-couple-access',
     date: '2026-12-01',
     title: 'Couple access: a login for the couple',

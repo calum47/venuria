@@ -70,14 +70,14 @@ export default function NotificationBell() {
         setBell((b) => ({
           ...b,
           payments: b.payments.map((p) => ({ ...p, seenToday: true })),
-          unseen: b.reviews.length + b.vendorDocs.length + b.vendorNotes.length + (b.coupleProofs?.length ?? 0),
+          unseen: b.reviews.length + b.vendorDocs.length + b.vendorNotes.length + (b.coupleProofs?.length ?? 0) + (b.tasks?.length ?? 0),
         }))
         markPaymentsSeen(unseen).catch(() => {})
       }
     }
   }
 
-  const total = bell.reviews.length + bell.payments.length + bell.vendorDocs.length + bell.vendorNotes.length + (bell.coupleProofs?.length ?? 0)
+  const total = bell.reviews.length + bell.payments.length + bell.vendorDocs.length + bell.vendorNotes.length + (bell.coupleProofs?.length ?? 0) + (bell.tasks?.length ?? 0)
 
   return (
     <div ref={rootRef} className="relative">
@@ -118,6 +118,21 @@ export default function NotificationBell() {
                       <Link href={`/planner/projects/${n.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
                         <span className="block truncate font-medium text-gray-900">{t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })}</span>
                         <span className="block text-xs text-gray-500">{n.title} · {n.projectLabel}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </BellSection>
+              )}
+              {(bell.tasks?.length ?? 0) > 0 && (
+                <BellSection title={t('tasksGroup')}>
+                  {bell.tasks!.map((x) => (
+                    <li key={`${x.kind}:${x.taskId}`}>
+                      <Link href={`/planner/projects/${x.projectId}/tasks?task=${x.taskId}`} onClick={() => setOpen(false)} className={bellItemCls}>
+                        <span className="block truncate font-medium text-gray-900">{x.title}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2">
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] ${x.kind === 'overdue' || x.kind === 'needs_owner' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>{t(`task_${x.kind}`)}</span>
+                          <span className="text-xs text-gray-500">{x.projectLabel}</span>
+                        </span>
                       </Link>
                     </li>
                   ))}

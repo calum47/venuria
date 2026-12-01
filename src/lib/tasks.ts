@@ -8,11 +8,16 @@ export type DbProjectTask = {
   project_id: string
   title: string
   status: TaskStatus
-  assignee_id: string
+  /** Null only when the assignee's account was deleted (migration 079): a Manager/Lead must reassign it. */
+  assignee_id: string | null
   created_by: string | null
   vendor_id: string | null
   created_at: string
   updated_at: string
+  // Migration 079
+  due_date: string | null
+  assigned_at: string
+  assigned_by: string | null
 }
 
 export type DbTaskUpdate = {
@@ -41,3 +46,9 @@ export function sortTasks(list: TaskView[]): TaskView[] {
 }
 
 export const TASK_SELECT = '*, project_task_categories(category_id)'
+
+/** "overdue" / "today" / null, against a YYYY-MM-DD today. Done tasks are never due. */
+export function dueState(t: Pick<DbProjectTask, 'due_date' | 'status'>, today: string): 'overdue' | 'today' | null {
+  if (!t.due_date || t.status === 'done') return null
+  return t.due_date < today ? 'overdue' : t.due_date === today ? 'today' : null
+}
