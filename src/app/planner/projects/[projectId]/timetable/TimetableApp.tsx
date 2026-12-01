@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
@@ -52,11 +52,46 @@ type Props = {
   laneOrder?: string[]
 }
 
-const PX_PER_MIN = 1 // 60 px per hour
-const MIN_BLOCK_PX = 22
+/** Zoom levels (px per minute): compact 60 px/h, normal 96 px/h, large 144 px/h. Remembered per browser. */
+const ZOOMS = { compact: 1, normal: 1.6, large: 2.4 } as const
+type Zoom = keyof typeof ZOOMS
+const ZOOM_KEY = 'venuria.timetableZoom'
+const MIN_BLOCK_PX = 18
+
+// The zoom lives in localStorage (per browser), read through useSyncExternalStore so the server render
+// (always "normal") and the browser agree, and a change in another tab follows.
+let zoomFallback: Zoom = 'normal'
+const zoomListeners = new Set<() => void>()
+function readZoom(): Zoom {
+  try {
+    const z = window.localStorage.getItem(ZOOM_KEY)
+    return z && z in ZOOMS ? (z as Zoom) : zoomFallback
+  } catch {
+    return zoomFallback
+  }
+}
+function subscribeZoom(cb: () => void) {
+  zoomListeners.add(cb)
+  window.addEventListener('storage', cb)
+  return () => {
+    zoomListeners.delete(cb)
+    window.removeEventListener('storage', cb)
+  }
+}
+function setZoom(z: Zoom) {
+  zoomFallback = z
+  try {
+    window.localStorage.setItem(ZOOM_KEY, z)
+  } catch {
+    /* not remembered, still applied for this visit */
+  }
+  zoomListeners.forEach((cb) => cb())
+}
 const NO_VENDOR_COLOUR = '#e5e7eb'
 /** Narrowest a column (guests, one vendor, no vendor) gets before the timetable scrolls sideways. */
 const LANE_MIN_PX = 150
+/** A column with overlapping items widens (one sub-column each) up to this many, instead of squeezing them. */
+const MAX_LANE_WEIGHT = 3
 
 const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
@@ -120,9 +155,18 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     })
   }
   const vendorLanes = lanes.filter((l) => l.kind === 'vendor')
-  const laneCount = Math.max(1, lanes.length)
+  // Each column's width follows how many items overlap in it at most (capped), so overlapping items stay readable.
+  const laneWeights = useMemo(() => {
+    const w = lanes.map(() => 1)
+    for (const pl of placement.values()) w[pl.lane] = Math.min(MAX_LANE_WEIGHT, Math.max(w[pl.lane] ?? 1, pl.cols))
+    return w
+  }, [lanes, placement])
+  const laneOffsets = useMemo(() => laneWeights.reduce<number[]>((acc, _w, i) => [...acc, i === 0 ? 0 : acc[i - 1] + laneWeights[i - 1]], []), [laneWeights])
+  const totalWeight = Math.max(1, laneWeights.reduce((a, b) => a + b, 0))
+  const zoom = useSyncExternalStore(subscribeZoom, readZoom, () => 'normal' as Zoom)
+  const ppm = ZOOMS[zoom]
   const range = useMemo(() => visibleRange(dayBlocks), [dayBlocks])
-  const heightPx = (range.to - range.from) * PX_PER_MIN
+  const heightPx = (range.to - range.from) * ppm
   const editingBlock = editing?.kind === 'block' ? blocks.find((b) => b.id === editing.id) ?? null : null
 
   useEffect(() => {
@@ -180,7 +224,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     const dy = e.clientY - activeDrag.startY
     if (!activeDrag.moved && Math.abs(dy) < 4) return
     activeDrag.moved = true
-    activeDrag.delta = snap(dy / PX_PER_MIN, DRAG_SNAP_MIN)
+    activeDrag.delta = snap(dy / ppm, DRAG_SNAP_MIN)
     setDrag({ id: activeDrag.id, mode: activeDrag.mode, delta: activeDrag.delta })
   }
 
@@ -217,7 +261,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
   const onGridClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (readOnly || !day || e.target !== e.currentTarget) return
     const rect = e.currentTarget.getBoundingClientRect()
-    const start = Math.min(MAX_END_MIN - DRAG_SNAP_MIN, snap(range.from + (e.clientY - rect.top) / PX_PER_MIN, DRAG_SNAP_MIN))
+    const start = Math.min(MAX_END_MIN - DRAG_SNAP_MIN, snap(range.from + (e.clientY - rect.top) / ppm, DRAG_SNAP_MIN))
     setEditing({ kind: 'new', start, end: Math.min(start + 60, MAX_END_MIN) })
   }
 
@@ -290,13 +334,20 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
             )}
             <span className="flex-1" />
             {!readOnly && <p className="text-[11px] text-gray-400">{tr('gridHelp')}</p>}
+            <div className="inline-flex rounded-full border border-gray-200 bg-white p-0.5" role="group" aria-label={tr('zoom')}>
+              {(Object.keys(ZOOMS) as Zoom[]).map((z) => (
+                <button key={z} type="button" aria-pressed={zoom === z} onClick={() => setZoom(z)} className={`rounded-full px-2.5 py-0.5 text-xs ${zoom === z ? 'bg-gray-900 text-white' : 'text-gray-600 hover:text-gray-900'}`}>
+                  {tr(`zoom_${z}`)}
+                </button>
+              ))}
+            </div>
           </div>
 
           {!readOnly && <DayBar key={day.id} open={editDayId === day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
 
           <div data-tour="timetable-grid" className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
             {lanes.length > 0 && (
-              <div className="flex border-b border-gray-100" style={{ minWidth: 64 + laneCount * LANE_MIN_PX }}>
+              <div className="flex border-b border-gray-100" style={{ minWidth: 64 + totalWeight * LANE_MIN_PX }}>
                 <div className="w-16 shrink-0 border-r border-gray-100" />
                 {lanes.map((lane) => {
                   const v = lane.vendorId ? vendorById.get(lane.vendorId) : undefined
@@ -307,13 +358,14 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                   return (
                     <div
                       key={lane.key}
+                      style={{ flexGrow: laneWeights[lanes.indexOf(lane)] ?? 1, flexBasis: 0 }}
                       draggable={movable}
                       onDragStart={movable ? (e) => { setDragLane(lane.vendorId); e.dataTransfer.effectAllowed = 'move' } : undefined}
                       onDragEnd={() => setDragLane(null)}
                       onDragOver={movable && dragLane && dragLane !== lane.vendorId ? (e) => e.preventDefault() : undefined}
                       onDrop={movable ? (e) => { e.preventDefault(); if (dragLane && lane.vendorId) moveLane(dragLane, lane.vendorId); setDragLane(null) } : undefined}
                       title={movable ? tr('laneDragHelp') : undefined}
-                      className={`group flex min-w-0 flex-1 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0 ${movable ? 'cursor-grab' : ''} ${dragLane && dragLane === lane.vendorId ? 'opacity-50' : ''} ${dragLane && movable && dragLane !== lane.vendorId ? 'bg-brand-50/60' : ''}`}
+                      className={`group flex min-w-0 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0 ${movable ? 'cursor-grab' : ''} ${dragLane && dragLane === lane.vendorId ? 'opacity-50' : ''} ${dragLane && movable && dragLane !== lane.vendorId ? 'bg-brand-50/60' : ''}`}
                     >
                       {lane.kind === 'guests' ? (
                         <span className="rounded bg-brand-100 px-1 text-[10px] uppercase tracking-wide text-brand-800">{tr('guestsBadge')}</span>
@@ -332,31 +384,41 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                 })}
               </div>
             )}
-            <div className="flex" style={{ minWidth: Math.max(480, 64 + laneCount * LANE_MIN_PX) }}>
+            <div className="flex" style={{ minWidth: Math.max(480, 64 + totalWeight * LANE_MIN_PX) }}>
               <div className="relative w-16 shrink-0 border-r border-gray-100" style={{ height: heightPx }} aria-hidden>
                 {hours.map((m) => (
-                  <span key={m} className="absolute right-2 -translate-y-1/2 text-xs text-gray-400" style={{ top: (m - range.from) * PX_PER_MIN }}>
+                  <span key={m} className="absolute right-2 -translate-y-1/2 text-xs text-gray-400" style={{ top: (m - range.from) * ppm }}>
                     {m === range.from ? '' : formatMin(m)}
                   </span>
                 ))}
               </div>
               <div ref={gridRef} className={`relative flex-1 ${readOnly ? '' : 'cursor-cell'}`} style={{ height: heightPx }} onClick={onGridClick} data-testid="timetable-grid">
                 {hours.map((m) => (
-                  <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-gray-100/80" style={{ top: (m - range.from) * PX_PER_MIN }} />
+                  <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-gray-100/80" style={{ top: (m - range.from) * ppm }} />
+                ))}
+                {zoom !== 'compact' && hours.slice(0, -1).map((m) => (
+                  <div key={`h${m}`} className="pointer-events-none absolute inset-x-0 border-t border-dashed border-gray-100/70" style={{ top: (m + 30 - range.from) * ppm }} />
                 ))}
                 {lanes.slice(1).map((lane, i) => (
-                  <div key={lane.key} className="pointer-events-none absolute inset-y-0 border-l border-gray-100" style={{ left: `${((i + 1) / laneCount) * 100}%` }} />
+                  <div key={lane.key} className="pointer-events-none absolute inset-y-0 border-l border-gray-100" style={{ left: `${(laneOffsets[i + 1] / totalWeight) * 100}%` }} />
                 ))}
                 {dayBlocks.map((b) => {
                   const t = previewTimes(b)
                   const layout = placement.get(b.id) ?? { lane: 0, col: 0, cols: 1 }
-                  const laneLeft = ((layout.lane + layout.col / layout.cols) / laneCount) * 100
-                  const laneWidth = 100 / (laneCount * layout.cols)
+                  const w = laneWeights[layout.lane] ?? 1
+                  const laneLeft = ((laneOffsets[layout.lane] + (layout.col / layout.cols) * w) / totalWeight) * 100
+                  const laneWidth = (w / layout.cols / totalWeight) * 100
                   const v = b.vendor_id ? vendorById.get(b.vendor_id) : undefined
                   const bar = v?.colour ?? NO_VENDOR_COLOUR
                   // A light tint of the vendor's colour (hex + 22% alpha) with a solid bar on the left: dark text always reads.
                   const bg = v && /^#[0-9a-f]{6}$/i.test(v.colour) ? `${v.colour}38` : '#f3f4f6'
-                  const height = Math.max(MIN_BLOCK_PX, (t.end - t.start) * PX_PER_MIN)
+                  const height = Math.max(MIN_BLOCK_PX, (t.end - t.start) * ppm)
+                  // What fits: two lines, one line (time + title), or just the title.
+                  const fit = height >= 40 ? 'two' : height >= 24 ? 'one' : 'tiny'
+                  const lane = lanes[layout.lane]
+                  // The vendor's own column already names it; show it only in the guests / no-vendor columns.
+                  const showVendor = !!v && lane?.kind !== 'vendor'
+                  const full = `${b.title} · ${formatRange(t.start, t.end)}${v ? ` · ${v.name}` : ''}`
                   const isDragging = drag?.id === b.id
                   return (
                     <div
@@ -364,30 +426,39 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                       role="button"
                       tabIndex={0}
                       aria-label={tr('blockAria', { title: b.title, range: formatRange(b.start_min, b.end_min) })}
+                      title={full}
                       onKeyDown={(e) => { if (!readOnly && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setEditing({ kind: 'block', id: b.id }) } }}
                       onPointerDown={(e) => onPointerDown(e, b, 'move')}
                       onPointerMove={onPointerMove}
                       onPointerUp={() => onPointerUp(b)}
                       onPointerCancel={onPointerCancel}
-                      className={`absolute touch-none select-none overflow-hidden rounded-lg border text-left ${isDragging ? 'z-20 cursor-grabbing opacity-90 ring-2 ring-brand-600' : readOnly ? '' : 'cursor-grab'} ${editing?.kind === 'block' && editing.id === b.id ? 'ring-2 ring-brand-600' : ''}`}
+                      className={`absolute touch-none select-none overflow-hidden rounded-md border text-left transition-shadow hover:z-10 hover:shadow-md ${isDragging ? 'z-20 cursor-grabbing opacity-90 ring-2 ring-brand-600' : readOnly ? '' : 'cursor-grab'} ${editing?.kind === 'block' && editing.id === b.id ? 'ring-2 ring-brand-600' : ''}`}
                       style={{
-                        top: (t.start - range.from) * PX_PER_MIN,
+                        top: (t.start - range.from) * ppm,
                         height,
                         left: `calc(${laneLeft}% + 2px)`,
                         width: `calc(${laneWidth}% - 4px)`,
                         background: bg,
                         color: '#111827',
                         borderColor: 'rgba(0,0,0,0.08)',
-                        borderLeft: `4px solid ${bar}`,
+                        borderLeft: `3px solid ${bar}`,
                       }}
                     >
-                      <div className="px-2 py-1 text-xs leading-tight">
-                        <p className="truncate font-medium">
-                          {b.guest_visible && <span className="mr-1 rounded bg-white/80 px-1 text-[10px] font-medium uppercase tracking-wide text-brand-800" title={tr('guestsTickHelp')}>{tr('guestsBadge')}</span>}
-                          {b.title}
+                      {fit === 'two' ? (
+                        <div className="px-2 py-1 text-xs leading-tight">
+                          <p className="flex items-center gap-1 truncate font-medium">
+                            {b.is_transport && <BusIcon />}
+                            <span className="truncate">{b.title}</span>
+                          </p>
+                          <p className="truncate tabular-nums opacity-70">{formatRange(t.start, t.end)}{showVendor ? ` · ${v!.name}` : ''}</p>
+                        </div>
+                      ) : (
+                        <p className={`flex items-center gap-1 truncate px-2 leading-none ${fit === 'one' ? 'h-full text-xs' : 'h-full text-[10px]'}`}>
+                          {b.is_transport && <BusIcon />}
+                          {fit === 'one' && <span className="shrink-0 tabular-nums opacity-70">{formatMin(t.start)}</span>}
+                          <span className="truncate font-medium">{b.title}</span>
                         </p>
-                        <p className="truncate opacity-80">{formatRange(t.start, t.end)}{v ? ` · ${v.name}` : ''}</p>
-                      </div>
+                      )}
                       <div
                         onPointerDown={(e) => onPointerDown(e, b, 'resize')}
                         onPointerMove={onPointerMove}
@@ -846,4 +917,13 @@ function VendorForm(p: {
 /** Another item guests see on the same day that the given times would overlap, if any. Transport items may overlap. */
 function guestClash(blocks: DbTimetableBlock[], dayId: string, selfId: string | null, start: number, end: number): DbTimetableBlock | null {
   return blocks.find((o) => o.id !== selfId && o.day_id === dayId && o.guest_visible && !o.is_transport && o.start_min < end && start < o.end_min) ?? null
+}
+
+function BusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 shrink-0 opacity-70" aria-hidden>
+      <rect x="4" y="3" width="16" height="15" rx="2.5" />
+      <path d="M4 11h16M8 21v-3M16 21v-3" />
+    </svg>
+  )
 }

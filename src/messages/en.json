@@ -1500,7 +1500,11 @@
     "laneLeft": "Move {name} left",
     "laneRight": "Move {name} right",
     "vendorCategory": "Category",
-    "vendorNoCategory": "No category"
+    "vendorNoCategory": "No category",
+    "zoom": "Zoom",
+    "zoom_compact": "Compact",
+    "zoom_normal": "Normal",
+    "zoom_large": "Large"
   },
   "Editor": {
     "loadingProject": "Loading project...",
