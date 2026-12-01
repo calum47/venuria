@@ -955,7 +955,8 @@
     "section_form": "Formulario de respuesta",
     "section_area": "La zona",
     "section_hotels": "Hoteles",
-    "section_schedule": "El gran día"
+    "section_schedule": "El gran día",
+    "dietCount": "Recuento de dietas"
   },
   "Rsvp": {
     "couldNotCopy": "No se ha podido copiar. Selecciona el enlace y cópialo a mano.",
@@ -2389,5 +2390,34 @@
     "openProject": "Abrir las tareas del proyecto",
     "delete": "Borrar",
     "keep": "Mantener"
+  },
+  "Diets": {
+    "pageTitle": "Recuento de dietas",
+    "subtitle": "Las respuestas de dieta de los invitados, contadas para el catering.",
+    "loadError": "No se pudieron cargar los invitados: {message}",
+    "counts": "Recuento",
+    "lastCounted": "Último recuento {when}",
+    "neverCounted": "Aún sin contar",
+    "unread": "{count, plural, one {# respuesta nueva o cambiada desde entonces} other {# respuestas nuevas o cambiadas desde entonces}}",
+    "countButton": "Contar dietas",
+    "counting": "Leyendo…",
+    "copy": "Copiar para el catering",
+    "copied": "Copiado",
+    "noDietary": "Ningún invitado ha escrito necesidades de dieta todavía.",
+    "notCountedYet": "Pulsa «Contar dietas» para leer las respuestas.",
+    "countsNote": "Un invitado puede contar en más de una línea (p. ej. Vegano y Alergia a frutos secos). No se cuentan los invitados que no vienen ni los rechazados. A la IA solo se envían las respuestas, nunca nombres. Las respuestas nuevas o cambiadas solo se leen cuando pulsas el botón.",
+    "notConfigured": "El lector con IA no está configurado en este servidor.",
+    "countFailed": "No se pudieron leer las respuestas. Prueba de nuevo en un momento.",
+    "check": "Revisa cada invitado",
+    "checkHint": "Corrige a la IA donde se equivoque: escribe las etiquetas separadas por «;». El recuento usa tu corrección. Las alergias son lo más importante: revísalas.",
+    "changedCount": "{count, plural, one {# invitado cambió su respuesta después de tu revisión} other {# invitados cambiaron su respuesta después de tu revisión}}",
+    "changedSinceReview": "Cambiado por el invitado después de tu revisión",
+    "notReadYet": "Aún sin leer",
+    "colGuest": "Invitado",
+    "colText": "Respuesta del invitado",
+    "colAi": "Lectura de la IA",
+    "colPlanner": "Tu corrección",
+    "correctionPlaceholder": "p. ej. Vegetarian; Nut allergy",
+    "useAi": "Usar la lectura de la IA"
   }
 }

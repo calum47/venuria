@@ -114,7 +114,12 @@ export default async function GuestsPage({
       <div className="max-w-6xl mx-auto space-y-5">
         <div>
           <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-          <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+            <h1 className="text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
+            <Link href={`/planner/projects/${projectId}/diets`} className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
+              {t('dietCount')}
+            </Link>
+          </div>
           <p className="text-sm text-gray-500 mt-0.5">
             {venueName}
             {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}

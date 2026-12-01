@@ -99,6 +99,11 @@ export type DbGuest = {
   invitation_status: 'invited' | 'rejected'
   /** Why the row is flagged "To review" (empty = nothing to review). */
   rsvp_review: RsvpReviewReason[]
+  // Migration 077: diet counter. Labels joined with "; ".
+  diet_ai?: string | null
+  diet_ai_source?: string | null
+  diet_planner?: string | null
+  diet_planner_source?: string | null
 }
 
 export type RsvpReviewReason =

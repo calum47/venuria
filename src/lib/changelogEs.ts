@@ -11,6 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-diet-count': {
+    title: 'Recuento de dietas para el catering',
+    items: [
+      'Nueva página «Recuento de dietas» (botón en la página de Invitados): pulsa «Contar dietas» y la IA lee la respuesta de dieta de cada invitado en etiquetas cortas (Vegetarian, Gluten-free, Nut allergy…) y las cuenta. «Copiar para el catering» copia la lista.',
+      'Solo se ejecuta cuando pulsas, y solo lee las respuestas nuevas o cambiadas desde el último recuento. Solo se envían las respuestas, nunca los nombres de los invitados.',
+      'Revisa cada invitado en la tabla: su respuesta, la lectura de la IA y tu corrección. El recuento usa tu corrección, y si un invitado cambia su respuesta después de tu revisión vuelve a aparecer resaltado.',
+    ],
+  },
   '2026-12-01-tasks': {
     title: 'Tareas para tu equipo',
     items: [

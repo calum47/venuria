@@ -955,7 +955,8 @@
     "section_form": "Answer form",
     "section_area": "The area",
     "section_hotels": "Hotels",
-    "section_schedule": "The big day"
+    "section_schedule": "The big day",
+    "dietCount": "Diet count"
   },
   "Rsvp": {
     "couldNotCopy": "Could not copy. Select the link and copy it by hand.",
@@ -2389,5 +2390,34 @@
     "openProject": "Open the project's tasks",
     "delete": "Delete",
     "keep": "Keep"
+  },
+  "Diets": {
+    "pageTitle": "Diet count",
+    "subtitle": "Guests' dietary answers, counted for the caterer.",
+    "loadError": "Could not load the guests: {message}",
+    "counts": "Counts",
+    "lastCounted": "Last counted {when}",
+    "neverCounted": "Not counted yet",
+    "unread": "{count, plural, one {# answer new or changed since} other {# answers new or changed since}}",
+    "countButton": "Count diets",
+    "counting": "Reading…",
+    "copy": "Copy for the caterer",
+    "copied": "Copied",
+    "noDietary": "No guest has written any dietary needs yet.",
+    "notCountedYet": "Click \"Count diets\" to read the answers.",
+    "countsNote": "A guest can count in more than one line (e.g. Vegan and Nut allergy). Guests who declined or were turned down are not counted. Only the answers are sent to the AI, never names. New or changed answers are read only when you click the button.",
+    "notConfigured": "The AI reader is not set up on this server.",
+    "countFailed": "The answers could not be read. Try again in a moment.",
+    "check": "Check each guest",
+    "checkHint": "Correct the AI where it is wrong: write the labels separated by \";\". Counts use your correction. Allergies matter most: check them.",
+    "changedCount": "{count, plural, one {# guest changed their answer after your check} other {# guests changed their answer after your check}}",
+    "changedSinceReview": "Changed by the guest after your check",
+    "notReadYet": "Not read yet",
+    "colGuest": "Guest",
+    "colText": "Guest's answer",
+    "colAi": "AI reading",
+    "colPlanner": "Your correction",
+    "correctionPlaceholder": "e.g. Vegetarian; Nut allergy",
+    "useAi": "Use the AI reading"
   }
 }

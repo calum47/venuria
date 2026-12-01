@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-diet-count',
+    date: '2026-12-01',
+    title: 'Diet count for the caterer',
+    roles: ['planner'],
+    items: [
+      'New "Diet count" page (button on the Guests page): click "Count diets" and the AI reads every guest\'s dietary answer into short labels (Vegetarian, Gluten-free, Nut allergy…) and counts them. "Copy for the caterer" copies the list.',
+      'It only runs when you click, and only reads answers that are new or changed since the last count. Only the answers are sent, never guest names.',
+      'Check each guest in the table: the guest\'s answer, the AI reading and your correction. Counts use your correction, and a guest who changes their answer after you checked it is highlighted again.',
+    ],
+  },
+  {
     id: '2026-12-01-tasks',
     date: '2026-12-01',
     title: 'Tasks for your team',

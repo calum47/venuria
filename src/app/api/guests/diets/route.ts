@@ -1,0 +1,56 @@
+import { NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import { readDiets } from '@/lib/dietServer'
+import { needsReading, type DietRow } from '@/lib/diets'
+
+/**
+ * "Count diets": reads the dietary answers that are new or changed since the last count and stores the
+ * labels. Runs only when the planner clicks; read and written with the planner's own session (RLS decides).
+ * Only the answer texts go to Claude, keyed by position: no guest names or ids leave Venuria.
+ */
+export const runtime = 'nodejs'
+export const maxDuration = 60
+
+const BATCH = 150
+
+export async function POST(request: Request) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ ok: false, reason: 'unauthorized' }, { status: 401 })
+  const apiKey = process.env.ANTHROPIC_API_KEY
+  if (!apiKey) return NextResponse.json({ ok: false, reason: 'not_configured' }, { status: 503 })
+
+  const body = (await request.json().catch(() => null)) as { projectId?: unknown } | null
+  const projectId = typeof body?.projectId === 'string' ? body.projectId : ''
+  if (!/^[0-9a-f-]{36}$/i.test(projectId)) return NextResponse.json({ ok: false, reason: 'bad_request' }, { status: 400 })
+
+  const { data: access } = await supabase.rpc('planner_project_access', { pid: projectId })
+  if (access !== 'edit') return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
+
+  const { data: rows, error } = await supabase
+    .from('guests')
+    .select('id, name, dietary, rsvp_status, invitation_status, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
+    .eq('project_id', projectId)
+  if (error) return NextResponse.json({ ok: false, reason: 'load_failed' }, { status: 500 })
+
+  const todo = ((rows ?? []) as DietRow[]).filter(needsReading)
+  let read = 0
+  for (let i = 0; i < todo.length; i += BATCH) {
+    const batch = todo.slice(i, i + BATCH)
+    const out = await readDiets(batch.map((g, k) => ({ key: `g${k}`, text: g.dietary!.trim() })), { apiKey, model: process.env.ANTHROPIC_MODEL })
+    if (!out.ok) return NextResponse.json({ ok: false, reason: out.reason, read }, { status: 502 })
+    for (const [k, g] of batch.entries()) {
+      const labels = out.labels.get(`g${k}`)
+      if (!labels) continue
+      const { error: upErr } = await supabase
+        .from('guests')
+        .update({ diet_ai: labels.join('; ').slice(0, 300), diet_ai_source: g.dietary!.trim() })
+        .eq('id', g.id)
+      if (!upErr) read++
+    }
+  }
+  await supabase.from('projects').update({ diet_counted_at: new Date().toISOString() }).eq('id', projectId)
+  return NextResponse.json({ ok: true, read, total: todo.length })
+}
