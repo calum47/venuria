@@ -2,7 +2,7 @@
 
 import { LANGS, LANG_NAME, type Lang } from '@/lib/rsvpText'
 import { moveSection, normalizeSectionOrder, type RsvpSectionKey } from '@/lib/rsvpSections'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import Link from 'next/link'
@@ -42,10 +42,12 @@ type Props = {
   blocks: DbTimetableBlock[]
   timezone: string
   readOnly: boolean
+  /** Told whenever anything on these tabs is typed but not saved yet (settings bar or a Page section). */
+  onDirty?: (dirty: boolean) => void
 }
 
 /** The project's RSVP link: on/off, deadline, welcome text, who guests may add or answer for, and the counts. */
-export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName, days, blocks: initialBlocks, timezone, readOnly }: Props) {
+export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName, days, blocks: initialBlocks, timezone, readOnly, onDirty }: Props) {
   const t = useTranslations('Rsvp')
   const td = useTranslations('DayOf')
   const [dayOfMode, setDayOfMode] = useState<'off' | 'wedding' | 'all'>(initial?.day_of_mode ?? 'wedding')
@@ -56,7 +58,6 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const [tab, setTab] = useState<'answers' | 'page' | 'day'>('answers')
   const tg = useTranslations('Guests')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
-  const [open, setOpen] = useState(!!initial?.enabled)
   const [enabled, setEnabled] = useState(initial?.enabled ?? false)
   const [deadline, setDeadline] = useState(initial?.deadline ?? '')
   const [welcome, setWelcome] = useState(initial?.welcome_message ?? '')
@@ -84,6 +85,10 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
     order.join() !== normalizeSectionOrder(cfg?.section_order).join() ||
     dayOfMode !== (cfg?.day_of_mode ?? 'wedding') ||
     (seatFrom || null) !== (cfg?.seat_finder_from?.slice(0, 5) ?? null)
+  const [contentDirty, setContentDirty] = useState(false)
+  useEffect(() => {
+    onDirty?.(dirty || contentDirty)
+  }, [dirty, contentDirty, onDirty])
   const url = cfg ? `${origin}${rsvpPath(cfg.token)}` : ''
   const deadlinePassed = !!cfg?.deadline && madridToday() > cfg.deadline
 
@@ -123,37 +128,19 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
       setConfirmNew(false)
     })
 
+  const status = !cfg?.enabled ? 'off' : deadlinePassed ? 'closed' : 'open'
   return (
-    <section data-tour="rsvp-panel" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left">
-        <span>
-          <span className="text-sm font-medium text-gray-900">{t('linkTitle')}</span>
-          <span className="ml-2 text-xs text-gray-500">
-            {cfg?.enabled ? (deadlinePassed ? t('deadlinePassed') : t('open')) : t('off')}{t('summary', { attending: sum.attending, declined: sum.declined, maybe: sum.maybe, pending: sum.pending })}
-            {sum.needsReview > 0 ? t('toReviewCount', { count: sum.needsReview }) : ''}{sum.pendingCompanions > 0 ? t('pendingCompanionsCount', { count: sum.pendingCompanions }) : ''}
+    <section data-tour="rsvp-panel" className="rounded-2xl border border-gray-200 bg-white">
+      {/* The link and whether it takes answers. Counts live on the Guests tab. */}
+      <div className="space-y-4 px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="text-2xl text-gray-900">{t('linkTitle')}</h2>
+          <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status === 'open' ? 'bg-emerald-50 text-emerald-800' : status === 'closed' ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'}`}>
+            {status === 'open' ? t('open') : status === 'closed' ? t('deadlinePassed') : t('off')}
           </span>
-        </span>
-        <span className="text-xs text-gray-400">{open ? t('hide') : t('show')}</span>
-      </button>
-
-      {open && (
-        <div className="space-y-4 border-t border-gray-100 px-4 py-4">
+          {sum.needsReview > 0 && <span className="text-xs text-blue-700">{t('toReviewCount', { count: sum.needsReview }).replace(/^\s*·\s*/, '')}</span>}
+        </div>
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-
-          {/* Counts: one quiet line instead of five cards. */}
-          <div className="flex flex-wrap gap-1.5 text-xs">
-            {([
-              [t('statAttending'), sum.attending],
-              [t('statDeclined'), sum.declined],
-              [t('statMaybe'), sum.maybe],
-              [t('statPending'), sum.pending],
-              [t('statDietary'), sum.dietaryAmongComing],
-            ] as const).map(([label, n]) => (
-              <span key={label} className="rounded-full bg-gray-50 px-2.5 py-1 text-gray-600">
-                <span className="font-semibold text-gray-900">{n}</span> {label.toLowerCase()}
-              </span>
-            ))}
-          </div>
 
           {!hasContactEmail && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
@@ -184,7 +171,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
           )}
 
           {/* Three tabs instead of one long page. */}
-          <div className="flex gap-1 border-b border-gray-100" role="tablist">
+          <div className="flex gap-1 border-b border-gray-100" role="tablist" aria-label={t('linkTitle')}>
             {(['answers', 'page', 'day'] as const).map((k) => (
               <button
                 key={k}
@@ -329,6 +316,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               origin={origin}
               cfg={cfg}
               onCfg={setCfg}
+              onDirty={setContentDirty}
               initialPhotos={initialPhotos}
               initialHotels={initialHotels}
               initialEvents={initialEvents}
@@ -338,8 +326,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               venueName={venueName}
             />
           )}
-        </div>
-      )}
+      </div>
     </section>
   )
 }

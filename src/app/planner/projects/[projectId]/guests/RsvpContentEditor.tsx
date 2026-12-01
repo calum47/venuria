@@ -23,7 +23,9 @@ import {
   type RsvpContentPatch,
 } from '@/lib/supabase/rsvpQueries'
 import { prepareGuestPhoto } from '@/lib/guestPhoto'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import type { Locale } from '@/i18n/config'
+import { formatDateNoWeekday } from '@/lib/projectDates'
 import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_EDGE, normalizeWebUrl } from '@/lib/rsvpContent'
 import { mobileViewOf, viewOf, type CoverView } from '@/lib/coverFrame'
 import CoverEditor from './CoverEditor'
@@ -67,6 +69,8 @@ type Props = {
   initialUrls: Record<string, string>
   coupleNames: string | null
   venueName: string | null
+  /** Told whenever a section has typed changes that are not saved yet, or an entry/hotel form is open. */
+  onDirty?: (dirty: boolean) => void
 }
 
 /** A button that opens the file picker; resets so the same file can be picked twice. */
@@ -97,7 +101,8 @@ function Thumb({ url, alt, className }: { url: string | undefined; alt: string; 
 }
 
 /** Content of the RSVP page: cover, programme, big day, area and hotels. Each section can be switched off without losing its text. */
-export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName }: Props) {
+export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName, onDirty }: Props) {
+  const locale = useLocale() as Locale
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')
   const [urls, setUrls] = useState<Record<string, string>>(initialUrls)
@@ -132,6 +137,12 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
     (scheduleTitle.trim() || null) !== (cfg?.schedule_title ?? null) ||
     (mapUrl.trim() || null) !== (cfg?.map_url ?? null)
   const areaDirty = (areaText.trim() || null) !== (cfg?.area_text ?? null)
+  const eventsOpen = addingEvent || editingEvent !== null
+  const hotelsOpen = addingHotel || editingHotel !== null
+  const anyDirty = scheduleDirty || areaDirty || mapAddressDirty || eventsOpen || hotelsOpen
+  useEffect(() => {
+    onDirty?.(anyDirty)
+  }, [anyDirty, onDirty])
 
   const run = async (key: string, fn: () => Promise<void>) => {
     setError(null)
@@ -349,7 +360,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
     </label>
   )
 
-  const secHeader = (key: string, title: string, toggleEl: ReactNode, tip?: string) => (
+  const secHeader = (key: string, title: string, toggleEl: ReactNode, tip?: string, unsaved = false) => (
     <div className="flex items-center justify-between gap-2">
       <button
         type="button"
@@ -360,6 +371,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
       >
         <span aria-hidden className={`text-xs text-gray-400 transition-transform ${openSecs[key] ? 'rotate-90' : ''}`}>▶</span>
         <span className="truncate">{title}</span>
+        {unsaved && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200">{tg('unsavedShort')}</span>}
       </button>
       {toggleEl}
     </div>
@@ -409,17 +421,17 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
 
       {/* Day by day */}
       <div className={section}>
-        {secHeader('events', t('dayByDayCount', { count: events.length, max: MAX_EVENTS }), showToggle('show_details', showDetails, t('showOnPage')), t('dayByDayHelp'))}
+        {secHeader('events', t('dayByDayCount', { count: events.length, max: MAX_EVENTS }), showToggle('show_details', showDetails, t('showOnPage')), t('dayByDayHelp'), eventsOpen)}
         <div className={body('events')}>
 
         {events.map((e) =>
           editingEvent === e.id ? (
             <EventForm key={e.id} initial={e} defaultDate={eventDate} busy={busy === 'event'} onSave={(d) => saveEvent(e.id, d)} onCancel={() => setEditingEvent(null)} />
           ) : (
-            <div key={e.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-gray-200 p-2">
+            <div key={e.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-gray-200 p-3">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="text-xs text-gray-500">
-                  {[e.event_date, e.starts_at && e.ends_at ? `${e.starts_at}–${e.ends_at}` : e.starts_at ?? e.ends_at].filter(Boolean).join(' · ')}
+                  {[e.event_date ? formatDateNoWeekday(e.event_date, locale) : null, e.starts_at && e.ends_at ? `${e.starts_at}–${e.ends_at}` : e.starts_at ?? e.ends_at].filter(Boolean).join(' · ')}
                 </p>
                 <p className="text-sm font-medium text-gray-900">{e.title}</p>
                 {e.location && <p className="text-xs text-gray-500">{e.location}</p>}
@@ -444,7 +456,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
 
       {/* Wedding-day schedule */}
       <div className={section}>
-        {secHeader('schedule', t('weddingDaySchedule'), showToggle('show_schedule', showSchedule, t('showOnPage')))}
+        {secHeader('schedule', t('weddingDaySchedule'), showToggle('show_schedule', showSchedule, t('showOnPage')), undefined, scheduleDirty)}
         <div className={body('schedule')}>
         <label className="block text-xs text-gray-600">
           {t('scheduleTitle')}
@@ -464,7 +476,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
 
       {/* Area */}
       <div className={section}>
-        {secHeader('area', t('gettingThere'), showToggle('show_area', showArea, t('showOnPage')))}
+        {secHeader('area', t('gettingThere'), showToggle('show_area', showArea, t('showOnPage')), undefined, areaDirty)}
         <div className={body('area')}>
         <label className="block text-xs text-gray-600">
           {t('areaText')}
@@ -507,7 +519,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
             <input type="checkbox" checked={showMap} disabled={busy !== null} onChange={(e) => toggleMap(e.target.checked)} />
             {t('mapShow')}
           </label>
-        ), t('mapHelp'))}
+        ), t('mapHelp'), mapAddressDirty)}
         <div className={body('map')}>
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1 text-xs text-gray-600">
@@ -525,7 +537,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
 
       {/* Hotels */}
       <div className={section}>
-        {secHeader('hotels', t('hotelsCount', { count: hotels.length, max: MAX_HOTELS }), showToggle('show_hotels', showHotels, t('showOnPage')))}
+        {secHeader('hotels', t('hotelsCount', { count: hotels.length, max: MAX_HOTELS }), showToggle('show_hotels', showHotels, t('showOnPage')), undefined, hotelsOpen)}
         <div className={body('hotels')}>
         <p className="text-xs text-gray-500">{t('hotelsHelp')}</p>
 
@@ -533,7 +545,7 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
           editingHotel === h.id ? (
             <HotelForm key={h.id} initial={h} busy={busy === 'hotel'} onSave={(d) => saveHotel(h.id, d)} onCancel={() => setEditingHotel(null)} />
           ) : (
-            <div key={h.id} className="flex flex-wrap gap-3 rounded-lg border border-gray-200 p-2">
+            <div key={h.id} className="flex flex-wrap gap-3 rounded-xl border border-gray-200 p-3">
               {h.image_path && <Thumb url={urls[h.image_path]} alt={h.name} className="h-20 w-28 rounded-lg" />}
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="text-sm font-medium text-gray-900">{h.name}</p>

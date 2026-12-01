@@ -42,7 +42,9 @@ import {
 } from '@/lib/guests'
 import { prepareGuestPhoto } from '@/lib/guestPhoto'
 import { addGuestLink, deleteGuestLink, markRsvpReviewed, setGuestRejected, setGuestRsvp } from '@/lib/supabase/rsvpQueries'
-import { RSVP_STATUSES, nearestNames, type RsvpStatus } from '@/lib/rsvp'
+import { RSVP_STATUSES, nearestNames, rsvpSummary, type RsvpStatus } from '@/lib/rsvp'
+import { useLeaveGuard } from '@/hooks/useLeaveGuard'
+import GuestsTabs from './GuestsTabs'
 import { linksOf, storedLink, type LinkChoice, type LinkKind } from '@/lib/guestLinks'
 import RsvpPanel from './RsvpPanel'
 import GuestImport from '@/components/guests/GuestImport'
@@ -80,6 +82,8 @@ type Props = {
   initialSelectedId?: string | null
   /** View-only access (a Member on a Public project they are not assigned to): nothing here can be changed. */
   readOnly?: boolean
+  /** From ?tab=rsvp: open on RSVP setup instead of the guest list. */
+  initialTab?: 'guests' | 'rsvp'
 }
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
@@ -92,7 +96,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, timetableDays, timetableBlocks, timezone, initialSelectedId = null, readOnly = false }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, timetableDays, timetableBlocks, timezone, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
@@ -114,6 +118,18 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
   const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review' | 'newpeople'>('')
+  const [view, setView] = useState<'guests' | 'rsvp'>(initialTab)
+  const [rsvpDirty, setRsvpDirty] = useState(false)
+  const [panelDirty, setPanelDirty] = useState(false)
+  useLeaveGuard(rsvpDirty || panelDirty, t('leaveUnsaved'))
+  /** Guests ⇄ RSVP setup switch in place (both stay mounted, so nothing typed is lost); the address follows for reloads and sharing. */
+  const switchView = (v: 'guests' | 'rsvp') => {
+    setView(v)
+    const url = new URL(window.location.href)
+    if (v === 'rsvp') url.searchParams.set('tab', 'rsvp')
+    else url.searchParams.delete('tab')
+    window.history.replaceState(window.history.state, '', url)
+  }
 
   const staysByGuest = useMemo(() => {
     const m: Record<string, DbGuestStay[]> = {}
@@ -122,12 +138,15 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   }, [stays])
   const famById = useMemo(() => new Map(families.map((f) => [f.id, f])), [families])
   const stats = useMemo(() => guestStats(guests, seats), [guests, seats])
+  const rsvpCounts = useMemo(() => rsvpSummary(guests), [guests])
   const visible = useMemo(() => {
     const base = sortGuests(filterGuests(guests, filters, { families, seats, stays: staysByGuest }), families, sortMode)
     if (!rsvpFilter) return base
     return base.filter((g) =>
       rsvpFilter === 'review' ? g.rsvp_needs_review
       : rsvpFilter === 'newpeople' ? g.rsvp_needs_review && g.rsvp_review.some((r) => r.reason === 'no_match')
+      // Same rule as the count cards: people the couple turned down are not counted under an answer.
+      : g.invitation_status === 'rejected' ? false
       : rsvpFilter === 'pending' ? !g.rsvp_status : g.rsvp_status === rsvpFilter,
     )
   }, [guests, filters, families, seats, staysByGuest, sortMode, rsvpFilter])
@@ -214,32 +233,46 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const toggle = (k: 'vip' | 'speech' | 'dietary' | 'unseated') => setFilters((f) => ({ ...f, [k]: !f[k] }))
   const chip = (on: boolean) => `${chipBase} ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
 
+  type CardKey = '' | RsvpStatus | 'pending' | 'review' | 'newpeople'
+  const cards: { key: CardKey; label: string; n: number; tone: string }[] = [
+    { key: 'attending', label: t('cardAttending'), n: rsvpCounts.attending, tone: 'bg-emerald-500' },
+    { key: 'maybe', label: t('cardMaybe'), n: rsvpCounts.maybe, tone: 'bg-amber-400' },
+    { key: 'declined', label: t('cardDeclined'), n: rsvpCounts.declined, tone: 'bg-gray-400' },
+    { key: 'pending', label: t('cardNoAnswer'), n: rsvpCounts.pending, tone: 'bg-gray-200' },
+    ...(rsvpCounts.needsReview > 0 ? [{ key: 'review' as const, label: t('cardToReview'), n: rsvpCounts.needsReview, tone: 'bg-blue-500' }] : []),
+    ...(rsvpCounts.pendingCompanions > 0 ? [{ key: 'newpeople' as const, label: t('cardNotOnList'), n: rsvpCounts.pendingCompanions, tone: 'bg-blue-300' }] : []),
+  ]
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <GuestsTabs projectId={projectId} active={view} onSwitch={switchView} unsaved={rsvpDirty} />
+
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
-      <fieldset disabled={readOnly} className="mx-0 mb-6 mt-0 min-w-0 border-0 p-0">
-      <RsvpPanel
-        projectId={projectId}
-        origin={origin}
-        initial={initialRsvp}
-        guests={guests}
-        teamId={teamId}
-        initialPhotos={initialRsvpPhotos}
-        initialHotels={initialRsvpHotels}
-        initialEvents={initialRsvpEvents}
-        eventDate={eventDate}
-        initialUrls={initialRsvpUrls}
-        hasContactEmail={hasContactEmail}
-        coupleNames={coupleNames}
-        venueName={venueName}
-        days={timetableDays}
-        blocks={timetableBlocks}
-        timezone={timezone}
-        readOnly={readOnly}
-      />
+      <fieldset disabled={readOnly} hidden={view !== 'rsvp'} className="m-0 min-w-0 border-0 p-0">
+        <RsvpPanel
+          projectId={projectId}
+          origin={origin}
+          initial={initialRsvp}
+          guests={guests}
+          teamId={teamId}
+          initialPhotos={initialRsvpPhotos}
+          initialHotels={initialRsvpHotels}
+          initialEvents={initialRsvpEvents}
+          eventDate={eventDate}
+          initialUrls={initialRsvpUrls}
+          hasContactEmail={hasContactEmail}
+          coupleNames={coupleNames}
+          venueName={venueName}
+          days={timetableDays}
+          blocks={timetableBlocks}
+          timezone={timezone}
+          readOnly={readOnly}
+          onDirty={setRsvpDirty}
+        />
       </fieldset>
 
+      <div hidden={view !== 'guests'} className="space-y-4">
       {importing && (
         <GuestImport
           projectId={projectId}
@@ -252,63 +285,80 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          value={filters.query}
-          onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-          placeholder={t('searchPlaceholder')}
-          className="w-64 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-900"
-          aria-label={t('searchGuests')}
-        />
-        <button type="button" onClick={() => toggle('vip')} aria-pressed={filters.vip} className={chip(filters.vip)}>{t('chipVip', { count: stats.vip })}</button>
-        <button type="button" onClick={() => toggle('speech')} aria-pressed={filters.speech} className={chip(filters.speech)}>{t('chipSpeeches', { count: stats.speech })}</button>
-        <button type="button" onClick={() => toggle('dietary')} aria-pressed={filters.dietary} className={chip(filters.dietary)}>{t('chipDietary', { count: stats.dietary })}</button>
-        <button type="button" onClick={() => toggle('unseated')} aria-pressed={filters.unseated} className={chip(filters.unseated)}>{t('chipNeedsSeat', { count: stats.unseated })}</button>
-        <select
-          value={filters.familyId}
-          onChange={(e) => setFilters((f) => ({ ...f, familyId: e.target.value }))}
-          className={selectPill}
-          aria-label={t('filterByFamily')}
-        >
-          <option value="">{t('allFamilies')}</option>
-          {[...families].sort((a, b) => a.name.localeCompare(b.name)).map((f) => (
-            <option key={f.id} value={f.id}>{f.name}</option>
-          ))}
-        </select>
-        <select value={rsvpFilter} onChange={(e) => setRsvpFilter(e.target.value as typeof rsvpFilter)} className={selectPill} aria-label={t('filterByRsvp')}>
-          <option value="">{t('allAnswers')}</option>
-          {RSVP_STATUSES.map((st) => <option key={st} value={st}>{t(`rsvp_${st}`)}</option>)}
-          <option value="pending">{t('pending')}</option>
-          <option value="review">{t('toReviewViaLink')}</option>
-          <option value="newpeople">{t('newPeopleViaLink')}</option>
-        </select>
-        <select value={sortMode} onChange={(e) => setSortMode(e.target.value as 'name' | 'family')} className={selectPill} aria-label={t('sortGuests')}>
-          <option value="name">{t('sortName')}</option>
-          <option value="family">{t('sortFamily')}</option>
-        </select>
-        {filtering && <button type="button" onClick={() => { setFilters(NO_FILTERS); setRsvpFilter('') }} className="rounded-full px-2.5 py-1 text-xs text-gray-500 hover:text-gray-800">{t('clearFilters')}</button>}
+      {/* Answers at a glance; each card filters the list (click again to clear). */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={t('filterByRsvp')}>
+        {cards.map((c) => {
+          const on = rsvpFilter === c.key
+          return (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setRsvpFilter(on ? '' : c.key)}
+              className={`rounded-2xl border px-3.5 py-2.5 text-left transition ${on ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-100' : 'border-gray-200 bg-white hover:border-gray-300'}`}
+            >
+              <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-gray-500">
+                <span className={`h-2 w-2 rounded-full ${c.tone}`} aria-hidden />
+                {c.label}
+              </span>
+              <span className="mt-0.5 block font-serif text-2xl tabular-nums lining-nums text-gray-900">{c.n}</span>
+            </button>
+          )
+        })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-xs text-gray-500">
-          {filtering ? t('countFiltered', { shown: visible.length, total: stats.total }) : t('countGuests', { count: stats.total })}
-          {stats.families > 0 ? t('countFamilies', { count: stats.families }) : ''}
-          {readOnly ? t('hintReadOnly') : ''}
-        </p>
-        {!readOnly && (
-          <form onSubmit={add} data-tour="guests-add" className="flex flex-wrap items-center gap-2">
-            <input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder={t('addPlaceholder')}
-              maxLength={120}
-              className="w-60 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-900"
-              aria-label={t('newGuestName')}
-            />
-            <button type="submit" disabled={adding || !newName.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{adding ? t('adding') : t('addGuest')}</button>
-            <button type="button" onClick={() => setImporting(true)} className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50">{t('importFromFile')}</button>
-          </form>
-        )}
+      <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={filters.query}
+            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+            placeholder={t('searchPlaceholder')}
+            className="min-w-48 flex-1 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-900 focus:border-brand-400 focus:outline-none sm:max-w-sm"
+            aria-label={t('searchGuests')}
+          />
+          <button type="button" onClick={() => toggle('vip')} aria-pressed={filters.vip} className={chip(filters.vip)}>{t('chipVip', { count: stats.vip })}</button>
+          <button type="button" onClick={() => toggle('speech')} aria-pressed={filters.speech} className={chip(filters.speech)}>{t('chipSpeeches', { count: stats.speech })}</button>
+          <button type="button" onClick={() => toggle('dietary')} aria-pressed={filters.dietary} className={chip(filters.dietary)}>{t('chipDietary', { count: stats.dietary })}</button>
+          <button type="button" onClick={() => toggle('unseated')} aria-pressed={filters.unseated} className={chip(filters.unseated)}>{t('chipNeedsSeat', { count: stats.unseated })}</button>
+          <select
+            value={filters.familyId}
+            onChange={(e) => setFilters((f) => ({ ...f, familyId: e.target.value }))}
+            className={selectPill}
+            aria-label={t('filterByFamily')}
+          >
+            <option value="">{t('allFamilies')}</option>
+            {[...families].sort((a, b) => a.name.localeCompare(b.name)).map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+          <select value={sortMode} onChange={(e) => setSortMode(e.target.value as 'name' | 'family')} className={selectPill} aria-label={t('sortGuests')}>
+            <option value="name">{t('sortName')}</option>
+            <option value="family">{t('sortFamily')}</option>
+          </select>
+          {filtering && <button type="button" onClick={() => { setFilters(NO_FILTERS); setRsvpFilter('') }} className="rounded-full px-2.5 py-1 text-xs text-brand-700 hover:underline">{t('clearFilters')}</button>}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-gray-100 pt-3">
+          <p className="text-xs text-gray-500">
+            {filtering ? t('countFiltered', { shown: visible.length, total: stats.total }) : t('countGuests', { count: stats.total })}
+            {stats.families > 0 ? t('countFamilies', { count: stats.families }) : ''}
+            {readOnly ? t('hintReadOnly') : ''}
+          </p>
+          {!readOnly && (
+            <form onSubmit={add} data-tour="guests-add" className="flex flex-wrap items-center gap-2">
+              <input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder={t('addPlaceholder')}
+                maxLength={120}
+                className="w-60 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-900 focus:border-brand-400 focus:outline-none"
+                aria-label={t('newGuestName')}
+              />
+              <button type="submit" disabled={adding || !newName.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">{adding ? t('adding') : `+ ${t('addGuest')}`}</button>
+              <button type="button" onClick={() => setImporting(true)} className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50">{t('importFromFile')}</button>
+            </form>
+          )}
+        </div>
       </div>
 
       {nChecked > 0 && (
@@ -369,9 +419,9 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       ) : visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">{t('noGuestsMatch')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm" data-tour="guest-list">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white" data-tour="guest-list">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50/70 text-[11px] uppercase tracking-wide text-gray-400">
+            <thead className="border-b border-gray-100 text-[11px] uppercase tracking-wide text-gray-400">
               <tr>
                 <th className="w-8 px-3 py-2">
                   <input
@@ -403,9 +453,9 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                   <tr
                     key={g.id}
                     onClick={() => setSelectedId(g.id)}
-                    className={`cursor-pointer border-t hover:bg-gray-50 ${g.invitation_status === 'rejected' ? 'opacity-50' : ''} ${newBlock ? 'border-t-2 border-gray-300' : 'border-gray-100'} ${selectedId === g.id ? 'bg-amber-50' : ''}`}
+                    className={`cursor-pointer border-t hover:bg-gray-50 ${g.invitation_status === 'rejected' ? 'opacity-50' : ''} ${newBlock ? 'border-t-2 border-gray-300' : 'border-gray-100'} ${selectedId === g.id ? 'bg-brand-50/60' : ''}`}
                   >
-                    <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={checked.has(g.id)}
@@ -418,8 +468,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                       <div className="flex items-center gap-2.5">
                         <Avatar name={g.name} url={g.photo_path ? photoUrls[g.photo_path] : undefined} size={28} />
                         <div className="flex min-w-0 items-baseline gap-x-2">
-                          <button type="button" onClick={() => setSelectedId(g.id)} aria-label={readOnly ? t('viewGuest', { name: g.name }) : t('editGuest', { name: g.name })} className="shrink-0 text-left font-medium text-gray-900 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-900">{g.name}</button>
-                          {g.is_vip && <span className="shrink-0"><Pill tone="amber">VIP</Pill></span>}
+                          <button type="button" onClick={() => setSelectedId(g.id)} aria-label={readOnly ? t('viewGuest', { name: g.name }) : t('editGuest', { name: g.name })} className="shrink-0 text-left font-medium text-gray-900 hover:text-brand-700">{g.name}</button>
+                          {g.is_vip && <span className="shrink-0"><Pill tone="brand">VIP</Pill></span>}
                           {g.gives_speech && <span className="shrink-0"><Pill tone="blue">{t('speech')}</Pill></span>}
                           {sub && <span className="truncate text-xs text-gray-400" title={sub}>{sub}</span>}
                         </div>
@@ -430,7 +480,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                       {g.age_group !== 'adult' && <span className="ml-1.5"><Pill tone="gray">{ageLabel(g.age_group, t)}</Pill></span>}
                     </td>
                     <td className="whitespace-nowrap px-3 py-1.5">
-                      {g.rsvp_status ? <Pill tone={g.rsvp_status === 'attending' ? 'green' : g.rsvp_status === 'maybe' ? 'amber' : 'gray'}>{t(`rsvp_${g.rsvp_status}`)}</Pill> : <span className="text-gray-400">{t('pending')}</span>}
+                      <RsvpPill status={g.rsvp_status} t={t} />
                       {g.invitation_status === 'rejected'
                         ? <span className="ml-1.5"><Pill tone="gray">{t('rejected')}</Pill></span>
                         : g.rsvp_needs_review && <span className="ml-1.5"><Pill tone="blue">{g.rsvp_review.some((r) => r.reason === 'no_match') ? t('notOnList') : t('toReview')}</Pill></span>}
@@ -447,7 +497,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                           ? <span className="text-gray-400">{t('noSeatNeeded')}</span>
                           : g.seat_dismissed_at
                             ? <span className="text-gray-500" title={g.seat_dismissed_note ?? ''}>{t('noSeatNeeded')} <span className="text-xs text-gray-400">{t('dismissed')}</span></span>
-                            : <span className="font-medium text-amber-700">{t('needsSeat')}</span>}
+                            : <Pill tone="amber">{t('needsSeat')}</Pill>}
                     </td>
                     <td className="hidden max-w-[16rem] px-3 py-1.5 text-gray-700 xl:table-cell">
                       {gStays.length === 0 ? <span className="text-gray-400">—</span> : <span className="block truncate" title={staySummary(gStays, locale)}>{staySummary(gStays, locale)}</span>}
@@ -459,6 +509,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           </table>
         </div>
       )}
+
+      </div>
 
       {selected && (
         <GuestPanel
@@ -482,7 +534,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           setLinks={setLinks}
           setPhotoUrls={setPhotoUrls}
           onSelect={setSelectedId}
-          onClose={() => setSelectedId(null)}
+          onClose={() => { setSelectedId(null); setPanelDirty(false) }}
+          onDirty={setPanelDirty}
           readOnly={readOnly}
         />
       )}
@@ -497,13 +550,21 @@ function linkLabel(kind: LinkKind, name: string, t: Tr): string {
 
 // ── Small pieces ───────────────────────────────────────────────────────────────
 
-function Pill({ tone, children }: { tone: 'amber' | 'blue' | 'gray' | 'green'; children: React.ReactNode }) {
+function Pill({ tone, children }: { tone: 'amber' | 'blue' | 'gray' | 'green' | 'outline' | 'brand'; children: React.ReactNode }) {
   const c =
-    tone === 'amber' ? 'bg-amber-100 text-amber-800'
-    : tone === 'blue' ? 'bg-blue-100 text-blue-800'
-    : tone === 'green' ? 'bg-green-100 text-green-800'
-    : 'bg-gray-100 text-gray-700'
-  return <span className={`rounded-lg px-1.5 py-0.5 text-[11px] font-medium ${c}`}>{children}</span>
+    tone === 'amber' ? 'bg-amber-50 text-amber-800 ring-amber-200'
+    : tone === 'blue' ? 'bg-blue-50 text-blue-800 ring-blue-200'
+    : tone === 'green' ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
+    : tone === 'brand' ? 'bg-brand-50 text-brand-800 ring-brand-200'
+    : tone === 'outline' ? 'bg-white text-gray-500 ring-gray-200'
+    : 'bg-gray-100 text-gray-600 ring-gray-200'
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${c}`}>{children}</span>
+}
+
+/** One label per answer, the same everywhere on the page. */
+function RsvpPill({ status, t }: { status: string | null; t: Tr }) {
+  if (!status) return <Pill tone="outline">{t('pending')}</Pill>
+  return <Pill tone={status === 'attending' ? 'green' : status === 'maybe' ? 'amber' : 'gray'}>{t(`rsvp_${status}`)}</Pill>
 }
 
 function Avatar({ name, url, size }: { name: string; url?: string; size: number }) {
@@ -546,6 +607,7 @@ type PanelProps = {
   onSelect: (id: string) => void
   onClose: () => void
   readOnly: boolean
+  onDirty?: (dirty: boolean) => void
 }
 
 function GuestPanel(p: PanelProps) {
@@ -584,7 +646,10 @@ function GuestPanel(p: PanelProps) {
     vip !== guest.is_vip ||
     speech !== guest.gives_speech
 
-  const { onClose } = p
+  const { onClose, onDirty } = p
+  useEffect(() => {
+    onDirty?.(dirty)
+  }, [dirty, onDirty])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !dirty) onClose()
@@ -770,165 +835,78 @@ function GuestPanel(p: PanelProps) {
       p.onClose()
     })
 
-  const label = 'block text-xs font-medium text-gray-600 mb-1'
-  const section = 'space-y-2 border-t border-gray-100 pt-3'
-  const heading = 'text-[11px] font-medium uppercase tracking-wide text-gray-400'
+  const label = 'mb-1 block text-xs font-medium text-gray-600'
+  const field = 'w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-brand-400 focus:outline-none'
+  const card = 'space-y-3 rounded-2xl border border-gray-200 bg-white p-4'
+  const heading = 'text-[11px] font-medium uppercase tracking-wide text-gray-500'
+  const seg = (on: boolean) => `rounded-full border px-3 py-1 text-xs transition ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
   const toggleCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`
+  const seatSummary = p.seats.length > 0 ? seatLabel(p.seats[0], p.multiRoom, t) + (p.seats.length > 1 ? ` +${p.seats.length - 1}` : '') : null
+  const needsSeat = p.seats.length === 0 && guest.rsvp_status !== 'declined' && guest.age_group !== 'baby' && !guest.seat_dismissed_at
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-black/20" onClick={() => { if (!dirty) p.onClose() }} aria-hidden="true" />
-      <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 w-full max-w-md 3xl:max-w-xl overflow-y-auto rounded-l-2xl border-l border-gray-200 bg-white p-5 shadow-xl">
-        <div className="flex items-center gap-4">
-          <Avatar name={guest.name} url={p.photoUrl} size={96} />
-          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-gray-900">{guest.name}</h2>
-          <button type="button" onClick={p.onClose} className={btn} aria-label={t('closeDetails')}>{t('close')}</button>
-        </div>
-        {error && <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-
-        <fieldset disabled={p.readOnly} className="m-0 mt-4 min-w-0 space-y-4 border-0 p-0">
-          {/* Photo */}
-          <div className="flex flex-wrap items-center gap-2" title={t('photoHelp')}>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null
-                e.target.value = ''
-                void choosePhoto(f)
-              }}
-            />
-            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === 'photo'} className={btn}>
-              {busy === 'photo' ? t('uploading') : guest.photo_path ? t('replacePhoto') : t('choosePhoto')}
-            </button>
-            {guest.photo_path && !confirmRemovePhoto && <button type="button" onClick={() => setConfirmRemovePhoto(true)} className={btn}>{t('remove')}</button>}
-            {guest.photo_path && confirmRemovePhoto && (
-              <>
-                <button type="button" onClick={dropPhoto} disabled={busy === 'photo'} className={btn + ' !border-red-300 !text-red-700'}>{t('confirmRemove')}</button>
-                <button type="button" onClick={() => setConfirmRemovePhoto(false)} className={btn}>{t('keep')}</button>
-              </>
-            )}
-          </div>
-
-          {/* Basics */}
-          <div className={section}>
-            <div>
-              <label className={label} htmlFor="g-name">{t('name')}</label>
-              <input id="g-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className={input + ' w-full'} />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" aria-pressed={vip} onClick={() => setVip(!vip)} className={toggleCls(vip)}>{vip && '✓ '}{t('vip')}</button>
-              <button type="button" aria-pressed={speech} onClick={() => setSpeech(!speech)} className={toggleCls(speech)}>{speech && '✓ '}{t('givingSpeech')}</button>
-            </div>
-            <div>
-              <label className={label} htmlFor="g-age">{t('age')}</label>
-              <select id="g-age" value={age} onChange={(e) => setAge(e.target.value as DbAgeGroup)} className={input}>
-                {(['adult', 'teen', 'child', 'baby'] as DbAgeGroup[]).map((k) => <option key={k} value={k}>{ageLabel(k, t)}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className={label} htmlFor="g-diet">{t('dietaryNeeds')}</label>
-              <textarea id="g-diet" value={dietary} onChange={(e) => setDietary(e.target.value)} maxLength={500} rows={2} className={input + ' w-full'} placeholder={t('dietaryExample')} />
-            </div>
-            <div>
-              <label className={label} htmlFor="g-notes">{t('notes')}</label>
-              <textarea id="g-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={input + ' w-full'} />
-            </div>
-          </div>
-
-          {/* Family */}
-          <div className={section}>
-            <p className={heading} title={t('familyHelp')}>{t('family')}</p>
-            {!creatingFamily ? (
-              <select
-                value={guest.family_id ?? ''}
-                disabled={busy === 'family'}
-                onChange={(e) => (e.target.value === '__new' ? startNewFamily() : void moveToFamily(e.target.value || null))}
-                className={input + ' w-full'}
-                aria-label={t('family')}
-              >
-                <option value="">{t('noFamily')}</option>
-                {[...p.families].sort((a, b) => a.name.localeCompare(b.name)).map((f) => (
-                  <option key={f.id} value={f.id}>{f.name} ({familySizes.get(f.id) ?? 0})</option>
-                ))}
-                <option value="__new">{t('newFamilyOption')}</option>
-              </select>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <input value={familyName} onChange={(e) => setFamilyName(e.target.value)} maxLength={80} placeholder={t('familyName')} className={input + ' flex-1'} aria-label={t('newFamilyName')} />
-                <button type="button" onClick={makeFamily} disabled={busy === 'family'} className={btnPrimary + ' !py-1 !text-xs'}>{t('create')}</button>
-                <button type="button" onClick={() => setCreatingFamily(false)} className={btn}>{t('cancel')}</button>
+      <div className="fixed inset-0 z-30 bg-gray-900/20" onClick={() => { if (!dirty) p.onClose() }} aria-hidden="true" />
+      <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col bg-gray-50 shadow-xl motion-safe:animate-[slideIn_.18s_ease-out] 3xl:max-w-xl sm:rounded-l-2xl">
+        {/* Who, and where they stand: always in view. */}
+        <header className="border-b border-gray-200 bg-white px-5 pb-4 pt-5 sm:rounded-tl-2xl">
+          <div className="flex items-start gap-4">
+            <Avatar name={guest.name} url={p.photoUrl} size={64} />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate font-serif text-2xl leading-tight text-gray-900">{guest.name}</h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {guest.invitation_status === 'rejected' ? <Pill tone="gray">{t('rejected')}</Pill> : <RsvpPill status={guest.rsvp_status} t={t} />}
+                {seatSummary ? <Pill tone="outline">{seatSummary}</Pill> : needsSeat ? <Pill tone="amber">{t('needsSeat')}</Pill> : null}
+                {guest.is_vip && <Pill tone="brand">VIP</Pill>}
+                {guest.gives_speech && <Pill tone="blue">{t('speech')}</Pill>}
+                {guest.age_group !== 'adult' && <Pill tone="gray">{ageLabel(guest.age_group, t)}</Pill>}
               </div>
-            )}
-            {family && !renaming && (
-              <button type="button" onClick={() => { setRenameValue(family.name); setRenaming(true) }} className="text-xs text-gray-500 underline hover:text-gray-900">{t('renameNamed', { name: family.name })}</button>
-            )}
-            {family && renaming && (
-              <div className="flex flex-wrap gap-2">
-                <input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} maxLength={80} className={input + ' flex-1'} aria-label={t('renameFamily')} />
-                <button type="button" onClick={doRename} disabled={busy === 'family'} className={btn}>{t('saveName')}</button>
-                <button type="button" onClick={() => setRenaming(false)} className={btn}>{t('cancel')}</button>
-              </div>
-            )}
-            {others.length > 0 && (
-              <p className="text-xs text-gray-600">
-                {t('alsoInFamily')}{' '}
-                {others.map((o, i) => (
-                  <span key={o.id}>
-                    {i > 0 && ', '}
-                    <button type="button" onClick={() => p.onSelect(o.id)} disabled={dirty} className="underline hover:text-gray-900 disabled:no-underline disabled:opacity-60">{o.name}</button>
-                    {o.age_group !== 'adult' ? ` (${ageLabel(o.age_group, t).toLowerCase()})` : ''}
-                  </span>
-                ))}
-              </p>
-            )}
+            </div>
+            <button type="button" onClick={p.onClose} aria-label={t('closeDetails')} title={dirty ? t('unsaved') : t('close')} className="-mr-1 rounded-lg px-2 py-0.5 text-xl leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-700">×</button>
           </div>
+          {!p.readOnly && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs" title={t('photoHelp')}>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                hidden
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null
+                  e.target.value = ''
+                  void choosePhoto(f)
+                }}
+              />
+              <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === 'photo'} className="text-gray-600 underline-offset-2 hover:text-gray-900 hover:underline disabled:opacity-50">
+                {busy === 'photo' ? t('uploading') : guest.photo_path ? t('replacePhoto') : t('choosePhoto')}
+              </button>
+              {guest.photo_path && !confirmRemovePhoto && <button type="button" onClick={() => setConfirmRemovePhoto(true)} className="text-gray-400 underline-offset-2 hover:text-red-600 hover:underline">{t('remove')}</button>}
+              {guest.photo_path && confirmRemovePhoto && (
+                <>
+                  <button type="button" onClick={dropPhoto} disabled={busy === 'photo'} className="font-medium text-red-700 hover:underline">{t('confirmRemove')}</button>
+                  <button type="button" onClick={() => setConfirmRemovePhoto(false)} className="text-gray-500 hover:underline">{t('keep')}</button>
+                </>
+              )}
+            </div>
+          )}
+        </header>
 
-          {/* Links */}
-          <div className={section}>
-            <p className={heading}>{t('links')}</p>
-            {myLinks.length === 0 ? <p className="text-sm text-gray-500">{t('noLinks')}</p> : (
-              <ul className="space-y-1">
-                {myLinks.map((l) => (
-                  <li key={l.linkId} className="flex items-center justify-between gap-2 text-sm text-gray-700">
-                    <span>
-                      {linkLabel(l.kind, '', t)}{' '}
-                      <button type="button" onClick={() => p.onSelect(l.otherId)} disabled={dirty} className="underline hover:text-gray-900 disabled:no-underline disabled:opacity-60">{guestName(l.otherId)}</button>
-                    </span>
-                    {!p.readOnly && <button type="button" onClick={() => removeLink(l.linkId)} disabled={busy === 'link'} className={btn}>{t('remove')}</button>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!p.readOnly && (
-              <div className="flex flex-wrap items-center gap-2">
-                <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value as LinkChoice)} className={input} aria-label={t('linkType')}>
-                  {(['partner', 'kidOf', 'parentOf', 'guestOf'] as LinkChoice[]).map((c) => <option key={c} value={c}>{t(`linkChoice_${c}`)}</option>)}
-                </select>
-                <select value={linkTarget} onChange={(e) => setLinkTarget(e.target.value)} className={input + ' min-w-0 flex-1'} aria-label={t('linkTo')}>
-                  <option value="">{t('chooseGuest')}</option>
-                  {[...p.guests].filter((x) => x.id !== guest.id).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-                <button type="button" onClick={addLink} disabled={busy === 'link' || !linkTarget} className={btn}>{t('add')}</button>
-              </div>
-            )}
-          </div>
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+          {error && <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
-          {/* RSVP */}
-          <div className={section}>
-            <p className={heading}>{t('rsvp')}</p>
+          <fieldset disabled={p.readOnly} className="m-0 min-w-0 space-y-3 border-0 p-0">
+            {/* Things that need the planner first. */}
             {guest.invitation_status === 'rejected' && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2 text-xs text-gray-700">
-                <span>{t('rejectedHelp')}</span>
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white p-3 text-xs text-gray-700">
+                <span className="flex-1">{t('rejectedHelp')}</span>
                 {!p.readOnly && <button type="button" disabled={busy !== null} onClick={() => reject(false)} className={btn}>{t('undoReject')}</button>}
               </div>
             )}
             {guest.rsvp_needs_review && guest.invitation_status !== 'rejected' && (
-              <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-2 text-xs text-blue-900">
+              <div className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                <p className="font-medium">{noMatch ? t('notOnList') : t('toReview')}</p>
                 <ul className="list-disc space-y-0.5 pl-4">
                   {(guest.rsvp_review.length > 0 ? guest.rsvp_review : [{ reason: 'no_match' as const }]).map((r, i) => (
                     <li key={i}>
@@ -959,109 +937,256 @@ function GuestPanel(p: PanelProps) {
                 )}
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              <select value={guest.rsvp_status ?? ''} onChange={(e) => changeRsvp(e.target.value)} disabled={busy !== null} className={input} aria-label={t('rsvpAnswer')}>
-                <option value="">{t('pending')}</option>
-                {RSVP_STATUSES.map((st) => <option key={st} value={st}>{t(`rsvp_${st}`)}</option>)}
-              </select>
-              <span className="text-xs text-gray-500">
+
+            {/* Details: the only part saved with the button at the bottom. */}
+            <section className={card}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className={heading}>{t('detailsSection')}</h3>
+                {dirty && <span className="text-[11px] font-medium text-amber-700">{t('unsavedShort')}</span>}
+              </div>
+              <div>
+                <label className={label} htmlFor="g-name">{t('name')}</label>
+                <input id="g-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} className={field} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" aria-pressed={vip} onClick={() => setVip(!vip)} className={toggleCls(vip)}>{vip && '✓ '}{t('vip')}</button>
+                <button type="button" aria-pressed={speech} onClick={() => setSpeech(!speech)} className={toggleCls(speech)}>{speech && '✓ '}{t('givingSpeech')}</button>
+              </div>
+              <div>
+                <span className={label} id="g-age">{t('age')}</span>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="g-age">
+                  {(['adult', 'teen', 'child', 'baby'] as DbAgeGroup[]).map((k) => (
+                    <button key={k} type="button" aria-pressed={age === k} onClick={() => setAge(k)} className={seg(age === k)}>{ageLabel(k, t)}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className={label} htmlFor="g-diet">{t('dietaryNeeds')}</label>
+                <textarea id="g-diet" value={dietary} onChange={(e) => setDietary(e.target.value)} maxLength={500} rows={2} className={field} placeholder={t('dietaryExample')} />
+              </div>
+              <div>
+                <label className={label} htmlFor="g-notes">{t('notes')}</label>
+                <textarea id="g-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={field} />
+              </div>
+              {!p.readOnly && <p className="text-[11px] text-gray-400">{t('detailsSaveHint')}</p>}
+            </section>
+
+            {/* RSVP: saved as soon as it is picked. */}
+            <section className={card}>
+              <h3 className={heading}>{t('rsvp')}</h3>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('rsvpAnswer')}>
+                {(['', ...RSVP_STATUSES] as const).map((st) => {
+                  const on = (guest.rsvp_status ?? '') === st
+                  return (
+                    <button key={st || 'pending'} type="button" aria-pressed={on} disabled={busy !== null} onClick={() => !on && changeRsvp(st)} className={seg(on)}>
+                      {st ? t(`rsvp_${st}`) : t('pending')}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="text-xs text-gray-500">
                 {guest.rsvp_at
                   ? t(guest.rsvp_source === 'link' ? 'answeredLink' : 'setByTeam', { date: shortDate(guest.rsvp_at.slice(0, 10), locale) })
                   : t('noAnswerYet')}
-              </span>
-            </div>
-            {myVersions.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('answerHistory')}</p>
-                <ul className="space-y-0.5 text-xs text-gray-600">
-                  {myVersions.map((v, i) => (
-                    <li key={v.id}>
-                      <span className={i === 0 ? 'font-medium text-gray-800' : ''}>
-                        {shortDate(v.created_at.slice(0, 10), locale)} · {v.rsvp_status ? t(`rsvp_${v.rsvp_status}`) : t('pending')}
-                        {v.dietary ? ` · ${v.dietary}` : ''}
-                      </span>
-                      {v.source === 'planner' ? <span className="text-gray-400"> · {t('byTeam')}</span>
-                        : v.entered_by_guest_id ? <span className="text-gray-400"> · {t('enteredBy', { name: guestName(v.entered_by_guest_id) })}</span> : null}
-                      {i === 0 && <span className="text-gray-400"> · {t('current')}</span>}
+              </p>
+              {myVersions.length > 0 && (
+                <details className="text-xs text-gray-600">
+                  <summary className="cursor-pointer select-none text-gray-500 hover:text-gray-800">{t('answerHistory')} · {myVersions.length}</summary>
+                  <ul className="mt-2 space-y-1 border-l-2 border-gray-100 pl-3">
+                    {myVersions.map((v, i) => (
+                      <li key={v.id}>
+                        <span className={i === 0 ? 'font-medium text-gray-800' : ''}>
+                          {shortDate(v.created_at.slice(0, 10), locale)} · {v.rsvp_status ? t(`rsvp_${v.rsvp_status}`) : t('pending')}
+                          {v.dietary ? ` · ${v.dietary}` : ''}
+                        </span>
+                        {v.source === 'planner' ? <span className="text-gray-400"> · {t('byTeam')}</span>
+                          : v.entered_by_guest_id ? <span className="text-gray-400"> · {t('enteredBy', { name: guestName(v.entered_by_guest_id) })}</span> : null}
+                        {i === 0 && <span className="text-gray-400"> · {t('current')}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </section>
+
+            {/* Seat: placed in the editor. */}
+            <section className={card}>
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className={heading}>{t('seat')}</h3>
+                <Link href={`/editor/${p.projectId}`} className="text-xs text-brand-700 hover:underline">{t('changeSeats')} →</Link>
+              </div>
+              {p.seats.length > 0 ? (
+                <ul className="space-y-1">
+                  {p.seats.map((s, i) => (
+                    <li key={i} className="flex items-baseline gap-2 text-sm text-gray-900">
+                      <span className="font-medium">{s.seat != null ? t('seatLabel', { table: s.table, seat: s.seat }) : s.table}</span>
+                      <span className="text-xs text-gray-500">{s.room}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
-            )}
-          </div>
+              ) : guest.rsvp_status === 'declined' ? (
+                <p className="text-sm text-gray-500">{t('notAttendingDot')}</p>
+              ) : guest.age_group === 'baby' ? (
+                <p className="text-sm text-gray-500">{t('babiesNoSeat')}</p>
+              ) : guest.seat_dismissed_at ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
+                  <p className="flex-1">{t('noSeatNeededNote', { note: guest.seat_dismissed_note ?? '' })}</p>
+                  <button type="button" disabled={busy !== null} onClick={restoreFlag} className={btn}>{t('flagAgain')}</button>
+                </div>
+              ) : (
+                <div className="space-y-2" title={t('seatThemHelp')}>
+                  <Pill tone="amber">{t('needsSeat')}</Pill>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input value={dismissNote} onChange={(e) => setDismissNote(e.target.value)} maxLength={300} placeholder={t('whyNoSeat')} aria-label={t('reasonNoSeat')} className={field + ' min-w-0 flex-1'} />
+                    <button type="button" disabled={busy !== null || !dismissNote.trim()} onClick={dismissFlag} className={btn}>{t('dismiss')}</button>
+                  </div>
+                </div>
+              )}
+            </section>
 
-          {/* Seats */}
-          <div className={section}>
-            <div className="flex items-baseline justify-between gap-2">
-              <p className={heading}>{t('seat')}</p>
-              <Link href={`/editor/${p.projectId}`} className="text-xs text-gray-500 hover:text-gray-900 hover:underline">{t('changeSeats')}</Link>
-            </div>
-            {p.seats.length > 0 ? (
-              <ul className="text-sm text-gray-700">{p.seats.map((s, i) => <li key={i}>{seatLabel(s, true, t)}</li>)}</ul>
-            ) : guest.rsvp_status === 'declined' ? (
-              <p className="text-sm text-gray-500">{t('notAttendingDot')}</p>
-            ) : guest.age_group === 'baby' ? (
-              <p className="text-sm text-gray-500">{t('babiesNoSeat')}</p>
-            ) : guest.seat_dismissed_at ? (
-              <div className="rounded-lg border border-gray-200 bg-gray-50 p-2 text-sm text-gray-700">
-                <p>{t('noSeatNeededNote', { note: guest.seat_dismissed_note ?? '' })}</p>
-                <button type="button" disabled={busy !== null} onClick={restoreFlag} className={btn + ' mt-1.5'}>{t('flagAgain')}</button>
+            {/* Family and links: saved straight away. */}
+            <section className={card}>
+              <h3 className={heading} title={t('familyHelp')}>{t('familyAndLinks')}</h3>
+              <div className="space-y-2">
+                <span className={label}>{t('family')}</span>
+                {!creatingFamily ? (
+                  <select
+                    value={guest.family_id ?? ''}
+                    disabled={busy === 'family'}
+                    onChange={(e) => (e.target.value === '__new' ? startNewFamily() : void moveToFamily(e.target.value || null))}
+                    className={field}
+                    aria-label={t('family')}
+                  >
+                    <option value="">{t('noFamily')}</option>
+                    {[...p.families].sort((a, b) => a.name.localeCompare(b.name)).map((f) => (
+                      <option key={f.id} value={f.id}>{f.name} ({familySizes.get(f.id) ?? 0})</option>
+                    ))}
+                    <option value="__new">{t('newFamilyOption')}</option>
+                  </select>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <input value={familyName} onChange={(e) => setFamilyName(e.target.value)} maxLength={80} placeholder={t('familyName')} className={field + ' flex-1'} aria-label={t('newFamilyName')} />
+                    <button type="button" onClick={makeFamily} disabled={busy === 'family'} className={btnPrimary + ' !py-1 !text-xs'}>{t('create')}</button>
+                    <button type="button" onClick={() => setCreatingFamily(false)} className={btn}>{t('cancel')}</button>
+                  </div>
+                )}
+                {family && !renaming && (
+                  <button type="button" onClick={() => { setRenameValue(family.name); setRenaming(true) }} className="text-xs text-gray-500 hover:text-gray-900 hover:underline">{t('renameNamed', { name: family.name })}</button>
+                )}
+                {family && renaming && (
+                  <div className="flex flex-wrap gap-2">
+                    <input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} maxLength={80} className={field + ' flex-1'} aria-label={t('renameFamily')} />
+                    <button type="button" onClick={doRename} disabled={busy === 'family'} className={btn}>{t('saveName')}</button>
+                    <button type="button" onClick={() => setRenaming(false)} className={btn}>{t('cancel')}</button>
+                  </div>
+                )}
+                {others.length > 0 && (
+                  <p className="text-xs text-gray-600">
+                    {t('alsoInFamily')}{' '}
+                    {others.map((o, i) => (
+                      <span key={o.id}>
+                        {i > 0 && ', '}
+                        <button type="button" onClick={() => p.onSelect(o.id)} disabled={dirty} className="text-brand-700 hover:underline disabled:opacity-60">{o.name}</button>
+                        {o.age_group !== 'adult' ? ` (${ageLabel(o.age_group, t).toLowerCase()})` : ''}
+                      </span>
+                    ))}
+                  </p>
+                )}
               </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2" title={t('seatThemHelp')}>
-                <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{t('needsSeat')}</span>
-                <input value={dismissNote} onChange={(e) => setDismissNote(e.target.value)} maxLength={300} placeholder={t('whyNoSeat')} aria-label={t('reasonNoSeat')} className={input + ' min-w-0 flex-1'} />
-                <button type="button" disabled={busy !== null || !dismissNote.trim()} onClick={dismissFlag} className={btn}>{t('dismiss')}</button>
+              <div className="space-y-2 border-t border-gray-100 pt-3">
+                <span className={label}>{t('links')}</span>
+                {myLinks.length === 0 ? <p className="text-sm text-gray-500">{t('noLinks')}</p> : (
+                  <ul className="space-y-1">
+                    {myLinks.map((l) => (
+                      <li key={l.linkId} className="flex items-center justify-between gap-2 text-sm text-gray-700">
+                        <span>
+                          {linkLabel(l.kind, '', t)}{' '}
+                          <button type="button" onClick={() => p.onSelect(l.otherId)} disabled={dirty} className="text-brand-700 hover:underline disabled:opacity-60">{guestName(l.otherId)}</button>
+                        </span>
+                        {!p.readOnly && <button type="button" onClick={() => removeLink(l.linkId)} disabled={busy === 'link'} aria-label={t('remove')} className="rounded px-1.5 text-gray-300 hover:text-red-600">×</button>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!p.readOnly && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select value={linkChoice} onChange={(e) => setLinkChoice(e.target.value as LinkChoice)} className={field + ' !w-auto'} aria-label={t('linkType')}>
+                      {(['partner', 'kidOf', 'parentOf', 'guestOf'] as LinkChoice[]).map((c) => <option key={c} value={c}>{t(`linkChoice_${c}`)}</option>)}
+                    </select>
+                    <select value={linkTarget} onChange={(e) => setLinkTarget(e.target.value)} className={field + ' !w-auto min-w-0 flex-1'} aria-label={t('linkTo')}>
+                      <option value="">{t('chooseGuest')}</option>
+                      {[...p.guests].filter((x) => x.id !== guest.id).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select>
+                    <button type="button" onClick={addLink} disabled={busy === 'link' || !linkTarget} className={btn}>{t('add')}</button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </section>
 
-          {/* Hotel per night */}
-          <div className={section}>
-            <p className={heading}>{t('hotelPerNight')}</p>
-            <p className="text-[11px] text-gray-400">{t('hotelNightHelp')}</p>
-            {runs.length === 0 ? <p className="text-sm text-gray-500">{t('noStays')}</p> : (
-              <ul className="space-y-1">
-                {runs.map((r) => (
-                  <li key={`${r.hotel}-${r.from}`} className="flex items-center justify-between gap-2 text-sm text-gray-700">
-                    <span>{runLabel(r, locale)} <span className="text-gray-400">{t('nightsCount', { count: r.nights })}</span></span>
-                    <button type="button" onClick={() => removeRun(r)} disabled={busy === 'stay'} className={btn}>{t('remove')}</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="text-xs text-gray-600">{t('firstNight')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={input + ' mt-1 block'} /></label>
-              <label className="text-xs text-gray-600">{t('lastNight')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={input + ' mt-1 block'} /></label>
-              <label className="min-w-[8rem] flex-1 text-xs text-gray-600">{t('hotel')}
-                <input value={hotel} onChange={(e) => setHotel(e.target.value)} list="known-hotels" maxLength={120} className={input + ' mt-1 block w-full'} />
-              </label>
-              <datalist id="known-hotels">{knownHotels.map((h) => <option key={h} value={h} />)}</datalist>
-              <button type="button" onClick={addStay} disabled={busy === 'stay'} className={btn}>{busy === 'stay' ? t('saving') : t('add')}</button>
-            </div>
-          </div>
+            {/* Hotel per night: saved straight away. */}
+            <section className={card}>
+              <div>
+                <h3 className={heading}>{t('hotelPerNight')}</h3>
+                <p className="mt-0.5 text-[11px] text-gray-400">{t('hotelNightHelp')}</p>
+              </div>
+              {runs.length === 0 ? <p className="text-sm text-gray-500">{t('noStays')}</p> : (
+                <ul className="space-y-1">
+                  {runs.map((r) => (
+                    <li key={`${r.hotel}-${r.from}`} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 text-sm text-gray-800">
+                      <span>{runLabel(r, locale)} <span className="text-gray-400">{t('nightsCount', { count: r.nights })}</span></span>
+                      {!p.readOnly && <button type="button" onClick={() => removeRun(r)} disabled={busy === 'stay'} aria-label={t('remove')} className="rounded px-1.5 text-gray-300 hover:text-red-600">×</button>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!p.readOnly && (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs text-gray-600">{t('firstNight')}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={field + ' mt-1'} /></label>
+                  <label className="text-xs text-gray-600">{t('lastNight')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={field + ' mt-1'} /></label>
+                  <label className="col-span-2 text-xs text-gray-600">{t('hotel')}
+                    <span className="mt-1 flex gap-2">
+                      <input value={hotel} onChange={(e) => setHotel(e.target.value)} list="known-hotels" maxLength={120} className={field + ' min-w-0 flex-1'} />
+                      <button type="button" onClick={addStay} disabled={busy === 'stay'} className={btn}>{busy === 'stay' ? t('saving') : t('add')}</button>
+                    </span>
+                  </label>
+                  <datalist id="known-hotels">{knownHotels.map((h) => <option key={h} value={h} />)}</datalist>
+                </div>
+              )}
+            </section>
 
-          {/* Delete */}
-          <div className={section}>
-            {!confirmDelete ? (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="text-xs text-red-700 hover:underline">{t('deleteGuest')}</button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
-                <span>{t('deleteGuestConfirm', { name: guest.name })}</span>
-                <button type="button" onClick={removeGuest} disabled={busy === 'delete'} className={btn + ' !border-red-300 !text-red-700'}>{t('yesDelete')}</button>
-                <button type="button" onClick={() => setConfirmDelete(false)} className={btn}>{t('keep')}</button>
+            {!p.readOnly && (
+              <div className="px-1 pb-2 pt-1">
+                {!confirmDelete ? (
+                  <button type="button" onClick={() => setConfirmDelete(true)} className="text-xs text-gray-400 hover:text-red-700 hover:underline">{t('deleteGuest')}</button>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+                    <span className="flex-1">{t('deleteGuestConfirm', { name: guest.name })}</span>
+                    <button type="button" onClick={removeGuest} disabled={busy === 'delete'} className="rounded-lg bg-red-600 px-2.5 py-1 text-xs text-white hover:bg-red-700">{t('yesDelete')}</button>
+                    <button type="button" onClick={() => setConfirmDelete(false)} className={btn}>{t('keep')}</button>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        </fieldset>
+          </fieldset>
+        </div>
 
         {!p.readOnly && (
-          <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex items-center justify-between gap-3 border-t border-gray-100 bg-white px-5 py-3">
-            <span className="text-xs text-amber-700">{dirty ? t('unsaved') : ''}</span>
-            <button type="button" onClick={save} disabled={!dirty || busy === 'save'} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">
-              {busy === 'save' ? t('saving') : t('saveChanges')}
-            </button>
-          </div>
+          <footer className="flex items-center justify-between gap-3 border-t border-gray-200 bg-white px-5 py-3 sm:rounded-bl-2xl">
+            <span className={`flex items-center gap-1.5 text-xs ${dirty ? 'font-medium text-amber-700' : 'text-gray-400'}`}>
+              {dirty && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />}
+              {dirty ? t('unsavedDetails') : t('allSaved')}
+            </span>
+            <span className="flex gap-2">
+              {dirty && (
+                <button type="button" onClick={() => { setName(guest.name); setNotes(guest.notes ?? ''); setDietary(guest.dietary ?? ''); setAge(guest.age_group); setVip(guest.is_vip); setSpeech(guest.gives_speech) }} className="rounded-full px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900">
+                  {t('discard')}
+                </button>
+              )}
+              <button type="button" onClick={save} disabled={!dirty || busy === 'save'} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-40">
+                {busy === 'save' ? t('saving') : t('saveChanges')}
+              </button>
+            </span>
+          </footer>
         )}
       </aside>
     </>

@@ -8,7 +8,8 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
-import { GUEST_PHOTOS_BUCKET, buildSeatIndex } from '@/lib/guests'
+import { GUEST_PHOTOS_BUCKET, buildSeatIndex, type SeatInfo } from '@/lib/guests'
+import { buildSeatIndex as buildTableIndex, tableName, type RawCatalog, type RawObject, type RawRoom } from '@/lib/seatFinder'
 import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
 import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import { DEFAULT_TIMEZONE } from '@/lib/dayOf'
@@ -27,10 +28,10 @@ export default async function GuestsPage({
   searchParams,
 }: {
   params: Promise<Params>
-  searchParams: Promise<{ guest?: string | string[] }>
+  searchParams: Promise<{ guest?: string | string[]; tab?: string | string[] }>
 }) {
   const { projectId } = await params
-  const { guest: guestParam } = await searchParams
+  const { guest: guestParam, tab: tabParam } = await searchParams
   const preselect = typeof guestParam === 'string' ? guestParam : null
   const supabase = await createClient()
   const t = await getTranslations('Guests')
@@ -58,9 +59,9 @@ export default async function GuestsPage({
     supabase.from('guest_families').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_stays').select('*').eq('project_id', projectId).order('night'),
     supabase.from('seat_assignments').select('guest_id, layout_object_id').eq('project_id', projectId),
-    supabase.from('layout_objects').select('id, room_id, catalog_item_id, extra_data').eq('project_id', projectId),
+    supabase.from('layout_objects').select('id, room_id, catalog_item_id, position_x_cm, position_y_cm, rotation_deg, extra_data').eq('project_id', projectId),
     project.venue_id
-      ? supabase.from('rooms').select('id, name').eq('venue_id', project.venue_id)
+      ? supabase.from('rooms').select('id, name, floor_polygon, bounding_box_width_cm, bounding_box_depth_cm').eq('venue_id', project.venue_id)
       : Promise.resolve({ data: [], error: null }),
     supabase.from('project_rsvp').select('*').eq('project_id', projectId).maybeSingle(),
     supabase.from('project_rsvp_photos').select('*').eq('project_id', projectId).order('position').order('created_at'),
@@ -75,12 +76,31 @@ export default async function GuestsPage({
   const objects = objectsRes.data ?? []
   const catalogIds = [...new Set(objects.map((o) => o.catalog_item_id))]
   const catalogRes = catalogIds.length
-    ? await supabase.from('catalog_items').select('id, name').in('id', catalogIds)
+    ? await supabase.from('catalog_items').select('id, name, category, width_cm, depth_cm').in('id', catalogIds)
     : { data: [], error: null }
 
   const roomNames = Object.fromEntries((roomsRes.data ?? []).map((r) => [r.id, r.name as string]))
   const catalogNames = Object.fromEntries((catalogRes.data ?? []).map((c) => [c.id, c.name as string]))
-  const seats = buildSeatIndex(objects, assignRes.data ?? [], roomNames, catalogNames, t)
+  // Seats at tables are named and numbered exactly as guests see them (seat finder, Live day, PDF):
+  // the table's label or "Table 8", chairs counted clockwise. Anything else (e.g. ceremony chairs) keeps the old naming.
+  const assignments = assignRes.data ?? []
+  const rawRooms: RawRoom[] = ((roomsRes.data ?? []) as { id: string; name: string; floor_polygon?: { x: number; y: number }[] | null; bounding_box_width_cm?: number; bounding_box_depth_cm?: number }[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    polygon: Array.isArray(r.floor_polygon) ? r.floor_polygon : [],
+    widthCm: r.bounding_box_width_cm ?? 0,
+    depthCm: r.bounding_box_depth_cm ?? 0,
+  }))
+  const rawCatalog: RawCatalog = Object.fromEntries((catalogRes.data ?? []).map((c) => [c.id, c]))
+  const tableIndex = buildTableIndex(objects as RawObject[], rawCatalog, rawRooms, assignments, (guestsRes.data ?? []) as { id: string; name: string }[])
+  const tableWord = (await getTranslations('DayOf'))('tableN', { n: '{n}' })
+  const chairSeat = new Map<string, SeatInfo>()
+  for (const tv of tableIndex.tables) for (const c of tv.chairs) chairSeat.set(c.id, { room: tv.roomName, table: tableName(tv, tableWord), seat: c.n })
+  const seats = buildSeatIndex(objects, assignments.filter((a) => !chairSeat.has(a.layout_object_id)), roomNames, catalogNames, t)
+  for (const a of assignments) {
+    const s = chairSeat.get(a.layout_object_id)
+    if (s) (seats[a.guest_id] ??= []).push(s)
+  }
 
   const guests = (guestsRes.data ?? []) as DbGuest[]
   const paths = guests.map((g) => g.photo_path).filter((p): p is string => !!p)
@@ -115,12 +135,7 @@ export default async function GuestsPage({
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <div>
           <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-          <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
-            <h1 className="text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
-            <Link href={`/planner/projects/${projectId}/diets`} className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
-              {t('dietCount')}
-            </Link>
-          </div>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
           <p className="text-sm text-gray-500 mt-0.5">
             {venueName}
             {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}
@@ -148,6 +163,7 @@ export default async function GuestsPage({
           initialVersions={(versionsRes.data ?? []) as DbGuestRsvpVersion[]}
           seats={seats}
           initialSelectedId={guests.some((g) => g.id === preselect) ? preselect : null}
+          initialTab={tabParam === 'rsvp' ? 'rsvp' : 'guests'}
           initialPhotoUrls={photoUrls}
           initialRsvp={rsvpCfg}
           initialRsvpPhotos={rsvpPhotos}

@@ -82,7 +82,7 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
       <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
         <h2 className="text-lg font-medium text-gray-900">{t('headcount')}</h2>
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <p className="font-serif text-4xl tabular-nums text-gray-900">{heads.expected}</p>
+          <p className="font-serif text-4xl tabular-nums lining-nums text-gray-900">{heads.expected}</p>
           <p className="text-sm text-gray-600">{ageLine || '—'}</p>
         </div>
         <p className="text-sm text-gray-600">
