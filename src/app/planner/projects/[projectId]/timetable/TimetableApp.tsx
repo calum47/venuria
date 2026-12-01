@@ -20,10 +20,12 @@ import {
 } from '@/lib/supabase/timetableQueries'
 import {
   DRAG_SNAP_MIN,
+  MAX_END_MIN,
   durationLabel,
   formatMin,
   formatRange,
   layoutColumns,
+  parseTime,
   resizeEnd,
   resolveTimes,
   shiftBlock,
@@ -178,8 +180,8 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
   const onGridClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (readOnly || !day || e.target !== e.currentTarget) return
     const rect = e.currentTarget.getBoundingClientRect()
-    const start = Math.min(1439, snap(range.from + (e.clientY - rect.top) / PX_PER_MIN, DRAG_SNAP_MIN))
-    setEditing({ kind: 'new', start, end: Math.min(start + 60, 1800) })
+    const start = Math.min(MAX_END_MIN - DRAG_SNAP_MIN, snap(range.from + (e.clientY - rect.top) / PX_PER_MIN, DRAG_SNAP_MIN))
+    setEditing({ kind: 'new', start, end: Math.min(start + 60, MAX_END_MIN) })
   }
 
   const hours: number[] = []
@@ -411,6 +413,8 @@ function BlockPanel(p: {
   const [title, setTitle] = useState(block?.title ?? '')
   const [start, setStart] = useState(formatClock(block?.start_min ?? p.initialStart ?? 18 * 60))
   const [end, setEnd] = useState(formatClock(block?.end_min ?? p.initialEnd ?? 19 * 60))
+  // "+1": the block starts after midnight but stays on this day's timetable (e.g. a bus at 00:30 after the wedding).
+  const [nextDay, setNextDay] = useState((block?.start_min ?? p.initialStart ?? 0) >= 1440)
   const [vendorId, setVendorId] = useState(block?.vendor_id ?? '')
   const [person, setPerson] = useState(block?.person ?? '')
   const [notes, setNotes] = useState(block?.notes ?? '')
@@ -421,7 +425,7 @@ function BlockPanel(p: {
   const save = async () => {
     setError(null)
     if (!title.trim()) return setError(tr('blockNeedsTitle'))
-    const t = resolveTimes(start, end, tr)
+    const t = resolveTimes(start, end, tr, nextDay)
     if (!t.ok) return setError(t.error)
     setBusy(true)
     try {
@@ -463,7 +467,10 @@ function BlockPanel(p: {
   }
 
   const label = 'block text-xs font-medium text-gray-600 mb-1'
-  const parsed = resolveTimes(start, end, tr)
+  const parsed = resolveTimes(start, end, tr, nextDay)
+  // Typed an early-morning start without "+1": probably meant after midnight.
+  const startClock = parseTime(start)
+  const suggestNextDay = !nextDay && startClock !== null && startClock < 6 * 60
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/20" onClick={p.onClose}>
@@ -487,6 +494,11 @@ function BlockPanel(p: {
           <div>
             <label className={label} htmlFor="tb-start">{tr('start')}</label>
             <input id="tb-start" value={start} onChange={(e) => setStart(e.target.value)} placeholder="18:00" className={input + ' w-full'} />
+            <label className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-600" title={tr('nextDayHelp')}>
+              <input type="checkbox" checked={nextDay} onChange={(e) => setNextDay(e.target.checked)} />
+              <span className={`rounded px-1 font-medium ${nextDay ? 'bg-brand-100 text-brand-800' : 'bg-gray-100 text-gray-600'}`}>+1</span>
+              {tr('nextDay')}
+            </label>
           </div>
           <div>
             <label className={label} htmlFor="tb-end">{tr('end')}</label>
@@ -497,6 +509,7 @@ function BlockPanel(p: {
           {parsed.ok ? tr('rangeDuration', { range: formatRange(parsed.start, parsed.end), duration: durationLabel(parsed.start, parsed.end) }) : parsed.error}
           {parsed.ok && parsed.end >= 1440 ? tr('afterMidnightNote') : ''}
         </p>
+        {suggestNextDay && <p className="text-xs text-amber-700">{tr('nextDaySuggest', { time: start.trim() })}</p>}
 
         <div>
           <label className={label} htmlFor="tb-vendor">{tr('vendor')}</label>

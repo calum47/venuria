@@ -454,7 +454,7 @@ export type DbTimetableBlock = {
   project_id: string
   day_id: string
   title: string
-  /** Minutes from midnight of the block's day (0–1439). */
+  /** Minutes from midnight of the block's day: 0–1439, or 1440–1799 for a "+1" block starting after midnight (migration 073). */
   start_min: number
   /** Minutes from midnight of the same day; up to 1800 (06:00 next day). */
   end_min: number

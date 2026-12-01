@@ -106,7 +106,7 @@ export default function DayOfItemsEditor({
                     <li key={b.id} className={`flex flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 ${d.visible ? 'border-brand-200 bg-brand-50/50' : 'border-gray-100 bg-white'}`}>
                       <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-gray-800">
                         <input type="checkbox" checked={d.visible} disabled={readOnly} onChange={(e) => setDraft(b, { visible: e.target.checked })} />
-                        <span className="w-24 shrink-0 tabular-nums text-xs text-gray-500">{clockLabel(b.start_min)}–{clockLabel(b.end_min)}</span>
+                        <span className="w-28 shrink-0 tabular-nums text-xs text-gray-500">{clockLabel(b.start_min)}–{clockLabel(b.end_min)}{b.start_min >= 1440 ? ' +1' : ''}</span>
                         <span className="truncate">{b.title}</span>
                       </label>
                       {d.visible && (

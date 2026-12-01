@@ -1,8 +1,13 @@
-/** Timetable helpers. Pure. Times are minutes from midnight of the block's day; a block may run past midnight (end up to 1800 = 06:00 next day). */
+/**
+ * Timetable helpers. Pure. Times are minutes from midnight of the block's day. A block may run past midnight, and may even
+ * start after it ("+1", e.g. a bus at 00:30 kept on the wedding day): start up to 1799, end up to 1800 = 06:00 next day.
+ */
 import type { Tr } from '@/i18n/types'
 
 export const MIN_PER_DAY = 1440
 export const MAX_END_MIN = 1800
+/** Latest start: a block starting the next day must start before 06:00. */
+export const MAX_START_MIN = MAX_END_MIN - 1
 export const DRAG_SNAP_MIN = 15
 export const MIN_BLOCK_MIN = 15
 export const DEFAULT_VISIBLE_FROM = 8 * 60
@@ -52,19 +57,25 @@ export function snap(min: number, step = DRAG_SNAP_MIN): number {
   return Math.round(min / step) * step
 }
 
-/** Validates a typed start/end. `endIsNextDay`: an end before the start belongs to the next day (22:00 → 02:00). */
+/**
+ * Validates a typed start/end. An end before the start belongs to the next day (22:00 → 02:00).
+ * `startNextDay` ("+1"): the start itself is after midnight (00:30 → 1470), and so is the end.
+ */
 export function resolveTimes(
   startText: string,
   endText: string,
   t: Tr,
+  startNextDay = false,
 ): { ok: true; start: number; end: number } | { ok: false; error: string } {
-  const start = parseTime(startText)
+  const startClock = parseTime(startText)
   const endClock = parseTime(endText)
-  if (start === null) return { ok: false, error: t('startInvalid') }
+  if (startClock === null) return { ok: false, error: t('startInvalid') }
   if (endClock === null) return { ok: false, error: t('endInvalid') }
-  if (endClock === start) return { ok: false, error: t('endAfterStart') }
+  if (endClock === startClock) return { ok: false, error: t('endAfterStart') }
+  const start = startClock + (startNextDay ? MIN_PER_DAY : 0)
+  if (start > MAX_START_MIN) return { ok: false, error: t('nextDayTooLate') }
   // An end before the start can only mean "after midnight".
-  const end = endClock > start ? endClock : endClock + MIN_PER_DAY
+  const end = (endClock > startClock ? endClock : endClock + MIN_PER_DAY) + (startNextDay ? MIN_PER_DAY : 0)
   if (end > MAX_END_MIN) return { ok: false, error: t('maxEnd') }
   if (end - start < 1) return { ok: false, error: t('endAfterStart') }
   return { ok: true, start, end }
@@ -74,7 +85,7 @@ export function resolveTimes(
 export function shiftBlock(start: number, end: number, delta: number): { start: number; end: number } {
   const len = end - start
   let s = start + delta
-  s = Math.max(0, Math.min(s, MAX_END_MIN - len, MIN_PER_DAY - 1))
+  s = Math.max(0, Math.min(s, MAX_END_MIN - len, MAX_START_MIN))
   return { start: s, end: s + len }
 }
 

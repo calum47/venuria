@@ -1410,7 +1410,11 @@
     "showLabel": "Show:",
     "dayDateRequired": "Each day needs a date (guests see the day view on that date).",
     "dayMissingDate": "No date",
-    "openLive": "Live day"
+    "openLive": "Live day",
+    "nextDay": "Next day (after midnight)",
+    "nextDayHelp": "Tick for something after midnight that belongs to this day, e.g. a bus at 00:30 after the wedding. It stays on this day's timetable.",
+    "nextDaySuggest": "{time} is early morning. If it is after midnight of this day (e.g. a bus after the party), tick \"+1 Next day\".",
+    "nextDayTooLate": "A block that starts the next day must start before 06:00."
   },
   "Editor": {
     "loadingProject": "Loading project...",
