@@ -24,7 +24,7 @@ import {
   durationLabel,
   formatMin,
   formatRange,
-  layoutColumns,
+  laneLayout,
   parseTime,
   resizeEnd,
   resolveTimes,
@@ -49,6 +49,8 @@ type Props = {
 const PX_PER_MIN = 1 // 60 px per hour
 const MIN_BLOCK_PX = 22
 const NO_VENDOR_COLOUR = '#e5e7eb'
+/** Narrowest a column (guests, one vendor, no vendor) gets before the timetable scrolls sideways. */
+const LANE_MIN_PX = 150
 
 const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
@@ -86,8 +88,9 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     return readOnly && dayShifts.length > 0 ? applyShifts(own, dayShifts) : own
   }, [blocks, day?.id, readOnly, shifts])
   const vendorById = useMemo(() => new Map(vendors.map((v) => [v.id, v])), [vendors])
-  // Items guests see get the left-most column to themselves.
-  const columns = useMemo(() => layoutColumns(dayBlocks, (b) => b.guest_visible), [dayBlocks])
+  // One column per kind: guests' items on the left, then each vendor, then blocks with no vendor.
+  const { lanes, placement } = useMemo(() => laneLayout(dayBlocks, vendors.map((v) => v.id)), [dayBlocks, vendors])
+  const laneCount = Math.max(1, lanes.length)
   const range = useMemo(() => visibleRange(dayBlocks), [dayBlocks])
   const heightPx = (range.to - range.from) * PX_PER_MIN
   const editingBlock = editing?.kind === 'block' ? blocks.find((b) => b.id === editing.id) ?? null : null
@@ -262,7 +265,25 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           {!readOnly && <DayBar key={day.id} open={editDayId === day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
 
           <div data-tour="timetable-grid" className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="flex" style={{ minWidth: 480 }}>
+            {lanes.length > 0 && (
+              <div className="flex border-b border-gray-100" style={{ minWidth: 64 + laneCount * LANE_MIN_PX }}>
+                <div className="w-16 shrink-0 border-r border-gray-100" />
+                {lanes.map((lane) => {
+                  const v = lane.vendorId ? vendorById.get(lane.vendorId) : undefined
+                  return (
+                    <div key={lane.key} className="flex min-w-0 flex-1 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0">
+                      {lane.kind === 'guests' ? (
+                        <span className="rounded bg-brand-100 px-1 text-[10px] uppercase tracking-wide text-brand-800">{tr('guestsBadge')}</span>
+                      ) : (
+                        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: v?.colour ?? NO_VENDOR_COLOUR }} />
+                      )}
+                      <span className="truncate">{lane.kind === 'guests' ? tr('guestsTick') : lane.kind === 'none' ? tr('noVendorLane') : v?.name ?? '—'}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            <div className="flex" style={{ minWidth: Math.max(480, 64 + laneCount * LANE_MIN_PX) }}>
               <div className="relative w-16 shrink-0 border-r border-gray-100" style={{ height: heightPx }} aria-hidden>
                 {hours.map((m) => (
                   <span key={m} className="absolute right-2 -translate-y-1/2 text-xs text-gray-400" style={{ top: (m - range.from) * PX_PER_MIN }}>
@@ -274,9 +295,14 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                 {hours.map((m) => (
                   <div key={m} className="pointer-events-none absolute inset-x-0 border-t border-gray-100/80" style={{ top: (m - range.from) * PX_PER_MIN }} />
                 ))}
+                {lanes.slice(1).map((lane, i) => (
+                  <div key={lane.key} className="pointer-events-none absolute inset-y-0 border-l border-gray-100" style={{ left: `${((i + 1) / laneCount) * 100}%` }} />
+                ))}
                 {dayBlocks.map((b) => {
                   const t = previewTimes(b)
-                  const layout = columns.get(b.id) ?? { col: 0, cols: 1 }
+                  const layout = placement.get(b.id) ?? { lane: 0, col: 0, cols: 1 }
+                  const laneLeft = ((layout.lane + layout.col / layout.cols) / laneCount) * 100
+                  const laneWidth = 100 / (laneCount * layout.cols)
                   const v = b.vendor_id ? vendorById.get(b.vendor_id) : undefined
                   const bar = v?.colour ?? NO_VENDOR_COLOUR
                   // A light tint of the vendor's colour (hex + 22% alpha) with a solid bar on the left: dark text always reads.
@@ -298,8 +324,8 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                       style={{
                         top: (t.start - range.from) * PX_PER_MIN,
                         height,
-                        left: `calc(${(layout.col / layout.cols) * 100}% + 2px)`,
-                        width: `calc(${100 / layout.cols}% - 4px)`,
+                        left: `calc(${laneLeft}% + 2px)`,
+                        width: `calc(${laneWidth}% - 4px)`,
                         background: bg,
                         color: '#111827',
                         borderColor: 'rgba(0,0,0,0.08)',

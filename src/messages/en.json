@@ -1419,7 +1419,8 @@
     "guestsBadge": "Guests",
     "guestOverlap": "\"{a}\" would overlap \"{b}\" ({range}), which guests also see. Items guests see cannot overlap.",
     "editDayNamed": "Edit \"{day}\"",
-    "setDayDate": "Set a date for \"{day}\""
+    "setDayDate": "Set a date for \"{day}\"",
+    "noVendorLane": "No vendor"
   },
   "Editor": {
     "loadingProject": "Loading project...",

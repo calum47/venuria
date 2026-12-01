@@ -137,6 +137,34 @@ export function layoutColumns<B extends BlockLike>(blocks: B[], pinned: (b: B) =
   return out
 }
 
+export type Lane = { key: string; kind: 'guests' | 'vendor' | 'none'; vendorId: string | null }
+export type LanePlacement = { lane: number; col: number; cols: number }
+
+/**
+ * One column ("lane") per kind of block for a day: first the items guests see, then one per vendor (in `vendorOrder`),
+ * then blocks with no vendor. Only lanes that have blocks are returned. Blocks that overlap inside a lane sit side by side
+ * within it. A guest item belongs to the guests' lane whatever its vendor.
+ */
+export function laneLayout<B extends BlockLike & { vendor_id: string | null; guest_visible?: boolean }>(
+  blocks: B[],
+  vendorOrder: string[],
+): { lanes: Lane[]; placement: Map<string, LanePlacement> } {
+  const keyOf = (b: B) => (b.guest_visible ? 'guests' : b.vendor_id ? `v:${b.vendor_id}` : 'none')
+  const present = new Set(blocks.map(keyOf))
+  const lanes: Lane[] = []
+  if (present.has('guests')) lanes.push({ key: 'guests', kind: 'guests', vendorId: null })
+  const vendorIds = [...vendorOrder, ...blocks.map((b) => b.vendor_id).filter((v): v is string => !!v && !vendorOrder.includes(v))]
+  for (const id of [...new Set(vendorIds)]) if (present.has(`v:${id}`)) lanes.push({ key: `v:${id}`, kind: 'vendor', vendorId: id })
+  if (present.has('none')) lanes.push({ key: 'none', kind: 'none', vendorId: null })
+
+  const placement = new Map<string, LanePlacement>()
+  lanes.forEach((lane, i) => {
+    const cols = layoutColumns(blocks.filter((b) => keyOf(b) === lane.key))
+    for (const [id, c] of cols) placement.set(id, { lane: i, col: c.col, cols: c.cols })
+  })
+  return { lanes, placement }
+}
+
 /** Hour range the calendar shows: 08:00–24:00 by default, widened to fit every block. */
 export function visibleRange(blocks: BlockLike[]): { from: number; to: number } {
   let from = DEFAULT_VISIBLE_FROM

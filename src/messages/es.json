@@ -1419,7 +1419,8 @@
     "guestsBadge": "Invitados",
     "guestOverlap": "«{a}» se solaparía con «{b}» ({range}), que los invitados también ven. Los elementos que ven los invitados no pueden solaparse.",
     "editDayNamed": "Editar «{day}»",
-    "setDayDate": "Poner fecha a «{day}»"
+    "setDayDate": "Poner fecha a «{day}»",
+    "noVendorLane": "Sin proveedor"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto...",
