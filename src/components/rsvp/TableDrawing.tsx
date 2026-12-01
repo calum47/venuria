@@ -150,12 +150,19 @@ export function TableDrawing({
 }
 
 /** The room with every table, each showing its number (never its label); the guest's table is filled and pulses gently. */
-export function RoomMiniMap({ map, highlightId, ariaLabel }: { map: RoomMap; highlightId: string; ariaLabel: string }) {
+export function RoomMiniMap({ map, highlightId, ariaLabel, onPickTable, className = 'mx-auto block h-auto w-full max-w-md' }: {
+  map: RoomMap
+  highlightId: string
+  ariaLabel: string
+  /** When set, each table can be tapped (the couple's seating page). */
+  onPickTable?: (tableId: string) => void
+  className?: string
+}) {
   const pad = Math.max(map.bounds.w, map.bounds.h) * 0.04
   const vb = `${map.bounds.minX - pad} ${map.bounds.minY - pad} ${map.bounds.w + pad * 2} ${map.bounds.h + pad * 2}`
   const font = Math.max(map.bounds.w, map.bounds.h) / 34
   return (
-    <svg viewBox={vb} className="mx-auto block h-auto w-full max-w-md" role="img" aria-label={ariaLabel}>
+    <svg viewBox={vb} className={className} role={onPickTable ? 'group' : 'img'} aria-label={ariaLabel}>
       {map.polygon.length >= 3 ? (
         <polygon points={map.polygon.map((p) => `${p.x},${p.y}`).join(' ')} className="fill-gray-50 stroke-gray-300" strokeWidth={font / 6} />
       ) : (
@@ -164,7 +171,24 @@ export function RoomMiniMap({ map, highlightId, ariaLabel }: { map: RoomMap; hig
       {map.tables.map((t) => {
         const mine = t.id === highlightId
         return (
-          <g key={t.id}>
+          <g
+            key={t.id}
+            {...(onPickTable
+              ? {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': String(t.number),
+                  className: 'cursor-pointer outline-none transition-opacity hover:opacity-70 focus-visible:opacity-70',
+                  onClick: () => onPickTable(t.id),
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      onPickTable(t.id)
+                    }
+                  },
+                }
+              : {})}
+          >
             {mine && (
               <circle cx={t.shape.x} cy={t.shape.y} r={Math.max(t.shape.w, t.shape.d) * 0.9} className="fill-brand-300/40 motion-safe:animate-pulse" />
             )}

@@ -1,8 +1,10 @@
 import { getLocale, getTranslations } from 'next-intl/server'
-import type { Locale } from '@/i18n/config'
+import { INTL_TAG, type Locale } from '@/i18n/config'
 import { formatMoney } from '@/lib/payments'
 import { formatDateNoWeekday } from '@/lib/projectDates'
+import { madridToday } from '@/lib/rsvp'
 import { requireCouple, loadCoupleProject } from '../data'
+import PageHeader from '../PageHeader'
 import CoupleDocuments, { type CoupleDoc, type CouplePayment } from './CoupleDocuments'
 
 /** Only the payments and documents the planner ticked "Visible to couple"; of a document with versions, the latest shared one. */
@@ -34,17 +36,23 @@ export default async function CoupleDocumentsPage() {
     label: p.label,
     amount: money(Number(p.amount)),
     due: formatDateNoWeekday(p.due_date, locale),
+    dueIso: p.due_date,
+    dueDay: new Date(`${p.due_date}T00:00:00Z`).toLocaleDateString(INTL_TAG[locale], { day: 'numeric', timeZone: 'UTC' }),
+    dueMonth: new Date(`${p.due_date}T00:00:00Z`).toLocaleDateString(INTL_TAG[locale], { month: 'short', timeZone: 'UTC' }).replace('.', ''),
     paid: !!p.paid_at,
     proofSent: !!p.couple_proof_at,
   }))
 
+  const rawPays = (paysRes.data ?? []) as { amount: number; paid_at: string | null }[]
+  const summary = {
+    paid: money(rawPays.filter((p) => p.paid_at).reduce((a, p) => a + Number(p.amount), 0)),
+    toPay: money(rawPays.filter((p) => !p.paid_at).reduce((a, p) => a + Number(p.amount), 0)),
+  }
+
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-semibold text-gray-900">{t('documentsTitle')}</h1>
-        <p className="mt-0.5 text-sm text-gray-500">{t('documentsHint')}</p>
-      </div>
-      <CoupleDocuments payments={payments} docs={docs} />
+    <div className="space-y-5">
+      <PageHeader title={t('documentsTitle')} hint={t('documentsHint')} />
+      <CoupleDocuments payments={payments} docs={docs} summary={summary} today={madridToday()} />
     </div>
   )
 }

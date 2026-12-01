@@ -19,11 +19,11 @@ const api: SeatApi = {
 /** The planner's seat tool with the couple's own actions (and the room map shown). */
 export default function CoupleSeats(props: {
   projectId: string
-  guests: { id: string; name: string; rsvp_status: string | null }[]
+  guests: { id: string; name: string; rsvp_status: string | null; age_group: string | null }[]
   initialAssignments: { guest_id: string; layout_object_id: string }[]
   objects: RawObject[]
   catalog: RawCatalog
   rooms: RawRoom[]
 }) {
-  return <LiveSeats {...props} canEdit api={api} showMap />
+  return <LiveSeats {...props} canEdit api={api} showMap variant="wide" />
 }

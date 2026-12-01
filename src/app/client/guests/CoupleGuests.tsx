@@ -15,8 +15,29 @@ export type CoupleGuest = {
   link_sent_at: string | null
 }
 
-const input = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900'
+const input = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand-500 focus:outline-none'
 const AGES = ['adult', 'teen', 'child', 'baby'] as const
+const FILTERS = ['all', 'attending', 'maybe', 'declined', 'pending', 'notSent'] as const
+type Filter = (typeof FILTERS)[number]
+
+/** One status per guest: "Not invited" wins over the RSVP answer. */
+function statusOf(g: CoupleGuest): 'attending' | 'maybe' | 'declined' | 'pending' | 'rejected' {
+  if (g.invitation_status === 'rejected') return 'rejected'
+  return g.rsvp_status ?? 'pending'
+}
+
+const PILL: Record<ReturnType<typeof statusOf>, string> = {
+  attending: 'bg-brand-100 text-brand-800',
+  maybe: 'bg-amber-50 text-amber-800',
+  declined: 'bg-gray-100 text-gray-600',
+  pending: 'bg-white text-gray-500 ring-1 ring-inset ring-gray-200',
+  rejected: 'bg-gray-100 text-gray-400 line-through',
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
 
 export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
   const t = useTranslations('CoupleArea')
@@ -24,15 +45,33 @@ export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
   const [name, setName] = useState('')
   const [age, setAge] = useState<string>('adult')
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<string | null>(null)
 
+  // Counts leave out people the couple turned down, the same as Home.
+  const counted = guests.filter((g) => g.invitation_status !== 'rejected')
+  const counts: Record<Filter, number> = {
+    all: guests.length,
+    attending: counted.filter((g) => g.rsvp_status === 'attending').length,
+    maybe: counted.filter((g) => g.rsvp_status === 'maybe').length,
+    declined: counted.filter((g) => g.rsvp_status === 'declined').length,
+    pending: counted.filter((g) => g.rsvp_status === null).length,
+    notSent: counted.filter((g) => !g.link_sent_at).length,
+  }
+  const sent = guests.filter((g) => g.link_sent_at).length
+
   const shown = useMemo(() => {
     const q = normalizeName(query)
-    return q ? guests.filter((g) => normalizeName(g.name).includes(q)) : guests
-  }, [guests, query])
-  const sent = guests.filter((g) => g.link_sent_at).length
+    return guests.filter((g) => {
+      if (q && !normalizeName(g.name).includes(q)) return false
+      if (filter === 'all') return true
+      if (g.invitation_status === 'rejected') return false
+      if (filter === 'notSent') return !g.link_sent_at
+      return statusOf(g) === filter
+    })
+  }, [guests, query, filter])
   const answered = (g: CoupleGuest) => g.rsvp_status !== null || g.rsvp_at !== null
 
   const run = async <R extends { ok: boolean; error?: string }>(key: string, fn: () => Promise<R>, after: (r: R) => void) => {
@@ -47,7 +86,7 @@ export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
   return (
     <div className="space-y-4">
       <form
-        className="flex flex-wrap gap-2 rounded-2xl border border-gray-200 bg-white p-4"
+        className="flex flex-wrap gap-2 rounded-2xl border border-gray-200 bg-white p-3 sm:p-4"
         onSubmit={(e) => {
           e.preventDefault()
           const n = name.trim()
@@ -65,53 +104,76 @@ export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
             <option key={a} value={a}>{t(`age_${a}`)}</option>
           ))}
         </select>
-        <button type="submit" disabled={busy === 'add' || !name.trim()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{t('addGuest')}</button>
+        <button type="submit" disabled={busy === 'add' || !name.trim()} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50">+ {t('addGuest')}</button>
       </form>
 
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-gray-600">{t('guestCount', { count: guests.length, sent })}</p>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')} className={`${input} w-56`} />
-      </div>
+      <div className="rounded-2xl border border-gray-200 bg-white">
+        <div className="space-y-3 border-b border-gray-100 p-3 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-gray-600">{t('guestCount', { count: guests.length, sent })}</p>
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search')} aria-label={t('search')} className={`${input} w-full sm:w-60`} />
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={t('filter')}>
+            {FILTERS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs ${filter === f ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}
+              >
+                {t(`filter_${f}`)} <span className="tabular-nums opacity-70">{counts[f]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
-      <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white">
-        {shown.map((g) => (
-          <li key={g.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-            <span className="min-w-0 flex-1">
-              <span className="text-gray-900">{g.name}</span>
-              <span className="ml-2 text-xs text-gray-500">
-                {t(`age_${((AGES as readonly string[]).includes(g.age_group) ? g.age_group : 'adult') as (typeof AGES)[number]}`)}
-                {' · '}
-                {g.invitation_status === 'rejected' ? t('rsvp_rejected') : t(`rsvp_${g.rsvp_status ?? 'pending'}`)}
-              </span>
-            </span>
-            <label className="flex items-center gap-1.5 text-xs text-gray-600">
-              <input
-                type="checkbox"
-                checked={!!g.link_sent_at}
-                disabled={busy === g.id}
-                onChange={(e) => {
-                  const on = e.target.checked
-                  void run(g.id, () => setLinkSent(g.id, on), () => setGuests((cur) => cur.map((x) => (x.id === g.id ? { ...x, link_sent_at: on ? new Date().toISOString() : null } : x))))
-                }}
-              />
-              {t('linkSent')}
-            </label>
-            {answered(g) ? (
-              <span className="text-[11px] text-gray-400" title={t('cannotRemoveAnswered')}>{t('answered')}</span>
-            ) : confirm === g.id ? (
-              <span className="flex items-center gap-2">
-                <button type="button" disabled={busy === g.id} onClick={() => run(g.id, () => removeGuest(g.id), () => { setGuests((cur) => cur.filter((x) => x.id !== g.id)); setConfirm(null) })} className="rounded-lg bg-red-600 px-2 py-1 text-xs text-white">{t('remove')}</button>
-                <button type="button" onClick={() => setConfirm(null)} className="text-xs text-gray-500">{t('keep')}</button>
-              </span>
-            ) : (
-              <button type="button" onClick={() => setConfirm(g.id)} className="text-xs text-gray-400 hover:text-red-600">{t('remove')}</button>
-            )}
-          </li>
-        ))}
-        {shown.length === 0 && <li className="px-4 py-6 text-sm text-gray-500">{t('noGuests')}</li>}
-      </ul>
+        <ul className="divide-y divide-gray-100">
+          {shown.map((g) => {
+            const st = statusOf(g)
+            const ageKey = ((AGES as readonly string[]).includes(g.age_group) ? g.age_group : 'adult') as (typeof AGES)[number]
+            return (
+              <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
+                <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-medium text-brand-700">{initials(g.name)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-gray-900">{g.name}</span>
+                  <span className="block text-xs text-gray-500">{t(`age_${ageKey}`)}</span>
+                </span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs ${PILL[st]}`}>{t(`rsvp_${st}`)}</span>
+                <button
+                  type="button"
+                  aria-pressed={!!g.link_sent_at}
+                  disabled={busy === g.id}
+                  onClick={() => {
+                    const on = !g.link_sent_at
+                    void run(g.id, () => setLinkSent(g.id, on), () => setGuests((cur) => cur.map((x) => (x.id === g.id ? { ...x, link_sent_at: on ? new Date().toISOString() : null } : x))))
+                  }}
+                  className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${g.link_sent_at ? 'border-brand-200 bg-brand-50 text-brand-800' : 'border-dashed border-gray-300 text-gray-500 hover:border-gray-400'}`}
+                >
+                  {g.link_sent_at ? '✓ ' + t('linkSent') : t('markLinkSent')}
+                </button>
+                <span className="min-w-16 text-right">
+                  {answered(g) ? (
+                    <span className="text-[11px] text-gray-400" title={t('cannotRemoveAnswered')}>{t('answered')}</span>
+                  ) : confirm === g.id ? (
+                    <span className="flex items-center justify-end gap-2">
+                      <button type="button" disabled={busy === g.id} onClick={() => run(g.id, () => removeGuest(g.id), () => { setGuests((cur) => cur.filter((x) => x.id !== g.id)); setConfirm(null) })} className="rounded-md bg-red-600 px-2 py-0.5 text-xs text-white">{t('remove')}</button>
+                      <button type="button" onClick={() => setConfirm(null)} className="text-xs text-gray-500">{t('keep')}</button>
+                    </span>
+                  ) : (
+                    <button type="button" onClick={() => setConfirm(g.id)} aria-label={`${t('remove')}: ${g.name}`} title={t('remove')} className="rounded-md px-1.5 text-base leading-none text-gray-300 hover:bg-red-50 hover:text-red-600">
+                      ×
+                    </button>
+                  )}
+                </span>
+              </li>
+            )
+          })}
+          {shown.length === 0 && <li className="px-4 py-10 text-center text-sm text-gray-500">{guests.length === 0 ? t('noGuests') : t('noMatchFilter')}</li>}
+        </ul>
+      </div>
     </div>
   )
 }

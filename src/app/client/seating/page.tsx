@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import type { RawCatalog, RawObject, RawRoom } from '@/lib/seatFinder'
 import { requireCouple, loadCoupleProject } from '../data'
 import CoupleSeats from '../CoupleSeats'
+import PageHeader from '../PageHeader'
 
 /** Seating: the rooms from above, tables and chairs; the couple seats guests (they cannot move furniture). */
 export default async function CoupleSeatingPage() {
@@ -12,7 +13,7 @@ export default async function CoupleSeatingPage() {
 
   const [objectsRes, guestsRes, seatsRes, roomsRes] = await Promise.all([
     admin.from('layout_objects').select('id, room_id, catalog_item_id, position_x_cm, position_y_cm, rotation_deg, extra_data').eq('project_id', ctx.projectId),
-    admin.from('guests').select('id, name, rsvp_status, invitation_status').eq('project_id', ctx.projectId).order('name'),
+    admin.from('guests').select('id, name, age_group, rsvp_status, invitation_status').eq('project_id', ctx.projectId).order('name'),
     admin.from('seat_assignments').select('guest_id, layout_object_id').eq('project_id', ctx.projectId),
     project.venueId
       ? admin.from('rooms').select('id, name, floor_polygon, bounding_box_width_cm, bounding_box_depth_cm').eq('venue_id', project.venueId)
@@ -32,16 +33,13 @@ export default async function CoupleSeatingPage() {
     depthCm: r.bounding_box_depth_cm,
   }))
   // Guests who declined or were turned down are not offered a seat.
-  const guests = ((guestsRes.data ?? []) as { id: string; name: string; rsvp_status: string | null; invitation_status: string | null }[])
+  const guests = ((guestsRes.data ?? []) as { id: string; name: string; age_group: string | null; rsvp_status: string | null; invitation_status: string | null }[])
     .filter((g) => g.rsvp_status !== 'declined' && g.invitation_status !== 'rejected')
-    .map(({ id, name, rsvp_status }) => ({ id, name, rsvp_status }))
+    .map(({ id, name, age_group, rsvp_status }) => ({ id, name, age_group, rsvp_status }))
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-semibold text-gray-900">{t('seatingTitle')}</h1>
-        <p className="mt-0.5 text-sm text-gray-500">{t('seatingHint')}</p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader title={t('seatingTitle')} hint={t('seatingHint')} />
       <CoupleSeats projectId={ctx.projectId} guests={guests} initialAssignments={seatsRes.data ?? []} objects={objects} catalog={catalog} rooms={rooms} />
     </div>
   )
