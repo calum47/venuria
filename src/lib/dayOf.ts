@@ -128,14 +128,28 @@ export function blockOffsets(block: { start_min: number }, shifts: ShiftLike[]):
   return { start, end }
 }
 
-/** The same blocks with the live changes added (start/end replaced), plus how much each moved. */
+/**
+ * The same blocks with the live changes added (start/end replaced), plus how much each moved.
+ * Items guests see never run into the next one: when a later item is brought forward (e.g. guests arrived late but the
+ * ceremony stays on time), the item before it is cut short to end when the next one starts.
+ */
 export function applyShifts<B extends TimedBlock>(blocks: B[], shifts: ShiftLike[]): (B & { planned_start: number; planned_end: number; moved: number })[] {
-  return blocks.map((b) => {
+  const out = blocks.map((b) => {
     const o = blockOffsets(b, shifts)
     const start = b.start_min + o.start
     const end = Math.max(start + 1, b.end_min + o.end)
     return { ...b, start_min: start, end_min: end, planned_start: b.start_min, planned_end: b.end_min, moved: o.start }
   })
+  if (shifts.length === 0) return out
+  const guests = out
+    .filter((b) => (b as { guest_visible?: boolean }).guest_visible)
+    .sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
+  for (let i = 0; i < guests.length - 1; i++) {
+    const cur = guests[i]
+    const next = guests[i + 1]
+    if (cur.end_min > next.start_min && next.start_min > cur.start_min) cur.end_min = next.start_min
+  }
+  return out
 }
 
 /** Total change for a day, e.g. for "running +20 min". */
@@ -161,8 +175,8 @@ export type ShiftCheck =
 
 /**
  * A new change "from block `anchor` on, by `minutes`". `nowMin` decides whether the anchor is already running (then only
- * its end moves). Refused when it would make two guest items overlap that did not overlap before, shorten a running item
- * below MIN_ITEM_MIN, or push something before midnight.
+ * its end moves). Bringing an item forward cuts the guest item before it short (see applyShifts). Refused when that would
+ * leave any guest item shorter than MIN_ITEM_MIN, when two guest items would still overlap, or before midnight.
  */
 export function checkShift<B extends TimedBlock & { guest_visible?: boolean; title?: string }>(
   blocks: B[],
@@ -185,10 +199,17 @@ export function checkShift<B extends TimedBlock & { guest_visible?: boolean; tit
 
   const next = applyShifts(blocks, [...shifts, shift])
   const nextAnchor = next.find((b) => b.id === anchorId)!
-  if (extend && nextAnchor.end_min - nextAnchor.start_min < MIN_ITEM_MIN) return { ok: false, reason: 'too_short' }
+  if (extend && nextAnchor.end_min - nextAnchor.start_min < MIN_ITEM_MIN) return { ok: false, reason: 'too_short', clashWith: anchor.title }
   if (next.some((b) => b.start_min < 0)) return { ok: false, reason: 'before_midnight' }
 
+  // Bringing an item forward may cut the guest item before it short, but never below MIN_ITEM_MIN, and never past its start.
   const guests = (list: typeof current) => list.filter((b) => (b as { guest_visible?: boolean }).guest_visible)
+  const beforeById = new Map(guests(current).map((b) => [b.id, b]))
+  for (const b of guests(next)) {
+    const was = beforeById.get(b.id)
+    const shortened = was && b.end_min - b.start_min < was.end_min - was.start_min && b.end_min - b.start_min < MIN_ITEM_MIN
+    if (shortened) return { ok: false, reason: 'too_short', clashWith: (b as { title?: string }).title }
+  }
   const before = overlapping(guests(current))
   const after = overlapping(guests(next))
   for (const id of after) {

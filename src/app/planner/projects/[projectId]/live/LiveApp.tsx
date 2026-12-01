@@ -104,7 +104,7 @@ export default function LiveApp(p: Props) {
   const reasonText = (r: Extract<ShiftResult, { ok: false }>) => {
     switch (r.reason) {
       case 'overlap': return t('shiftOverlap', { title: r.clashWith ?? '' })
-      case 'too_short': return t('shiftTooShort')
+      case 'too_short': return t('shiftTooShort', { title: r.clashWith ?? '' })
       case 'limit': return t('shiftLimit')
       case 'before_midnight': return t('shiftBeforeMidnight')
       default: return r.message ?? t('somethingWrong')
@@ -208,6 +208,18 @@ export default function LiveApp(p: Props) {
                             </button>
                           )
                         })}
+                        {item.moved !== 0 && !st.running && (
+                          // Undo this item's delay (or advance): it and everything after it go back to their planned time,
+                          // and the item before is cut short if needed.
+                          <button
+                            type="button"
+                            disabled={busy || !checkShift(checkBlocks, dayShifts, item.id, -item.moved, nowMin).ok}
+                            onClick={() => void shift(item.id, -item.moved)}
+                            className={chip + ' border-brand-300 text-brand-800'}
+                          >
+                            {t('backOnTime')}
+                          </button>
+                        )}
                         {st.running && (
                           <button type="button" disabled={busy} onClick={() => void shift(item.id, 'finish')} className={chip + ' border-brand-300 text-brand-800'}>
                             {t('finishedNow')}

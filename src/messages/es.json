@@ -2222,13 +2222,13 @@
     "showTeamItems": "Mostrar elementos solo del equipo",
     "teamOnly": "Solo equipo",
     "finishedNow": "Terminado ahora",
-    "shiftHelp": "Un cambio mueve este elemento y todo lo que viene después, para invitados, proveedores y el guion del día.",
+    "shiftHelp": "Un cambio mueve este elemento y todo lo que viene después, para invitados, proveedores y el guion del día. Adelantar un elemento acorta el anterior.",
     "shiftsTitle": "Cambios de este día",
     "shiftRunning": "elemento en curso",
     "undo": "Deshacer",
     "noShifts": "Sin cambios: todo va según lo previsto.",
     "shiftOverlap": "Se solaparía con {title}.",
-    "shiftTooShort": "El elemento quedaría con menos de 5 minutos.",
+    "shiftTooShort": "«{title}» quedaría con menos de 5 minutos.",
     "shiftLimit": "Un cambio puede mover las horas como máximo 4 horas.",
     "shiftBeforeMidnight": "Movería algo a antes de medianoche.",
     "running": "Va con {minutes} min",
@@ -2269,6 +2269,7 @@
     "seatFinderToggle": "Buscador de mesas",
     "seatFinderOffHelp": "Desactivado: los invitados no ven el buscador de mesas.",
     "dayNoGuestItems": "Aún no hay nada marcado para los invitados este día: marca «Invitados de la boda» en los elementos del cronograma.",
-    "openTimetable": "Abrir el cronograma"
+    "openTimetable": "Abrir el cronograma",
+    "backOnTime": "Volver a la hora"
   }
 }

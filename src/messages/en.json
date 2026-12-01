@@ -2222,13 +2222,13 @@
     "showTeamItems": "Show team-only items",
     "teamOnly": "Team only",
     "finishedNow": "Finished now",
-    "shiftHelp": "A change moves this item and everything after it, for guests, vendors and the run-down.",
+    "shiftHelp": "A change moves this item and everything after it, for guests, vendors and the run-down. Bringing an item forward cuts the item before it short.",
     "shiftsTitle": "Changes on this day",
     "shiftRunning": "running item",
     "undo": "Undo",
     "noShifts": "No changes: everything runs to plan.",
     "shiftOverlap": "That would overlap with {title}.",
-    "shiftTooShort": "That would leave the item shorter than 5 minutes.",
+    "shiftTooShort": "That would leave \"{title}\" shorter than 5 minutes.",
     "shiftLimit": "One change can move times by at most 4 hours.",
     "shiftBeforeMidnight": "That would move something before midnight.",
     "running": "Running {minutes} min",
@@ -2269,6 +2269,7 @@
     "seatFinderToggle": "Seat finder",
     "seatFinderOffHelp": "Off: guests do not see a seat finder.",
     "dayNoGuestItems": "Nothing ticked for guests on this day yet: tick \"Wedding guests\" on items in the Timetable.",
-    "openTimetable": "Open the Timetable"
+    "openTimetable": "Open the Timetable",
+    "backOnTime": "Back on time"
   }
 }
