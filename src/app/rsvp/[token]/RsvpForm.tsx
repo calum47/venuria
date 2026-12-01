@@ -1,12 +1,11 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { LANGS, LANG_NAME, TEXT, fill, type Lang } from '@/lib/rsvpText'
+import { TEXT, fill, type Lang } from '@/lib/rsvpText'
 import type { RsvpStatus } from '@/lib/rsvp'
 import type { PublicContent } from '@/lib/rsvpContent'
 import type { RsvpSectionKey } from '@/lib/rsvpSections'
-import { Rings } from '@/components/brand/Rings'
-import CoverImage from '@/components/rsvp/CoverImage'
+import RsvpHero from '@/components/rsvp/RsvpHero'
 import { notifyEmbedScroll } from '@/lib/rsvpEmbed'
 import RsvpMap, { type MapTexts } from './RsvpMap'
 import { lookupGuest, submitRsvp, type LookupResult, type SubmitResult } from './actions'
@@ -198,36 +197,18 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const title = coupleNames?.trim() || venueName || t.invited
   const subtitle = [coupleNames?.trim() ? venueName : null, eventDate ? longDate(eventDate, lang) : null].filter(Boolean).join(' · ')
 
-  const langPicker = (
-    <label className="absolute right-3 top-3 z-10 flex items-center rounded-full bg-white/85 px-2 py-1 text-xs text-gray-700 shadow-sm backdrop-blur">
-      <span className="sr-only">{t.language}</span>
-      <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="bg-transparent text-xs text-gray-800 focus:outline-none" aria-label={t.language}>
-        {LANGS.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
-      </select>
-    </label>
-  )
-
-  // Photo-led: the cover fills the top with the names over it. Without a cover
-  // the same text sits on a soft blush panel with the rings mark.
-  const hero = content.coverUrl ? (
-    <div className="relative h-80 w-full sm:h-[28rem] lg:h-[34rem]">
-      <CoverImage url={content.coverUrl} view={content.coverView} mobileView={content.coverMobileView} />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/10" />
-      {langPicker}
-      <div className="absolute inset-x-0 bottom-0 space-y-2 px-6 pb-8 text-center text-white sm:px-10">
-        <p className="text-xs uppercase tracking-[0.25em] text-white/85">{t.invited}</p>
-        <h1 className="text-5xl font-medium leading-tight sm:text-6xl">{title}</h1>
-        {subtitle && <p className="text-sm text-white/90">{subtitle}</p>}
-      </div>
-    </div>
-  ) : (
-    <div className="relative bg-gradient-to-b from-brand-100/70 to-white px-6 pb-8 pt-16 text-center sm:px-10">
-      {langPicker}
-      <Rings className="mx-auto h-6 w-9 text-brand-500" />
-      <p className="mt-4 text-xs uppercase tracking-[0.25em] text-brand-700">{t.invited}</p>
-      <h1 className="mt-2 text-5xl font-medium leading-tight text-gray-900 sm:text-6xl">{title}</h1>
-      {subtitle && <p className="mt-2 text-sm text-gray-600">{subtitle}</p>}
-    </div>
+  const hero = (
+    <RsvpHero
+      coverUrl={content.coverUrl}
+      coverView={content.coverView}
+      coverMobileView={content.coverMobileView}
+      eyebrow={t.invited}
+      title={title}
+      subtitle={subtitle}
+      lang={lang}
+      onLang={setLang}
+      languageLabel={t.language}
+    />
   )
 
   const intro = (

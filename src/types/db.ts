@@ -184,6 +184,11 @@ export type DbProjectRsvp = {
   show_schedule: boolean
   // Migration 057: the title of the wedding-day block (null = the page's default title)
   schedule_title: string | null
+  // Migration 071: the link on the event days
+  /** 'off' | 'wedding' (event date only) | 'all' (every dated timetable day). */
+  day_of_mode: 'off' | 'wedding' | 'all'
+  /** "HH:MM:SS" on the wedding day from which guests can look up their seat; null = no seat finder. */
+  seat_finder_from: string | null
 }
 
 /** One day-by-day entry (migration 056). */
@@ -266,7 +271,7 @@ export type DbProjectActivity = {
   entity: 'layout_object' | 'guest' | 'seat_assignment' | 'payment' | 'document' | 'timetable' | 'capacity'
   action:
     | 'added' | 'moved' | 'updated' | 'removed' | 'assigned' | 'unassigned' | 'reassigned'
-    | 'marked_paid' | 'marked_unpaid' | 'new_version' | 'override'
+    | 'marked_paid' | 'marked_unpaid' | 'new_version' | 'override' | 'shifted' | 'unshifted'
   entity_id: string | null
   summary: {
     name?: string | null
@@ -463,6 +468,27 @@ export type DbTimetableBlock = {
   created_by: string | null
   created_at: string
   updated_at: string
+  // Migration 071: what guests see on the day (set from the RSVP setup)
+  guest_visible: boolean
+  /** Title for guests only; null = the block's own title. */
+  guest_title: string | null
+  /** Translations of the guest text, key 'title' (format of migration 055). */
+  guest_translations: unknown
+}
+
+/** A live time change (migration 071): from the block starting at `from_min` on, everything moves by `minutes`. */
+export type DbTimetableShift = {
+  id: string
+  project_id: string
+  day_id: string
+  from_min: number
+  anchor_block_id: string | null
+  label: string
+  minutes: number
+  /** The anchor was already running: its start stays, its end and everything after move. */
+  extend: boolean
+  created_by: string | null
+  created_at: string
 }
 
 /** Per project and room: is the room a Seated or a Standing scene here, and an acknowledged over-the-limit note (migration 024). */

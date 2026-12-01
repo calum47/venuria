@@ -30,6 +30,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-rsvp-day-of',
+    date: '2026-12-01',
+    title: 'The RSVP link on the day: live schedule, seat finder and a live page for you',
+    roles: ['planner'],
+    items: [
+      'On the wedding day (or every event day, your choice in the RSVP settings under "On the day") the RSVP link shows that day instead of the form, even after "Answer by": the schedule, that day\'s day-by-day info and the venue map.',
+      'Tick which Timetable items guests see and, if you like, give them a guest-only title. As each item ends it is crossed out and the next one is highlighted, with a short animation.',
+      'Seat finder: guests type their name and see their table, their seat and who sits with them, plus where the table is in the room. It opens at the time you set and shows "check back at …" before that.',
+      'New Live day page (on the project hub), made for your phone: move times from any item on ("Dinner +20 min"), mark the running item as finished now, undo, and move or swap guests between seats. Guests, vendors and the run-down get the new times within about a minute; the Timetable plan itself is never changed.',
+      'Each timetable day now needs a date, and each venue has a time zone, so "now" is always the venue\'s time, never the guest\'s phone.',
+    ],
+  },
+  {
     id: '2026-12-01-rsvp-companions',
     date: '2026-12-01',
     title: 'RSVP: "Who\'s coming with you?" replaces the plus-one',

@@ -11,6 +11,7 @@ export async function createVenue(formData: FormData) {
 
   const name = formData.get('name') as string
   const maxCapacityRaw = formData.get('maxCapacityPersons') as string
+  const timezone = (formData.get('timezone') as string | null) || 'Europe/Madrid'
 
   if (!name) {
     return { error: t('venueNameIsRequired') }
@@ -19,6 +20,7 @@ export async function createVenue(formData: FormData) {
   const { error } = await supabase.from('venues').insert({
     name,
     max_capacity_persons: maxCapacityRaw ? Number(maxCapacityRaw) : null,
+    timezone,
   })
 
   if (error) {
@@ -145,4 +147,13 @@ export async function addPlannerRole(formData: FormData) {
   revalidatePath('/planner')
   revalidatePath('/rental')
   return { success: true }
+}
+
+/** The venue's time zone (migration 071). A trigger refuses names the database does not know. Admin RLS applies. */
+export async function updateVenueTimezone(venueId: string, timezone: string): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { error } = await supabase.from('venues').update({ timezone }).eq('id', venueId)
+  if (error) return { error: error.message }
+  revalidatePath('/admin')
+  return {}
 }

@@ -11,6 +11,16 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-rsvp-day-of': {
+    title: 'El enlace de confirmación el mismo día: programa en directo, buscador de mesas y una página en directo para ti',
+    items: [
+      'El día de la boda (o todos los días del evento, tú eliges en los ajustes del enlace, en «El día del evento») el enlace muestra ese día en lugar del formulario, aunque haya pasado la fecha límite: el programa, la información de ese día y el mapa del lugar.',
+      'Marca qué elementos del Cronograma ven los invitados y, si quieres, dales un título solo para ellos. Cuando termina cada elemento se tacha y se resalta el siguiente, con una pequeña animación.',
+      'Buscador de mesas: los invitados escriben su nombre y ven su mesa, su silla y quién se sienta con ellos, además de dónde está la mesa en la sala. Se abre a la hora que elijas y antes muestra «vuelve a mirar a las …».',
+      'Nueva página Día en directo (en el panel del proyecto), pensada para el móvil: mueve horas desde cualquier elemento («Cena +20 min»), marca el elemento en curso como terminado, deshaz, y mueve o intercambia invitados entre sillas. Invitados, proveedores y el Guion del día reciben las horas nuevas en aproximadamente un minuto; el plan del Cronograma no cambia.',
+      'Cada día del cronograma necesita ahora una fecha, y cada lugar tiene su zona horaria, así que «ahora» es siempre la hora del lugar, nunca la del móvil del invitado.',
+    ],
+  },
   '2026-12-01-rsvp-companions': {
     title: 'Confirmación de asistencia: «¿Quién viene contigo?» sustituye al acompañante',
     items: [

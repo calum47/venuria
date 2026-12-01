@@ -4,7 +4,9 @@ import { LANGS, LANG_NAME, type Lang } from '@/lib/rsvpText'
 import { moveSection, normalizeSectionOrder, type RsvpSectionKey } from '@/lib/rsvpSections'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import type { DbGuest, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import Link from 'next/link'
+import DayOfItemsEditor from './DayOfItemsEditor'
 import { regenerateRsvpToken, saveRsvpSettings, translateRsvpText } from '@/lib/supabase/rsvpQueries'
 import { madridToday, rsvpPath, rsvpSummary } from '@/lib/rsvp'
 import RsvpContentEditor from './RsvpContentEditor'
@@ -35,11 +37,20 @@ type Props = {
   /** For the cover preview: the couple's names and the venue, as the guest page shows them. */
   coupleNames: string | null
   venueName: string | null
+  /** Migration 071: timetable days and blocks, for "On the day". */
+  days: DbProjectDay[]
+  blocks: DbTimetableBlock[]
+  timezone: string
+  readOnly: boolean
 }
 
 /** The project's RSVP link: on/off, deadline, welcome text, who guests may add or answer for, and the counts. */
-export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName }: Props) {
+export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName, days, blocks: initialBlocks, timezone, readOnly }: Props) {
   const t = useTranslations('Rsvp')
+  const td = useTranslations('DayOf')
+  const [dayOfMode, setDayOfMode] = useState<'off' | 'wedding' | 'all'>(initial?.day_of_mode ?? 'wedding')
+  const [seatFrom, setSeatFrom] = useState(initial?.seat_finder_from?.slice(0, 5) ?? '')
+  const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
   const tg = useTranslations('Guests')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
   const [open, setOpen] = useState(!!initial?.enabled)
@@ -67,7 +78,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
     [...ageBands].sort().join() !== [...(cfg?.age_bands ?? ['baby', 'child', 'teen'])].sort().join() ||
     (companionNote.trim() || null) !== (cfg?.companion_note ?? null) ||
     defaultLang !== (cfg?.default_lang ?? 'en') ||
-    order.join() !== normalizeSectionOrder(cfg?.section_order).join()
+    order.join() !== normalizeSectionOrder(cfg?.section_order).join() ||
+    dayOfMode !== (cfg?.day_of_mode ?? 'wedding') ||
+    (seatFrom || null) !== (cfg?.seat_finder_from?.slice(0, 5) ?? null)
   const url = cfg ? `${origin}${rsvpPath(cfg.token)}` : ''
   const deadlinePassed = !!cfg?.deadline && madridToday() > cfg.deadline
 
@@ -85,7 +98,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
 
   const save = () =>
     run('save', async () => {
-      const saved = await saveRsvpSettings(projectId, { enabled, deadline: deadline || null, welcome_message: welcome, allow_plus_one: plusOne, allow_answer_for_others: answerOthers, age_bands: ageBands, companion_note: companionNote, default_lang: defaultLang, section_order: order })
+      const saved = await saveRsvpSettings(projectId, { enabled, deadline: deadline || null, welcome_message: welcome, allow_plus_one: plusOne, allow_answer_for_others: answerOthers, age_bands: ageBands, companion_note: companionNote, default_lang: defaultLang, section_order: order, day_of_mode: dayOfMode, seat_finder_from: seatFrom || null })
       setCfg(saved)
       const tr = await translateRsvpText(projectId)
       if (tr !== 'ok') setError(tr === 'not_configured' ? t('translateNotConfigured') : t('translateFailed'))
@@ -226,6 +239,45 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               </ol>
               <span className="mt-1 block text-[11px] text-gray-400">{t('coverStaysOnTop')}</span>
             </details>
+
+            <div className="space-y-2 rounded-lg bg-gray-50 p-3">
+              <p className="text-xs font-medium text-gray-700">{td('sectionTitle')}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {(['wedding', 'all', 'off'] as const).map((m) => (
+                  <button key={m} type="button" aria-pressed={dayOfMode === m} onClick={() => setDayOfMode(m)} className={toggleCls(dayOfMode === m)}>
+                    {dayOfMode === m && '✓ '}{td(`mode_${m}`)}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500">{td('modeHelp', { tz: timezone })}</p>
+              {dayOfMode !== 'off' && (
+                <label className="block text-xs text-gray-600">
+                  {td('seatFinderFrom')}
+                  <span className="mt-1 flex items-center gap-2">
+                    <input type="time" value={seatFrom} onChange={(e) => setSeatFrom(e.target.value)} className={input} />
+                    {seatFrom && <button type="button" onClick={() => setSeatFrom('')} className={btn}>{td('seatFinderOff')}</button>}
+                  </span>
+                  <span className="mt-1 block text-[11px] text-gray-400">{seatFrom ? td('seatFinderHelp', { time: seatFrom }) : td('seatFinderNone')}</span>
+                </label>
+              )}
+              {dayOfMode !== 'off' && (
+                <details className="text-xs text-gray-600">
+                  <summary className="cursor-pointer select-none font-medium text-gray-700">
+                    {td('itemsTitle')} <span className="font-normal text-gray-400">· {td('itemsCount', { count: blocks.filter((b) => b.guest_visible).length })}</span>
+                  </summary>
+                  <p className="mb-2 mt-1 text-[11px] text-gray-500">{td('itemsHelp')}</p>
+                  <DayOfItemsEditor projectId={projectId} days={days} blocks={blocks} onBlocks={setBlocks} readOnly={readOnly} />
+                </details>
+              )}
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                <Link href={`/planner/projects/${projectId}/live`} className="text-brand-700 underline underline-offset-2 hover:text-brand-900">{td('openLive')}</Link>
+                {cfg && eventDate && (
+                  <a href={`${rsvpPath(cfg.token)}?preview=1&at=${eventDate}T16:00`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline underline-offset-2 hover:text-brand-900">
+                    {td('previewDay')} ↗
+                  </a>
+                )}
+              </p>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={save} disabled={!dirty || busy !== null} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{busy === 'save' ? t('saving') : t('save')}</button>

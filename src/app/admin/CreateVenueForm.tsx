@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createVenue } from './actions'
+import { useTimezoneOptions } from '@/lib/timezones'
 import { useTranslations } from 'next-intl'
 import { card, field, labelCls, hintCls, primary, heading, Feedback } from './adminUi'
 
@@ -14,6 +15,7 @@ export function CreateVenueForm() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const timezones = useTimezoneOptions()
 
   const handleSubmit = async (formData: FormData) => {
     setError(null)
@@ -48,6 +50,12 @@ export function CreateVenueForm() {
         <div className="w-40 space-y-1">
           <label className={labelCls}>{t('maxCapacityPersons')}</label>
           <input name="maxCapacityPersons" type="number" className={field} />
+        </div>
+        <div className="w-48 space-y-1">
+          <label className={labelCls}>{t('timezone')}</label>
+          <select name="timezone" defaultValue="Europe/Madrid" className={field}>
+            {timezones.map((z) => <option key={z} value={z}>{z}</option>)}
+          </select>
         </div>
         <button type="submit" disabled={isLoading} className={primary}>{isLoading ? tc('creating') : t('createVenue')}</button>
       </div>

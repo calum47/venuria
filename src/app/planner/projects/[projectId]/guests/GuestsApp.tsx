@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
-import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import {
   createFamily,
   createGuest,
@@ -65,6 +65,10 @@ type Props = {
   /** Site origin for building the public RSVP link. */
   origin: string
   hasContactEmail: boolean
+  /** Migration 071: timetable days/blocks and the venue's time zone, for the RSVP "On the day" settings. */
+  timetableDays: DbProjectDay[]
+  timetableBlocks: DbTimetableBlock[]
+  timezone: string
   /** RSVP page content (migration 026): area photos, hotels, and signed URLs for their images. */
   initialRsvpPhotos: DbRsvpPhoto[]
   initialRsvpHotels: DbRsvpHotel[]
@@ -88,7 +92,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, initialSelectedId = null, readOnly = false }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, timetableDays, timetableBlocks, timezone, initialSelectedId = null, readOnly = false }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
@@ -229,6 +233,10 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
         hasContactEmail={hasContactEmail}
         coupleNames={coupleNames}
         venueName={venueName}
+        days={timetableDays}
+        blocks={timetableBlocks}
+        timezone={timezone}
+        readOnly={readOnly}
       />
       </fieldset>
 

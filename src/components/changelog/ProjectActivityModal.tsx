@@ -189,7 +189,7 @@ function describe(
       return t(keys[e.action] ?? 'payChanged', v)
     }
     case 'timetable': {
-      const keys: Record<string, string> = { added: 'ttAdded', updated: 'ttUpdated', removed: 'ttRemoved' }
+      const keys: Record<string, string> = { added: 'ttAdded', updated: 'ttUpdated', removed: 'ttRemoved', shifted: 'ttShifted', unshifted: 'ttUnshifted' }
       return t(keys[e.action] ?? 'ttUpdated', v)
     }
     case 'capacity': {

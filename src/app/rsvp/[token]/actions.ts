@@ -4,6 +4,10 @@ import { createHmac } from 'node:crypto'
 import { headers } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RSVP_STATUSES, isPlausibleToken, matchGuest, normalizeName, type RsvpStatus } from '@/lib/rsvp'
+import { loadDayOf, projectTimezone, type DayOfPayload } from '@/lib/dayOfServer'
+import { minutesIntoDay, zonedNow } from '@/lib/dayOf'
+import { plannerCanPreview } from '@/lib/rsvpPreview'
+import { buildSeatIndex, type RawCatalog, type RawObject, type RawRoom, type RoomMap, type TableView } from '@/lib/seatFinder'
 
 /**
  * Public RSVP actions. There is no session, so everything uses the service-role client and the typed name is
@@ -215,4 +219,107 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
     default:
       return { result: 'error' }
   }
+}
+
+// ── Day of the event (migration 071) ─────────────────────────────────────────
+
+export type DayOfRefresh = { state: 'active'; payload: DayOfPayload } | { state: 'inactive' } | { state: 'error' }
+
+/**
+ * The day view's schedule again (the page asks every minute or so, and when it comes back to the screen), so live
+ * time changes reach guests. `simulateAt` (epoch ms) is honoured only for a planner previewing their own project.
+ */
+export async function refreshDayOf(token: string, simulateAt?: number | null): Promise<DayOfRefresh> {
+  if (!isPlausibleToken(token)) return { state: 'inactive' }
+  const admin = createAdminClient()
+  const { data } = await admin.from('project_rsvp').select('project_id, enabled, day_of_mode, seat_finder_from').eq('token', token).maybeSingle()
+  if (!data) return { state: 'inactive' }
+  const preview = typeof simulateAt === 'number' && Number.isFinite(simulateAt) ? await plannerCanPreview(data.project_id) : false
+  if (!data.enabled && !preview) return { state: 'inactive' }
+  const { data: project } = await admin.from('projects').select('event_date').eq('id', data.project_id).maybeSingle()
+  const tz = await projectTimezone(admin, data.project_id)
+  try {
+    const payload = await loadDayOf(admin, data, project?.event_date ?? null, tz, preview ? simulateAt! : Date.now())
+    return payload ? { state: 'active', payload } : { state: 'inactive' }
+  } catch {
+    return { state: 'error' }
+  }
+}
+
+export type SeatResult =
+  | { state: 'found'; displayName: string; seats: { table: TableView; mineChairId: string; map: RoomMap | null }[] }
+  | { state: 'not_seated'; displayName: string }
+  | { state: 'choose'; names: string[] }
+  | { state: 'none' | 'ambiguous' | 'locked' | 'closed' | 'rate_limited' | 'error' }
+
+/** The guest's table and who else sits there. Only on the wedding day, from the planner's unlock time. */
+export async function findSeat(token: string, rawName: string, simulateAt?: number | null): Promise<SeatResult> {
+  const name = cleanName(rawName)
+  if (name.length < 1 || name.length > 120) return { state: 'none' }
+  if (!isPlausibleToken(token)) return { state: 'closed' }
+  const admin = createAdminClient()
+
+  const { data: cfg } = await admin.from('project_rsvp').select('project_id, enabled, day_of_mode, seat_finder_from').eq('token', token).maybeSingle()
+  if (!cfg) return { state: 'closed' }
+  const preview = typeof simulateAt === 'number' && Number.isFinite(simulateAt) ? await plannerCanPreview(cfg.project_id) : false
+  const { data: project } = await admin.from('projects').select('event_date, venue_id').eq('id', cfg.project_id).maybeSingle()
+  const tz = await projectTimezone(admin, cfg.project_id)
+  const day = await loadDayOf(admin, cfg, project?.event_date ?? null, tz, preview ? simulateAt! : Date.now())
+  if (!day || day.seatFinderFrom === null) return { state: 'closed' }
+  const nowMin = minutesIntoDay(day.date, zonedNow(tz, preview ? simulateAt! : Date.now()))
+  if (nowMin < day.seatFinderFrom) return { state: 'locked' }
+
+  // Same token checks and its own rate limit (a planner's preview skips the counter).
+  if (!preview) {
+    const { data: gate, error } = await admin.rpc('rsvp_seat_gate', { p_token: token })
+    const reply = gate as { ok: boolean; reason?: string } | null
+    if (error || !reply) return { state: 'error' }
+    if (!reply.ok) return { state: reply.reason === 'rate_limited' ? 'rate_limited' : 'closed' }
+  }
+
+  const [guestsRes, assignRes, objectsRes, roomsRes] = await Promise.all([
+    admin.from('guests').select('id, name, rsvp_status, invitation_status').eq('project_id', cfg.project_id),
+    admin.from('seat_assignments').select('guest_id, layout_object_id').eq('project_id', cfg.project_id),
+    admin.from('layout_objects').select('id, room_id, catalog_item_id, position_x_cm, position_y_cm, rotation_deg, extra_data').eq('project_id', cfg.project_id),
+    project?.venue_id
+      ? admin.from('rooms').select('id, name, floor_polygon, bounding_box_width_cm, bounding_box_depth_cm').eq('venue_id', project.venue_id)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+  if (guestsRes.error || assignRes.error || objectsRes.error || roomsRes.error) return { state: 'error' }
+
+  // People who are not coming are not shown, and cannot be looked up.
+  type G = { id: string; name: string; rsvp_status: string | null; invitation_status: string }
+  const guests = ((guestsRes.data ?? []) as G[]).filter((g) => g.rsvp_status !== 'declined' && g.invitation_status !== 'rejected')
+  const found = matchGuest(name, guests)
+  if (found.kind === 'none') return { state: 'none' }
+  if (found.kind === 'ambiguous') {
+    const keys = new Set(found.candidates.map((c) => normalizeName(c.name)))
+    if (found.candidates.length > MAX_CHOICES || keys.size !== found.candidates.length) return { state: 'ambiguous' }
+    return { state: 'choose', names: found.candidates.map((c) => c.name).sort((a, b) => a.localeCompare(b)) }
+  }
+
+  const objects = (objectsRes.data ?? []) as RawObject[]
+  const catalogIds = [...new Set(objects.map((o) => o.catalog_item_id))]
+  const { data: catalogRows } = catalogIds.length
+    ? await admin.from('catalog_items').select('id, name, category, width_cm, depth_cm').in('id', catalogIds)
+    : { data: [] }
+  const catalog: RawCatalog = Object.fromEntries((catalogRows ?? []).map((c) => [c.id, c]))
+  const rooms: RawRoom[] = ((roomsRes.data ?? []) as { id: string; name: string; floor_polygon: { x: number; y: number }[] | null; bounding_box_width_cm: number; bounding_box_depth_cm: number }[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    polygon: Array.isArray(r.floor_polygon) ? r.floor_polygon : [],
+    widthCm: r.bounding_box_width_cm,
+    depthCm: r.bounding_box_depth_cm,
+  }))
+  const index = buildSeatIndex(objects, catalog, rooms, assignRes.data ?? [], guests)
+  const mine = index.seatsOf.get(found.guest.id) ?? []
+  if (mine.length === 0) return { state: 'not_seated', displayName: found.guest.name }
+
+  const seats = mine.map((s) => {
+    const table = index.tables.find((t) => t.id === s.tableId)!
+    // Guest ids stay on the server: the page only needs names and which chair is theirs.
+    const clean: TableView = { ...table, chairs: table.chairs.map((c) => ({ ...c, guestId: null })) }
+    return { table: clean, mineChairId: s.chairId, map: index.maps.get(table.roomId) ?? null }
+  })
+  return { state: 'found', displayName: found.guest.name, seats }
 }

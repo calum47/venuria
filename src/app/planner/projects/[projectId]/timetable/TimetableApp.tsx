@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
+import { applyShifts } from '@/lib/dayOf'
+import { addDays, todayIso } from '@/lib/projectDates'
 import {
   createBlock,
   createDay,
@@ -38,6 +40,8 @@ type Props = {
   /** View-only access: no adding, dragging, editing or deleting. */
   readOnly?: boolean
   initialVendors: DbTeamVendor[]
+  /** Live changes (migration 071), shown only in read-only views. */
+  shifts?: DbTimetableShift[]
 }
 
 const PX_PER_MIN = 1 // 60 px per hour
@@ -55,7 +59,7 @@ function errMsg(e: unknown, fallback: string): string {
 type Editing = { kind: 'block'; id: string } | { kind: 'new'; start: number; end: number } | null
 type Drag = { id: string; mode: 'move' | 'resize'; delta: number }
 
-export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, readOnly = false }: Props) {
+export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, readOnly = false, shifts = [] }: Props) {
   const tr = useTranslations('Timetable')
   const locale = useLocale() as Locale
   const [days, setDays] = useState<DbProjectDay[]>(initialDays)
@@ -73,7 +77,12 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
 
   const sortedDays = useMemo(() => [...days].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at)), [days])
   const day = sortedDays.find((d) => d.id === activeDayId) ?? sortedDays[0] ?? null
-  const dayBlocks = useMemo(() => blocks.filter((b) => b.day_id === day?.id), [blocks, day?.id])
+  // Read-only views (vendors) show the live changes of the day; the editable plan never does, so edits stay on the plan.
+  const dayBlocks = useMemo(() => {
+    const own = blocks.filter((b) => b.day_id === day?.id)
+    const dayShifts = shifts.filter((x) => x.day_id === day?.id)
+    return readOnly && dayShifts.length > 0 ? applyShifts(own, dayShifts) : own
+  }, [blocks, day?.id, readOnly, shifts])
   const vendorById = useMemo(() => new Map(vendors.map((v) => [v.id, v])), [vendors])
   const columns = useMemo(() => layoutColumns(dayBlocks), [dayBlocks])
   const range = useMemo(() => visibleRange(dayBlocks), [dayBlocks])
@@ -105,7 +114,11 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
       const first = days.length === 0
       const label = first ? tr('weddingDay') : tr('dayN', { n: days.length + 1 })
       const position = days.reduce((m, d) => Math.max(m, d.position), -1) + 1
-      const d = await createDay(projectId, label, first ? eventDate : null, position)
+      // Every day has a date (the RSVP link shows the day view on it): the wedding date first, then the day after the last.
+      const lastDate = days.map((d) => d.day_date).filter((x): x is string => !!x).sort().pop()
+      const date = first ? eventDate ?? todayIso() : lastDate ? addDays(lastDate, 1) : eventDate ?? todayIso()
+      const d = await createDay(projectId, label, date, position)
+      if (!first) setEditDayId(d.id)
       setDays((prev) => [...prev, d])
       setActiveDayId(d.id)
     })
@@ -186,7 +199,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
             aria-pressed={d.id === day?.id}
             className={`rounded-full border px-3 py-1 text-sm ${d.id === day?.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
           >
-            {d.label}{d.day_date ? ` · ${shortDay(d.day_date, locale)}` : ''}
+            {d.label}{d.day_date ? ` · ${shortDay(d.day_date, locale)}` : <span className="ml-1 rounded bg-amber-100 px-1 text-[11px] text-amber-800">{tr('dayMissingDate')}</span>}
           </button>
         ))}
         {!readOnly && <button type="button" onClick={addDay} disabled={busy} className={btn}>{tr('addDay')}</button>}
@@ -346,7 +359,8 @@ function DayBar(p: {
   const save = () =>
     p.run(async () => {
       if (!label.trim()) throw new Error(tr('dayNeedsName'))
-      const saved = await updateDay(day.id, { label, day_date: date || null })
+      if (!date) throw new Error(tr('dayDateRequired'))
+      const saved = await updateDay(day.id, { label, day_date: date })
       p.setDays((prev) => prev.map((d) => (d.id === saved.id ? saved : d)))
     })
 
@@ -363,7 +377,7 @@ function DayBar(p: {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm">
       <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} aria-label={tr('dayName')} className={input + ' w-44'} />
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={tr('dayDate')} className={input} />
+      <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} aria-label={tr('dayDate')} className={input + (date ? '' : ' border-amber-400')} />
       {dirty && <button type="button" onClick={save} className={btn}>{tr('saveDay')}</button>}
       <span className="flex-1" />
       {confirmDelete ? (

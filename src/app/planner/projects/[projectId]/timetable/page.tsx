@@ -6,9 +6,10 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
 import TimetableApp from './TimetableApp'
 import { getProjectAccess } from '@/lib/projectAccess'
+import LiveShiftBanner from '@/components/timetable/LiveShiftBanner'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 
 type Params = { projectId: string }
@@ -39,10 +40,11 @@ export default async function TimetablePage({ params }: { params: Promise<Params
   if (!project) notFound()
   const access = await getProjectAccess(supabase, projectId)
 
-  const [daysRes, blocksRes, vendorsRes] = await Promise.all([
+  const [daysRes, blocksRes, vendorsRes, shiftsRes] = await Promise.all([
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
+    supabase.from('timetable_shifts').select('*').eq('project_id', projectId).order('created_at'),
   ])
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
   const venueName = (project.venues as unknown as { name: string } | null)?.name ?? (await getTranslations('Common'))('unknownVenue')
@@ -60,9 +62,14 @@ export default async function TimetablePage({ params }: { params: Promise<Params
               {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}
             </p>
           </div>
-          <Link href={`/planner/projects/${projectId}/rundown`} className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
-            {t('openRundown')}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/planner/projects/${projectId}/live`} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:bg-brand-100">
+              {t('openLive')}
+            </Link>
+            <Link href={`/planner/projects/${projectId}/rundown`} className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
+              {t('openRundown')}
+            </Link>
+          </div>
         </div>
 
         {loadError && (
@@ -72,7 +79,9 @@ export default async function TimetablePage({ params }: { params: Promise<Params
         )}
 
         {access === 'view' && <ViewOnlyBanner />}
+        <LiveShiftBanner days={(daysRes.data ?? []) as DbProjectDay[]} shifts={(shiftsRes.data ?? []) as DbTimetableShift[]} applied={false} />
         <TimetableApp
+          shifts={(shiftsRes.data ?? []) as DbTimetableShift[]}
           readOnly={access === 'view'}
           projectId={projectId}
           teamId={ctx.team.id}

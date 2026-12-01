@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 import { CreateVenueForm } from './CreateVenueForm'
+import VenueTimezoneSelect from './VenueTimezoneSelect'
 import { CreateRentalCompanyForm } from './CreateRentalCompanyForm'
 import { CreateAccountForm } from './CreateAccountForm'
 import { AddVendorRoleForm } from './AddVendorRoleForm'
@@ -21,7 +22,7 @@ export default async function AdminPage() {
     await Promise.all([
       supabase
         .from('venues')
-        .select('id, name, max_capacity_persons, created_at')
+        .select('id, name, max_capacity_persons, timezone, created_at')
         .order('created_at', { ascending: false }),
       supabase
         .from('venue_managers')
@@ -118,7 +119,7 @@ export default async function AdminPage() {
         <DirectoryList
           title={t('venuesCount', { count: venues?.length ?? 0 })}
           empty={t('noVenuesYet')}
-          rows={(venues ?? []).map((v) => ({ id: v.id, primary: v.name, side: v.max_capacity_persons != null ? t('maxSuffix', { count: v.max_capacity_persons }) : '—' }))}
+          rows={(venues ?? []).map((v) => ({ id: v.id, primary: v.name, side: v.max_capacity_persons != null ? t('maxSuffix', { count: v.max_capacity_persons }) : '—', control: <VenueTimezoneSelect venueId={v.id} timezone={v.timezone ?? 'Europe/Madrid'} /> }))}
         />
         <DirectoryList
           title={t('rentalCompaniesCount', { count: rentalCompanies?.length ?? 0 })}
@@ -208,7 +209,7 @@ export default async function AdminPage() {
   )
 }
 
-type DirectoryRow = { id: string; primary: string; secondary?: string | null; side: string; mono?: boolean }
+type DirectoryRow = { id: string; primary: string; secondary?: string | null; side: string; mono?: boolean; control?: React.ReactNode }
 
 /** A read-only list: who or what exists, with one detail on the right. */
 function DirectoryList({ title, empty, rows }: { title: string; empty: string; rows: DirectoryRow[] }) {
@@ -222,7 +223,10 @@ function DirectoryList({ title, empty, rows }: { title: string; empty: string; r
               <p className="truncate text-gray-900">{r.primary}</p>
               {r.secondary && <p className="truncate text-xs text-gray-400">{r.secondary}</p>}
             </div>
-            <span className={`shrink-0 text-xs text-gray-400 ${r.mono ? 'font-mono' : ''}`}>{r.side}</span>
+            <span className="flex shrink-0 items-center gap-3">
+              {r.control}
+              <span className={`text-xs text-gray-400 ${r.mono ? 'font-mono' : ''}`}>{r.side}</span>
+            </span>
           </li>
         ))}
         {rows.length === 0 && <li className="px-4 py-2.5 text-sm text-gray-400">{empty}</li>}

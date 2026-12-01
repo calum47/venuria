@@ -149,6 +149,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           <HubTile href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
           <HubTile href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
           <HubTile href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} hintClass={needSeat > 0 ? 'text-amber-700' : 'text-gray-500'} />
+          <HubTile href={`/planner/projects/${projectId}/live`} icon="live" title={th('liveDay')} hint={th('liveDayHint')} />
         </div>
 
         <section data-tour="areas" className="space-y-2" aria-labelledby="areas-h">

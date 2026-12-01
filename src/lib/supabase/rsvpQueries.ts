@@ -19,6 +19,10 @@ export type RsvpSettings = {
   companion_note: string | null
   default_lang: 'es' | 'en' | 'fr'
   section_order: string[]
+  /** Migration 071: which event days the link shows the day view on. */
+  day_of_mode: 'off' | 'wedding' | 'all'
+  /** "HH:MM" from which guests can find their seat on the wedding day; null = no seat finder. */
+  seat_finder_from: string | null
 }
 
 /** What the link's readable part is made of: the couple's names (or the venue's), and the wedding date. */
@@ -59,6 +63,8 @@ export async function saveRsvpSettings(projectId: string, s: RsvpSettings): Prom
         companion_note: s.companion_note?.trim() || null,
         default_lang: s.default_lang,
         section_order: s.section_order,
+        day_of_mode: s.day_of_mode,
+        seat_finder_from: s.seat_finder_from || null,
       },
       { onConflict: 'project_id' },
     )
@@ -336,4 +342,24 @@ export async function updateEvent(id: string, input: EventInput): Promise<DbRsvp
 export async function deleteEvent(id: string): Promise<void> {
   const { error } = await supabase.from('project_rsvp_events').delete().eq('id', id)
   if (error) throw error
+}
+
+// ── Day of the event (migration 071) ────────────────────────────────────────
+
+import type { DbTimetableBlock } from '@/types/db'
+
+/** Which timetable items guests see on the day, and their title for guests only (null = the block's own title). */
+export async function saveGuestItems(changes: { id: string; guest_visible: boolean; guest_title: string | null }[]): Promise<DbTimetableBlock[]> {
+  const out: DbTimetableBlock[] = []
+  for (const c of changes) {
+    const { data, error } = await supabase
+      .from('timetable_blocks')
+      .update({ guest_visible: c.guest_visible, guest_title: c.guest_title?.trim() || null })
+      .eq('id', c.id)
+      .select('*')
+      .single()
+    if (error) throw error
+    out.push(data as DbTimetableBlock)
+  }
+  return out
 }

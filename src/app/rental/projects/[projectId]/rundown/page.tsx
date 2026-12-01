@@ -4,8 +4,9 @@ import type { Locale } from '@/i18n/config'
 import { createClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
 import RundownApp from '@/app/planner/projects/[projectId]/rundown/RundownApp'
+import LiveShiftBanner from '@/components/timetable/LiveShiftBanner'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import VendorShell from '@/components/vendor/VendorShell'
 import { loadVendorProject } from '../loadVendorProject'
@@ -24,9 +25,10 @@ export default async function VendorRundownPage({ params }: { params: Promise<{ 
   const venueName = project.venueName ?? tc('unknownVenue')
   const title = projectTitle(project.couple_names, venueName)
 
-  const [daysRes, blocksRes] = await Promise.all([
+  const [daysRes, blocksRes, shiftsRes] = await Promise.all([
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
+    supabase.from('timetable_shifts').select('*').eq('project_id', projectId).order('created_at'),
   ])
   const vendorIds = [...new Set((blocksRes.data ?? []).map((b) => b.vendor_id as string | null).filter((x): x is string => !!x))]
   const vendorsRes = vendorIds.length > 0 ? await supabase.from('team_vendors').select('*').in('id', vendorIds).order('name') : { data: [], error: null }
@@ -47,7 +49,9 @@ export default async function VendorRundownPage({ params }: { params: Promise<{ 
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 print:hidden">{t('loadError', { message: loadError.message })}</p>
           )}
           <ViewOnlyBanner />
+          <LiveShiftBanner days={(daysRes.data ?? []) as DbProjectDay[]} shifts={(shiftsRes.data ?? []) as DbTimetableShift[]} applied={true} />
           <RundownApp
+            shifts={(shiftsRes.data ?? []) as DbTimetableShift[]}
             readOnly
             projectId={projectId}
             title={title}

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { translateTexts } from '@/lib/rsvpTranslateServer'
 import { TRANSLATED_FIELDS, mergeTranslations, needsTranslation } from '@/lib/rsvpTranslations'
+import { guestText } from '@/lib/dayOfServer'
 
 /**
  * Translates the planner's RSVP page text into ES / EN / FR and stores it. Read and written with the planner's own session, so RLS
@@ -25,21 +26,30 @@ export async function POST(request: Request) {
   const projectId = typeof body?.projectId === 'string' ? body.projectId : ''
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) return NextResponse.json({ ok: false, reason: 'bad_request' }, { status: 400 })
 
-  const [cfgQ, photosQ, hotelsQ, eventsQ] = await Promise.all([
+  const [cfgQ, photosQ, hotelsQ, eventsQ, blocksQ] = await Promise.all([
     supabase.from('project_rsvp').select('*').eq('project_id', projectId).maybeSingle(),
     supabase.from('project_rsvp_photos').select('*').eq('project_id', projectId),
     supabase.from('project_rsvp_hotels').select('*').eq('project_id', projectId),
     supabase.from('project_rsvp_events').select('*').eq('project_id', projectId),
+    // Timetable items guests see on the day (migration 071): their guest text, stored in guest_translations under 'title'.
+    supabase.from('timetable_blocks').select('id, title, guest_title, guest_translations').eq('project_id', projectId).eq('guest_visible', true),
   ])
   const cfg = cfgQ.data as Row | null
   if (!cfg) return NextResponse.json({ ok: true, translated: 0 })
 
-  type Target = { table: keyof typeof TRANSLATED_FIELDS; key: Record<string, string>; row: Row }
+  type Target = { table: keyof typeof TRANSLATED_FIELDS; key: Record<string, string>; row: Row; col?: string }
   const targets: Target[] = [
     { table: 'project_rsvp', key: { project_id: projectId }, row: cfg },
     ...((photosQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_photos' as const, key: { id: String(row.id) }, row })),
     ...((hotelsQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_hotels' as const, key: { id: String(row.id) }, row })),
     ...((eventsQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_events' as const, key: { id: String(row.id) }, row })),
+    ...((blocksQ.data ?? []) as Row[]).map((row) => ({
+      table: 'timetable_blocks' as const,
+      key: { id: String(row.id) },
+      // The text guests see: the guest title, or the block's own title.
+      row: { ...row, title: guestText(row as { title: string; guest_title: string | null }), translations: row.guest_translations },
+      col: 'guest_translations',
+    })),
   ]
 
   // One request for everything that is out of date.
@@ -63,7 +73,7 @@ export async function POST(request: Request) {
     if (Object.keys(fresh).length === 0) continue
     const texts = Object.fromEntries(TRANSLATED_FIELDS[tg.table].map((f) => [f, tg.row[f] as string | null]))
     const translations = mergeTranslations(tg.row.translations, texts, fresh)
-    let q = supabase.from(tg.table).update({ translations })
+    let q = supabase.from(tg.table).update({ [tg.col ?? 'translations']: translations })
     for (const [k, v] of Object.entries(tg.key)) q = q.eq(k, v)
     const { error } = await q
     if (error) failed++

@@ -1,13 +1,16 @@
 import { normalizeSectionOrder } from '@/lib/rsvpSections'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
 import { isPlausibleToken, rsvpOpen } from '@/lib/rsvp'
-import { RSVP_MEDIA_BUCKET, buildPublicContent, type PublicContent } from '@/lib/rsvpContent'
+import { RSVP_MEDIA_BUCKET, buildPublicContent, scheduleLines, type PublicContent, type PublicEvent } from '@/lib/rsvpContent'
+import { loadDayOf, projectTimezone } from '@/lib/dayOfServer'
+import { nowMs, zonedToEpoch } from '@/lib/dayOf'
+import { parsePreviewAt, plannerCanPreview } from '@/lib/rsvpPreview'
 import { LANGS, TEXT, pickLang, type Lang } from '@/lib/rsvpText'
 import { pickText } from '@/lib/rsvpTranslations'
 import type { DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
 import EmbedBridge from '@/components/rsvp/EmbedBridge'
 import RsvpForm from './RsvpForm'
+import DayOfView from './DayOfView'
 
 export const dynamic = 'force-dynamic'
 // Link-only page: keep it out of search engines.
@@ -15,13 +18,14 @@ export const metadata = { title: 'RSVP', robots: { index: false, follow: false }
 
 type Props = {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ lang?: string | string[]; preview?: string | string[] }>
+  searchParams: Promise<{ lang?: string | string[]; preview?: string | string[]; at?: string | string[] }>
 }
 
 /**
  * Public RSVP page. No account, so it reads with the service-role client and exposes only what a guest needs.
  * A wrong, switched-off or expired link all show the same "closed" page. ?preview=1 lets a signed-in planner
- * of the project see it while the link is off.
+ * of the project see it while the link is off; ?preview=1&at=2027-05-21T15:45 shows the day view as at that moment (venue time).
+ * On an event day (migration 071) the link shows the day view instead of the form, even after "Answer by".
  */
 export default async function RsvpPage({ params, searchParams }: Props) {
   const { token } = await params
@@ -36,8 +40,19 @@ export default async function RsvpPage({ params, searchParams }: Props) {
   const lang = pickLang(typeof sp.lang === 'string' ? sp.lang : null, cfg?.default_lang)
   const t = TEXT[lang]
 
-  const live = !!cfg && cfg.enabled && rsvpOpen(cfg.deadline)
   const previewOk = !!cfg && sp.preview === '1' ? await plannerCanPreview(cfg.project_id) : false
+
+  // The day view: on an event day (venue time) the link reopens with that day's schedule, whatever "Answer by" says.
+  let dayOf: Awaited<ReturnType<typeof loadDayOf>> = null
+  let simulated = false
+  if (cfg && (cfg.enabled || previewOk)) {
+    const tz = await projectTimezone(admin, cfg.project_id)
+    const { data: p } = await admin.from('projects').select('event_date').eq('id', cfg.project_id).maybeSingle()
+    const at = previewOk ? parsePreviewAt(sp.at) : null
+    simulated = !!at
+    dayOf = await loadDayOf(admin, cfg, p?.event_date ?? null, tz, at ? zonedToEpoch(tz, at.date, at.min) : nowMs())
+  }
+  const live = !!cfg && cfg.enabled && (rsvpOpen(cfg.deadline) || !!dayOf)
 
   if (!cfg || (!live && !previewOk)) {
     return (
@@ -76,6 +91,36 @@ export default async function RsvpPage({ params, searchParams }: Props) {
   const controllerName = team?.company_name?.trim() || team?.name || null
   const controllerEmail = team?.contact_email?.trim() || null
 
+  const contents = Object.fromEntries(LANGS.map((l) => [l, buildPublicContent(cfg, photos, hotels, urls, l, (eventRows ?? []) as DbRsvpEvent[])])) as Record<Lang, PublicContent>
+
+  if (dayOf) {
+    // That day's day-by-day entries are shown on the day even if the planner hid the section before it.
+    const day = dayOf.date
+    const dayEvents = Object.fromEntries(
+      LANGS.map((l) => [l, (buildPublicContent({ ...cfg, show_details: true }, [], [], {}, l, ((eventRows ?? []) as DbRsvpEvent[]).filter((e) => e.event_date === day)).details?.events ?? []) as PublicEvent[]]),
+    ) as Record<Lang, PublicEvent[]>
+    const fallbackLines = Object.fromEntries(LANGS.map((l) => [l, scheduleLines(pickText(cfg.translations, l, 'schedule', cfg.schedule))])) as Record<Lang, string[]>
+    return (
+      <main className="flex min-h-screen w-full items-start justify-center bg-gradient-to-b from-brand-50 via-gray-50 to-gray-50 px-0 py-0 sm:py-8">
+        <EmbedBridge />
+        <div className="w-full sm:w-[90%]">
+          <DayOfView
+            token={token}
+            initialLang={lang}
+            coupleNames={project?.couple_names ?? null}
+            venueName={venueName}
+            contents={contents}
+            dayEvents={dayEvents}
+            fallbackLines={fallbackLines}
+            initial={dayOf}
+            simulated={simulated}
+            preview={previewOk}
+          />
+        </div>
+      </main>
+    )
+  }
+
   return (
     <main className="flex min-h-screen w-full items-start justify-center bg-gradient-to-b from-brand-50 via-gray-50 to-gray-50 px-0 py-0 sm:py-8">
       <EmbedBridge />
@@ -92,7 +137,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
           companionNotes={Object.fromEntries(LANGS.map((l) => [l, pickText(cfg.translations, l, 'companion_note', cfg.companion_note)])) as Record<Lang, string | null>}
           venueName={venueName}
           eventDate={project?.event_date ?? null}
-          contents={Object.fromEntries(LANGS.map((l) => [l, buildPublicContent(cfg, photos, hotels, urls, l, (eventRows ?? []) as DbRsvpEvent[])])) as Record<Lang, PublicContent>}
+          contents={contents}
           preview={previewOk ? (live ? 'live' : 'off') : null}
           sectionOrder={normalizeSectionOrder(cfg.section_order)}
           controllerName={controllerName}
@@ -101,19 +146,4 @@ export default async function RsvpPage({ params, searchParams }: Props) {
       </div>
     </main>
   )
-}
-
-/** A signed-in planner who can open this project. Anyone else (including guests) is never a previewer. */
-async function plannerCanPreview(projectId: string): Promise<boolean> {
-  try {
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) return false
-    const { data } = await supabase.rpc('planner_can_access_project', { pid: projectId })
-    return data === true
-  } catch {
-    return false
-  }
 }

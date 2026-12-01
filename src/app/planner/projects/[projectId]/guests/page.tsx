@@ -9,7 +9,8 @@ import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
 import { GUEST_PHOTOS_BUCKET, buildSeatIndex } from '@/lib/guests'
 import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
-import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import { DEFAULT_TIMEZONE } from '@/lib/dayOf'
 import GuestsApp from './GuestsApp'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
@@ -45,13 +46,13 @@ export default async function GuestsPage({
 
   const { data: project } = await supabase
     .from('projects')
-    .select('id, event_date, venue_id, couple_names, venues(name)')
+    .select('id, event_date, venue_id, couple_names, venues(name, timezone)')
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
   const access = await getProjectAccess(supabase, projectId)
 
-  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes, linksRes, versionsRes] = await Promise.all([
+  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes, linksRes, versionsRes, daysRes, blocksRes] = await Promise.all([
     supabase.from('guests').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_families').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_stays').select('*').eq('project_id', projectId).order('night'),
@@ -66,6 +67,8 @@ export default async function GuestsPage({
     supabase.from('project_rsvp_events').select('*').eq('project_id', projectId).order('event_date', { nullsFirst: false }).order('starts_at', { nullsFirst: false }).order('position'),
     supabase.from('guest_links').select('*').eq('project_id', projectId),
     supabase.from('guest_rsvp_versions').select('*').eq('project_id', projectId).order('id', { ascending: false }).limit(5000),
+    supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
+    supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
   ])
 
   const objects = objectsRes.data ?? []
@@ -87,7 +90,7 @@ export default async function GuestsPage({
   }
 
   const loadError =
-    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? linksRes.error ?? versionsRes.error ?? catalogRes.error
+    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? linksRes.error ?? versionsRes.error ?? daysRes.error ?? blocksRes.error ?? catalogRes.error
   const rsvpCfg = (rsvpRes.data ?? null) as DbProjectRsvp | null
   const rsvpPhotos = (rsvpPhotosRes.data ?? []) as DbRsvpPhoto[]
   const rsvpHotels = (rsvpHotelsRes.data ?? []) as DbRsvpHotel[]
@@ -147,6 +150,9 @@ export default async function GuestsPage({
           venueName={(project.venues as unknown as { name: string } | null)?.name ?? null}
           origin={origin}
           hasContactEmail={!!ctx.team.contactEmail}
+          timetableDays={(daysRes.data ?? []) as DbProjectDay[]}
+          timetableBlocks={(blocksRes.data ?? []) as DbTimetableBlock[]}
+          timezone={(project.venues as unknown as { timezone: string | null } | null)?.timezone ?? DEFAULT_TIMEZONE}
         />
       </div>
     </main>

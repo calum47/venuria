@@ -4,9 +4,10 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
 import { updateBlock } from '@/lib/supabase/timetableQueries'
 import { durationLabel, formatRange, readableText, rundownRows } from '@/lib/timetable'
+import { applyShifts } from '@/lib/dayOf'
 import { formatDate } from '@/lib/projectDates'
 
 /** What was requested from a Venuria vendor for this project (planner summary), shown under the Materials of the blocks that vendor is tagged on. */
@@ -22,6 +23,8 @@ type Props = {
   initialBlocks: DbTimetableBlock[]
   vendors: DbTeamVendor[]
   readOnly?: boolean
+  /** Live changes on the day (migration 071): times shown include them. */
+  shifts?: DbTimetableShift[]
   /** Where "Go to timetable" leads when there is nothing yet (vendors have their own read-only timetable page). */
   timetableHref?: string
 }
@@ -33,7 +36,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function RundownApp({ projectId, title, eventDate, days, initialBlocks, vendors, readOnly = false, timetableHref, requested }: Props) {
+export default function RundownApp({ projectId, title, eventDate, days, initialBlocks, vendors, readOnly = false, timetableHref, requested, shifts = [] }: Props) {
   const t = useTranslations('Timetable')
   const locale = useLocale() as Locale
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
@@ -58,7 +61,8 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
 
   const patch = async (b: DbTimetableBlock, fields: Parameters<typeof updateBlock>[1]) => {
     setError(null)
-    const before = b
+    // The row may show shifted times; what is restored on failure is the stored block.
+    const before = blocks.find((x) => x.id === b.id) ?? b
     setBlocks((prev) => prev.map((x) => (x.id === b.id ? { ...x, ...fields } : x)))
     try {
       const saved = await updateBlock(b.id, fields)
@@ -121,7 +125,7 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
       </header>
 
       {shownDays.map((d) => {
-        const rows = rundownRows(blocks.filter((b) => b.day_id === d.id), vendorById, filter)
+        const rows = rundownRows(applyShifts(blocks.filter((b) => b.day_id === d.id), shifts.filter((x) => x.day_id === d.id)), vendorById, filter)
         if (rows.length === 0 && filtered) return null
         return (
           <section key={d.id} data-tour={d.id === shownDays[0]?.id ? 'rundown-list' : undefined} className="space-y-2 break-inside-avoid-page">
@@ -173,6 +177,9 @@ function RundownEntry({
     <li className="flex gap-4 px-4 py-2.5 text-sm break-inside-avoid">
       <div className="w-32 shrink-0">
         <p className="font-medium text-gray-900">{formatRange(b.start_min, b.end_min)}</p>
+        {'moved' in b && typeof b.moved === 'number' && b.moved !== 0 && (
+          <p className="text-[11px] font-medium text-brand-700">{b.moved > 0 ? '+' : ''}{b.moved} min</p>
+        )}
         <p className="text-xs text-gray-500">{durationLabel(b.start_min, b.end_min)}</p>
       </div>
       <div className="min-w-0 flex-1 space-y-1">
