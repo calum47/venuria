@@ -41,8 +41,9 @@ export function PaymentFields({
   const uid = useId()
   const hints = [...new Set(Object.values(from ?? {}))]
   return (
-    <div className="space-y-2">
-      <div className="grid gap-2 sm:grid-cols-4">
+    // Columns follow the space the fields get (a side panel or the full-width review), not the screen.
+    <div className="@container space-y-2">
+      <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
         {FIELDS.map(({ field, label, placeholder, extra }) => {
           const fromPdf = from?.[field] !== undefined
           const missing = !fromPdf && notFound?.has(field) && value[field] === ''

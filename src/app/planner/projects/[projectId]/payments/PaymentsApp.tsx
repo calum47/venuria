@@ -40,6 +40,7 @@ import PdfImportReview from './PdfImportReview'
 import { stageFromDocument, stagePdf, type StagedPdf } from './pdfStaging'
 import { UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import { requestBellRefresh } from '@/lib/notifications'
+import SidePanel from '@/components/ui/SidePanel'
 import VendorResolveDialog, { vendorKey, type VendorRef } from './VendorResolveDialog'
 
 const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-sm text-gray-600 hover:bg-gray-100'
@@ -137,7 +138,9 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sorted, vendorNameById])
-  const [openVendors, setOpenVendors] = useState<Set<string>>(() => new Set())
+  // Vendors with an overdue payment start open, so what needs attention is visible straight away.
+  const [openVendors, setOpenVendors] = useState<Set<string>>(() => new Set(vendorGroups.filter((g) => g.payments.some((p) => paymentStatus(p).kind === 'overdue')).map((g) => g.key)))
+  const [filesOpen, setFilesOpen] = useState<Set<string>>(() => new Set())
   const allVendorsOpen = vendorGroups.length > 0 && vendorGroups.every((g) => openVendors.has(g.key))
   const toggleVendor = (key: string) =>
     setOpenVendors((prev) => {
@@ -351,34 +354,28 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     setAttachingFor(null)
   }
 
+  const toggleDocCouple = (doc: DbProjectDocument) =>
+    run(doc.id, async () => {
+      const on = !doc.visible_to_couple
+      await setVisibleToCouple('project_documents', doc.id, on)
+      setDocuments((cur) => cur.map((d) => (d.id === doc.id ? { ...d, visible_to_couple: on } : d)))
+    })
+
+  /** A file under a payment: open it, see whether the couple sees it (eye, click to change), remove it. */
   const renderDoc = (doc: DbProjectDocument) => (
-    <li key={doc.id} className="flex items-center gap-2 text-xs text-gray-600">
-      <span aria-hidden>📄</span>
-      <button onClick={() => openDocument(doc)} disabled={busy === doc.id} className="text-blue-600 hover:underline text-left">
+    <li key={doc.id} className="flex items-center gap-2 py-1 text-xs text-gray-600">
+      <FileIcon />
+      <button onClick={() => openDocument(doc)} disabled={busy === doc.id} className="min-w-0 truncate text-left text-gray-800 hover:text-brand-700 hover:underline">
         {doc.label}
       </button>
-      <span className="text-gray-400">
-        {t(`docKind_${doc.kind}`)}
-        {doc.vendor_name ? ` · ${doc.vendor_name}` : ''} · {formatBytes(doc.size_bytes)} · {formatDate(doc.created_at.slice(0, 10), locale)}
+      <span className="hidden shrink-0 text-gray-400 sm:inline">
+        {t(`docKind_${doc.kind}`)} · {formatBytes(doc.size_bytes)} · {formatDateNoWeekday(doc.created_at.slice(0, 10), locale)}
       </span>
-      {doc.uploaded_by_couple && <span className="rounded-full bg-brand-50 px-1.5 py-px text-[11px] text-brand-800">{t('fromCouple')}</span>}
-      <label className="ml-auto flex items-center gap-1 text-[11px] text-gray-500">
-        <input
-          type="checkbox"
-          checked={!!doc.visible_to_couple}
-          disabled={busy === doc.id}
-          onChange={(e) => {
-            const on = e.target.checked
-            void run(doc.id, async () => {
-              await setVisibleToCouple('project_documents', doc.id, on)
-              setDocuments((cur) => cur.map((d) => (d.id === doc.id ? { ...d, visible_to_couple: on } : d)))
-            })
-          }}
-        />
-        {t('visibleToCouple')}
-      </label>
-      <button onClick={() => removeDocument(doc)} disabled={busy === doc.id} className="text-gray-400 hover:text-red-600" aria-label={t('removeLabel', { label: doc.label })}>
-        {t('remove')}
+      {doc.uploaded_by_couple && <span className="shrink-0 rounded-full bg-brand-50 px-1.5 py-px text-[11px] text-brand-800">{t('fromCouple')}</span>}
+      <span className="flex-1" />
+      <EyeToggle on={!!doc.visible_to_couple} disabled={busy === doc.id} onClick={() => toggleDocCouple(doc)} labelOn={t('hideFromCouple')} labelOff={t('showToCouple')} />
+      <button onClick={() => removeDocument(doc)} disabled={busy === doc.id} className="shrink-0 rounded px-1.5 text-base leading-none text-gray-300 hover:text-red-600" aria-label={t('removeLabel', { label: doc.label })} title={t('remove')}>
+        ×
       </button>
     </li>
   )
@@ -387,105 +384,87 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   const renderPayment = (p: DbProjectPayment, showVendor = true) => {
     const st = paymentStatus(p)
     const receipts = docsByPayment.get(p.id) ?? []
+    const filesShown = filesOpen.has(p.id)
+    const toggleCouple = () =>
+      run(p.id, async () => {
+        const on = !p.visible_to_couple
+        await setVisibleToCouple('project_payments', p.id, on)
+        replacePayment({ ...p, visible_to_couple: on })
+      })
+    const due = new Date(`${p.due_date}T00:00:00Z`)
     return (
-      <li key={p.id} className="px-4 py-2.5">
-        {editingId === p.id ? (
-          <PaymentForm
-            initial={{ ...p, vendor_name: vendorOf(p) }}
-            submitLabel={t('save')}
-            busy={busy === p.id}
-            onSubmit={(v, pdf) => savePayment(p.id, v, pdf)}
-            onCancel={() => setEditingId(null)}
-            fill={{ teamId, projectId, currency, eventDate }}
-          />
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-gray-900">
-                  {showVendor ? <><span className="font-medium">{vendorOf(p)}</span> — {p.label}</> : <span className="font-medium">{p.label}</span>}
-                  {!p.vendor_id && (
-                    <button type="button" onClick={() => linkUnlisted(p.vendor_name)} disabled={busy === `link:${vendorKey(p.vendor_name)}`} className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800 hover:bg-amber-100">
-                      {t('notInVendorListFix')}
-                    </button>
-                  )}
-                </p>
-                {p.notes && <p className="text-xs text-gray-500 mt-0.5">{p.notes}</p>}
-              </div>
-              <p className="text-sm font-medium text-gray-900 tabular-nums">{money(p.amount)}</p>
-              <p className="w-28 text-xs text-gray-500">{t('dueOn', { date: formatDateNoWeekday(p.due_date, locale) })}</p>
+      <li key={p.id} className="px-4 py-3">
+        <div className="flex items-start gap-3">
+          {/* Due date block, coloured by status. */}
+          <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl leading-none ${st.kind === 'paid' ? 'bg-gray-50 text-gray-400' : st.kind === 'overdue' ? 'bg-red-50 text-red-700' : st.days <= 7 ? 'bg-amber-50 text-amber-800' : 'bg-brand-50 text-brand-800'}`} aria-hidden>
+            <span className="text-base font-semibold tabular-nums">{due.getUTCDate()}</span>
+            <span className="mt-0.5 text-[9px] uppercase tracking-wide">{due.toLocaleDateString(locale, { month: 'short', timeZone: 'UTC' }).replace('.', '')}</span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="min-w-0 flex-1 text-sm text-gray-900">
+                {showVendor ? <><span className="font-medium">{vendorOf(p)}</span> — {p.label}</> : <span className="font-medium">{p.label}</span>}
+                {!p.vendor_id && (
+                  <button type="button" onClick={() => linkUnlisted(p.vendor_name)} disabled={busy === `link:${vendorKey(p.vendor_name)}`} className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800 hover:bg-amber-100">
+                    {t('notInVendorListFix')}
+                  </button>
+                )}
+              </p>
+              <p className={`text-sm font-medium tabular-nums ${p.paid_at ? 'text-gray-500' : 'text-gray-900'}`}>{money(p.amount)}</p>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
               <StatusPill status={st} />
-            </div>
-            {p.couple_proof_at && !p.paid_at && (
-              <p className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">{t('coupleProofWaiting')}</p>
-            )}
-
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {p.paid_at ? (
-                <button onClick={() => markUnpaid(p.id)} disabled={busy === p.id} className={btn}>{t('markUnpaid')}</button>
-              ) : payingId === p.id ? (
-                <span className="flex items-center gap-2">
-                  <label htmlFor={`paid-on-${p.id}`} className="text-xs text-gray-500">{t('paidOn')}</label>
-                  <span className="w-36"><DateField id={`paid-on-${p.id}`} value={payDate} onChange={setPayDate} className={input} /></span>
-                  <button onClick={() => markPaid(p.id)} disabled={busy === p.id} className={btnPrimary + ' !py-1 !text-xs'}>{t('confirm')}</button>
-                  <button onClick={() => setPayingId(null)} className={btn}>{t('cancel')}</button>
-                </span>
-              ) : (
-                <button onClick={() => { setPayingId(p.id); setPayDate(todayIso()) }} className={btn}>{t('markPaid')}</button>
-              )}
-              <button onClick={() => { setEditingId(p.id); setShowAdd(false) }} className={btn}>{t('edit')}</button>
-              <label className="flex items-center gap-1 text-xs text-gray-600" title={t('visibleToCoupleHint')}>
-                <input
-                  type="checkbox"
-                  checked={!!p.visible_to_couple}
-                  disabled={busy === p.id}
-                  onChange={(e) => {
-                    const on = e.target.checked
-                    void run(p.id, async () => {
-                      await setVisibleToCouple('project_payments', p.id, on)
-                      replacePayment({ ...p, visible_to_couple: on })
-                    })
-                  }}
-                />
-                {t('visibleToCouple')}
-              </label>
-              <button onClick={() => setAttachingFor(attachingFor === p.id ? null : p.id)} className={btn}>{t('attachReceipt')}</button>
-              {confirmDeleteId === p.id ? (
-                <span className="flex items-center gap-2 text-xs text-gray-600">
-                  {t('deleteThisPayment')}
-                  <button onClick={() => removePayment(p.id)} disabled={busy === p.id} className="rounded-lg bg-red-600 px-2 py-1 text-white hover:bg-red-700">{t('delete')}</button>
-                  <button onClick={() => setConfirmDeleteId(null)} className={btn}>{t('keep')}</button>
-                </span>
-              ) : (
-                <button onClick={() => setConfirmDeleteId(p.id)} className="text-xs text-gray-400 hover:text-red-600">{t('delete')}</button>
+              <span>{t('dueOn', { date: formatDateNoWeekday(p.due_date, locale) })}</span>
+              {p.couple_proof_at && !p.paid_at && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">{t('coupleProofWaiting')}</span>}
+              {p.visible_to_couple && <span className="inline-flex items-center gap-1 text-[11px] text-brand-700" title={t('visibleToCoupleHint')}><EyeIcon open className="h-3.5 w-3.5" />{t('visibleToCouple')}</span>}
+              {receipts.length > 0 && (
+                <button type="button" onClick={() => setFilesOpen((prev) => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n })} aria-expanded={filesShown} className="inline-flex items-center gap-1 rounded-full px-1.5 text-[11px] text-gray-500 hover:text-gray-900">
+                  <FileIcon /> {t('filesN', { count: receipts.length })} <span aria-hidden className={`transition-transform ${filesShown ? 'rotate-180' : ''}`}>⌄</span>
+                </button>
               )}
             </div>
+            {p.notes && <p className="mt-1 text-xs text-gray-500">{p.notes}</p>}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {!p.paid_at && payingId !== p.id && (
+              <button onClick={() => { setPayingId(p.id); setPayDate(todayIso()) }} className={btn}>{t('markPaid')}</button>
+            )}
+            <RowMenu label={t('more')}>
+              <MenuItem onClick={() => { setEditingId(p.id); setShowAdd(false) }}>{t('edit')}</MenuItem>
+              <MenuItem onClick={() => setAttachingFor(p.id)}>{t('attachReceipt')}</MenuItem>
+              <MenuItem onClick={() => void toggleCouple()}>{p.visible_to_couple ? t('hideFromCouple') : t('showToCouple')}</MenuItem>
+              {p.paid_at && <MenuItem onClick={() => void markUnpaid(p.id)}>{t('markUnpaid')}</MenuItem>}
+              <MenuItem danger onClick={() => setConfirmDeleteId(p.id)}>{t('delete')}</MenuItem>
+            </RowMenu>
+          </div>
+        </div>
 
-            {receipts.length > 0 && (
-              <ul className="mt-2 space-y-1 border-l-2 border-gray-100 pl-3">
-                {receipts.map(renderDoc)}
-              </ul>
-            )}
-            {attachingFor === p.id && (
-              <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
-                <UploadForm
-                  teamId={teamId}
-                  projectId={projectId}
-                  fixedKind="receipt"
-                  paymentId={p.id}
-                  vendorName={vendorOf(p)}
-                  defaultLabel={t('receiptDefaultLabel', { label: p.label })}
-                  onUploaded={onUploaded}
-                  onCancel={() => setAttachingFor(null)}
-                  onError={setError}
-                />
-              </div>
-            )}
-          </>
+        {payingId === p.id && (
+          <div className="ml-14 mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 px-3 py-2">
+            <label htmlFor={`paid-on-${p.id}`} className="text-xs text-gray-600">{t('paidOn')}</label>
+            <span className="w-36"><DateField id={`paid-on-${p.id}`} value={payDate} onChange={setPayDate} className={input} /></span>
+            <button onClick={() => markPaid(p.id)} disabled={busy === p.id} className={btnPrimary + ' !py-1 !text-xs'}>{t('confirm')}</button>
+            <button onClick={() => setPayingId(null)} className={btn}>{t('cancel')}</button>
+          </div>
+        )}
+        {confirmDeleteId === p.id && (
+          <div className="ml-14 mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900">
+            <span className="flex-1">{t('deleteThisPayment')}</span>
+            <button onClick={() => removePayment(p.id)} disabled={busy === p.id} className="rounded-lg bg-red-600 px-2 py-1 text-white hover:bg-red-700">{t('delete')}</button>
+            <button onClick={() => setConfirmDeleteId(null)} className={btn}>{t('keep')}</button>
+          </div>
+        )}
+        {filesShown && receipts.length > 0 && (
+          <ul className="ml-14 mt-2 divide-y divide-gray-100 border-l-2 border-gray-100 pl-3">
+            {receipts.map(renderDoc)}
+          </ul>
         )}
       </li>
     )
   }
+
+  const editing = editingId ? payments.find((x) => x.id === editingId) ?? null : null
+  const attaching = attachingFor ? payments.find((x) => x.id === attachingFor) ?? null : null
 
   return (
     <div className="space-y-6">
@@ -510,7 +489,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       )}
 
       {/* ── Totals ── */}
-      <div className="grid grid-cols-2 divide-x divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm sm:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gray-100 sm:[&>*:nth-child(n+3)]:border-t-0">
+      <div className="grid grid-cols-2 divide-x divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white sm:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gray-100 sm:[&>*:nth-child(n+3)]:border-t-0">
         <Stat label={t('statTotal')} value={money(totals.total)} />
         <Stat label={t('statPaid')} value={money(totals.paid)} />
         <Stat label={t('statOutstanding')} value={money(totals.outstanding)} />
@@ -522,10 +501,10 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       </div>
 
       {/* ── Payments ── */}
-      <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <section className="rounded-2xl border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-base font-medium text-gray-900">{t('paymentsHeading')}</h2>
+            <h2 className="text-2xl text-gray-900">{t('paymentsHeading')}</h2>
             <div role="group" aria-label={t('paymentsView')} className="flex gap-1">
               {(['list', 'calendar'] as const).map((v) => (
                 <button
@@ -549,7 +528,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
               </button>
             )}
           </div>
-          {!showAdd && !importing && (
+          {!importing && (
             <div className="flex items-center gap-2">
               <input
                 ref={importInput}
@@ -565,7 +544,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
                 }}
               />
               <button onClick={() => importInput.current?.click()} className={btn + ' !py-1.5 !text-sm'}>{t('addPaymentFromPdf')}</button>
-              <button onClick={() => { setShowAdd(true); setEditingId(null) }} className={btnPrimary}>{t('addPayment')}</button>
+              <button onClick={() => { setShowAdd(true); setEditingId(null) }} className={btnPrimary}>+ {t('addPayment')}</button>
             </div>
           )}
         </div>
@@ -579,13 +558,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
           <PdfImportReview staged={importing.staged} currency={currency} eventDate={eventDate} busy={busy === 'import'} onSave={saveImport} onCancel={cancelImport} />
         )}
 
-        {showAdd && (
-          <div className="border-b border-gray-100 bg-gray-50 px-4 py-3">
-            <PaymentForm submitLabel={t('addPayment')} busy={busy === 'new'} onSubmit={(v) => savePayment(null, v)} onCancel={() => setShowAdd(false)} />
-          </div>
-        )}
-
-        {sorted.length === 0 && !showAdd && !importing && (
+        {sorted.length === 0 && !importing && (
           <p className="px-4 py-6 text-sm text-gray-400">{t('noPaymentsYet')}</p>
         )}
 
@@ -593,7 +566,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
           <div>
             {vendorGroups.map((g) => {
               // A group with a payment being edited / marked paid / deleted stays open so its form can't be hidden.
-              const busyHere = g.payments.some((p) => p.id === editingId || p.id === payingId || p.id === confirmDeleteId || p.id === attachingFor)
+              const busyHere = g.payments.some((p) => p.id === payingId || p.id === confirmDeleteId)
               const open = openVendors.has(g.key) || busyHere
               const unpaid = g.payments.filter((p) => !p.paid_at)
               const overdue = unpaid.filter((p) => paymentStatus(p).kind === 'overdue').length
@@ -635,6 +608,39 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
           <CalendarView payments={payments} eventDate={eventDate} currency={currency} money={money} renderPayment={renderPayment} vendorOf={vendorOf} />
         )}
       </section>
+
+      {showAdd && (
+        <SidePanel title={t('addPayment')} onClose={() => setShowAdd(false)} closeLabel={t('cancel')} locked={busy === 'new'}>
+          <PaymentForm submitLabel={t('addPayment')} busy={busy === 'new'} onSubmit={(v) => savePayment(null, v)} onCancel={() => setShowAdd(false)} />
+        </SidePanel>
+      )}
+      {editing && (
+        <SidePanel title={t('editPayment')} onClose={() => setEditingId(null)} closeLabel={t('cancel')} locked={busy === editing.id}>
+          <PaymentForm
+            initial={{ ...editing, vendor_name: vendorOf(editing) }}
+            submitLabel={t('save')}
+            busy={busy === editing.id}
+            onSubmit={(v, pdf) => savePayment(editing.id, v, pdf)}
+            onCancel={() => setEditingId(null)}
+            fill={{ teamId, projectId, currency, eventDate }}
+          />
+        </SidePanel>
+      )}
+      {attaching && (
+        <SidePanel title={t('attachReceiptFor', { label: attaching.label })} onClose={() => setAttachingFor(null)} closeLabel={t('cancel')}>
+          <UploadForm
+            teamId={teamId}
+            projectId={projectId}
+            fixedKind="receipt"
+            paymentId={attaching.id}
+            vendorName={vendorOf(attaching)}
+            defaultLabel={t('receiptDefaultLabel', { label: attaching.label })}
+            onUploaded={(doc) => { onUploaded(doc); setFilesOpen((prev) => new Set(prev).add(attaching.id)) }}
+            onCancel={() => setAttachingFor(null)}
+            onError={setError}
+          />
+        </SidePanel>
+      )}
 
       {/* ── Contracts & other documents (versions, search, edit) ── */}
       <DocumentsSection
@@ -767,10 +773,66 @@ function CalendarView({
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'bad' }) {
   return (
-    <div className="px-4 py-2.5">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className={`text-lg font-semibold tabular-nums ${tone === 'bad' ? 'text-red-600' : 'text-gray-900'}`}>{value}</p>
+    <div className="px-4 py-3">
+      <p className="text-[11px] uppercase tracking-wide text-gray-500">{label}</p>
+      <p className={`mt-0.5 font-serif text-2xl tabular-nums lining-nums ${tone === 'bad' ? 'text-red-600' : 'text-gray-900'}`}>{value}</p>
     </div>
+  )
+}
+
+function FileIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+    </svg>
+  )
+}
+
+function EyeIcon({ open, className }: { open: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {!open && <path d="M3 3l18 18" />}
+    </svg>
+  )
+}
+
+/** "Couple sees it" for a file: a filled eye when shown, a crossed eye when not; click to change. */
+function EyeToggle({ on, disabled, onClick, labelOn, labelOff }: { on: boolean; disabled?: boolean; onClick: () => void; labelOn: string; labelOff: string }) {
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} title={on ? labelOn : labelOff} aria-label={on ? labelOn : labelOff} className={`shrink-0 rounded-md p-1 ${on ? 'text-brand-600 hover:bg-brand-50' : 'text-gray-300 hover:bg-gray-100 hover:text-gray-600'} disabled:opacity-50`}>
+      <EyeIcon open={on} className="h-4 w-4" />
+    </button>
+  )
+}
+
+/** A "⋯" menu (native <details>): closes when an item is picked, or on a click elsewhere. */
+function RowMenu({ label, children }: { label: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.removeAttribute('open')
+    }
+    document.addEventListener('click', onDoc)
+    return () => document.removeEventListener('click', onDoc)
+  }, [])
+  return (
+    <details ref={ref} className="relative">
+      <summary aria-label={label} title={label} className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 [&::-webkit-details-marker]:hidden">⋯</summary>
+      <div className="absolute right-0 z-20 mt-1 flex w-48 flex-col rounded-xl border border-gray-200 bg-white p-1 shadow-lg" onClick={() => ref.current?.removeAttribute('open')}>
+        {children}
+      </div>
+    </details>
+  )
+}
+
+function MenuItem({ onClick, danger = false, children }: { onClick: () => void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`rounded-lg px-3 py-1.5 text-left text-sm ${danger ? 'text-red-700 hover:bg-red-50' : 'text-gray-700 hover:bg-gray-50'}`}>
+      {children}
+    </button>
   )
 }
 

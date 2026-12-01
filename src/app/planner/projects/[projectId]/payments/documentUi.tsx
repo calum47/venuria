@@ -132,7 +132,7 @@ export function UploadForm({
         </span>
       </div>
       {!version && (
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="@container"><div className="grid gap-2 @xl:grid-cols-3">
         <Labelled label={t('name')}>
           <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('namePlaceholder')} className={`${input} w-full`} maxLength={150} />
         </Labelled>
@@ -165,7 +165,7 @@ export function UploadForm({
             <input value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${input} w-full`} maxLength={120} />
           </Labelled>
         )}
-      </div>
+      </div></div>
       )}
       {!version && tagged && (
         <div className="space-y-2 rounded-lg border border-gray-200 bg-white p-2">

@@ -29,6 +29,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import { Labelled, UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
+import SidePanel from '@/components/ui/SidePanel'
 
 type Props = {
   teamId: string
@@ -417,9 +418,9 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
   const pill = 'rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-800'
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <section className="rounded-2xl border border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-        <h2 className="mr-auto text-base font-medium text-gray-900">{t('docsTitle')}</h2>
+        <h2 className="mr-auto text-2xl text-gray-900">{t('docsTitle')}</h2>
         {groups.length > 0 && (
           <>
             <input
@@ -463,7 +464,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             </select>
           </>
         )}
-        {!adding && <button onClick={() => setAdding(true)} className={`${btnPrimary} rounded-full !px-3 !py-1 !text-xs`} title={t('docsHelp')}>{t('addDocument')}</button>}
+        <button onClick={() => setAdding(true)} className={`${btnPrimary} rounded-full !px-3 !py-1 !text-xs`} title={t('docsHelp')}>+ {t('addDocument')}</button>
       </div>
       {filtering && (
         <div className="flex items-center gap-3 px-4 pb-2 text-xs text-gray-500">
@@ -473,8 +474,8 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
       )}
 
       {adding && (
-        <div className="border-t border-gray-100 bg-gray-50 px-4 py-3">
-          <p className="mb-2 text-xs text-gray-500">{t('docsHelp')}</p>
+        <SidePanel title={t('addDocument')} onClose={() => setAdding(false)} closeLabel={t('cancel')}>
+          <p className="mb-3 text-xs text-gray-500">{t('docsHelp')}</p>
           <UploadForm
             teamId={teamId}
             projectId={projectId}
@@ -485,7 +486,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             onCancel={() => setAdding(false)}
             onError={onError}
           />
-        </div>
+        </SidePanel>
       )}
 
       {threads.length > 0 && (

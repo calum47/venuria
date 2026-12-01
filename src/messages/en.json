@@ -1378,7 +1378,11 @@
     "fromCouple": "From the couple",
     "coupleBadge": "Couple sees it",
     "showToCouple": "Show to the couple",
-    "hideFromCouple": "Hide from the couple"
+    "hideFromCouple": "Hide from the couple",
+    "more": "More",
+    "filesN": "{count, plural, one {# file} other {# files}}",
+    "editPayment": "Edit payment",
+    "attachReceiptFor": "Attach a receipt · {label}"
   },
   "Timetable": {
     "startInvalid": "Start time is not a time (try 18:30).",
