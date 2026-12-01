@@ -30,7 +30,7 @@ export default async function DietsPage({ params }: { params: Promise<Params> })
   if (!project) notFound()
   const { data: guests, error } = await supabase
     .from('guests')
-    .select('id, name, dietary, rsvp_status, invitation_status, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
+    .select('id, name, dietary, rsvp_status, invitation_status, age_group, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
     .eq('project_id', projectId)
     .order('name')
   const venueName = (project.venues as unknown as { name: string } | null)?.name ?? (await getTranslations('Common'))('unknownVenue')

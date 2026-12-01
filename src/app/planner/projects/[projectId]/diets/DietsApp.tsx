@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import { supabase } from '@/lib/supabase/client'
-import { changedSinceReview, countable, dietCounts, needsReading, type DietRow } from '@/lib/diets'
+import { changedSinceReview, countable, dietCounts, headcount, needsReading, type DietRow } from '@/lib/diets'
 
 const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
@@ -22,6 +22,11 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
 
   const listed = useMemo(() => rows.filter(countable), [rows])
   const counts = useMemo(() => dietCounts(rows), [rows])
+  const heads = useMemo(() => headcount(rows), [rows])
+  const ageLine = (['adult', 'teen', 'child', 'baby'] as const)
+    .filter((a) => heads.byAge[a] > 0)
+    .map((a) => `${t(`age_${a}`)}: ${heads.byAge[a]}`)
+    .join(' · ')
   const unread = listed.filter(needsReading).length
   const changed = listed.filter(changedSinceReview).length
 
@@ -35,7 +40,7 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
       router.refresh()
       const { data } = await supabase
         .from('guests')
-        .select('id, name, dietary, rsvp_status, invitation_status, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
+        .select('id, name, dietary, rsvp_status, invitation_status, age_group, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
         .eq('project_id', projectId)
         .order('name')
       if (data) setRows(data as DietRow[])
@@ -58,7 +63,13 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
   }
 
   const copy = async () => {
-    const text = counts.map((c) => `${c.label}: ${c.count}`).join('\n')
+    const text = [
+      `${t('expected')}: ${heads.expected}${ageLine ? ` (${ageLine})` : ''}`,
+      `${t('confirmed')}: ${heads.attending} · ${t('maybe')}: ${heads.maybe} · ${t('noAnswer')}: ${heads.noAnswer}`,
+      '',
+      ...counts.map((c) => `${c.label}: ${c.count}`),
+      `${t('noNeeds')}: ${heads.expected - heads.withNeeds}`,
+    ].join('\n')
     await navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
@@ -67,6 +78,18 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
   return (
     <div className="space-y-6">
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+      <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="text-lg font-medium text-gray-900">{t('headcount')}</h2>
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+          <p className="font-serif text-4xl tabular-nums text-gray-900">{heads.expected}</p>
+          <p className="text-sm text-gray-600">{ageLine || '—'}</p>
+        </div>
+        <p className="text-sm text-gray-600">
+          {t('confirmed')}: <span className="font-medium tabular-nums text-gray-900">{heads.attending}</span> · {t('maybe')}: <span className="tabular-nums">{heads.maybe}</span> · {t('noAnswer')}: <span className="tabular-nums">{heads.noAnswer}</span> · {t('declined')}: <span className="tabular-nums">{heads.declined}</span>
+        </p>
+        <p className="text-xs text-gray-500">{t('headcountNote')}</p>
+      </section>
 
       <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -92,6 +115,10 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
                 <span className="font-medium tabular-nums text-gray-900">{c.count}</span>
               </li>
             ))}
+            <li className="flex items-center justify-between rounded-lg border border-dashed border-gray-200 px-3 py-2 text-sm">
+              <span className="text-gray-600">{t('noNeeds')}</span>
+              <span className="tabular-nums text-gray-700">{heads.expected - heads.withNeeds}</span>
+            </li>
           </ul>
         )}
         <p className="text-xs text-gray-500">{t('countsNote')}</p>

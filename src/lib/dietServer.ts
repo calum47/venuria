@@ -53,8 +53,9 @@ export async function readDiets(
         model: opts.model || DEFAULT_MODEL,
         max_tokens: 4000,
         system: SYSTEM,
+        // No forced tool_choice: some models refuse it (1 Dec 2026, "tool_choice ... not supported for this model").
+        // The system prompt asks for exactly one report_diets call, like the PDF reader.
         tools: [TOOL],
-        tool_choice: { type: 'tool', name: TOOL.name },
         messages: [{ role: 'user', content: [{ type: 'text', text: JSON.stringify({ items: texts }) }] }],
       }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? 55_000),

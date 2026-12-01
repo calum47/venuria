@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   const { data: rows, error } = await supabase
     .from('guests')
-    .select('id, name, dietary, rsvp_status, invitation_status, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
+    .select('id, name, dietary, rsvp_status, invitation_status, age_group, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
     .eq('project_id', projectId)
   if (error) return NextResponse.json({ ok: false, reason: 'load_failed' }, { status: 500 })
 

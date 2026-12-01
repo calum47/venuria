@@ -2424,7 +2424,19 @@
     "colAi": "AI reading",
     "colPlanner": "Your correction",
     "correctionPlaceholder": "e.g. Vegetarian; Nut allergy",
-    "useAi": "Use the AI reading"
+    "useAi": "Use the AI reading",
+    "headcount": "Headcount",
+    "headcountNote": "Everyone still expected: not declined and not turned down. Guests who have not answered yet are included.",
+    "expected": "Guests expected",
+    "confirmed": "Confirmed",
+    "maybe": "Maybe",
+    "noAnswer": "No answer yet",
+    "declined": "Not coming",
+    "noNeeds": "No dietary needs written",
+    "age_adult": "Adults",
+    "age_teen": "Teens",
+    "age_child": "Children",
+    "age_baby": "Babies"
   },
   "Couple": {
     "title": "Couple access",

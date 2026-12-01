@@ -2424,7 +2424,19 @@
     "colAi": "Lectura de la IA",
     "colPlanner": "Tu corrección",
     "correctionPlaceholder": "p. ej. Vegetarian; Nut allergy",
-    "useAi": "Usar la lectura de la IA"
+    "useAi": "Usar la lectura de la IA",
+    "headcount": "Número de invitados",
+    "headcountNote": "Todos los que se esperan: sin contar a quienes no vienen ni a los rechazados. Incluye a quienes aún no han respondido.",
+    "expected": "Invitados previstos",
+    "confirmed": "Confirmados",
+    "maybe": "Quizás",
+    "noAnswer": "Sin respuesta",
+    "declined": "No vienen",
+    "noNeeds": "Sin necesidades escritas",
+    "age_adult": "Adultos",
+    "age_teen": "Adolescentes",
+    "age_child": "Niños",
+    "age_baby": "Bebés"
   },
   "Couple": {
     "title": "Acceso de la pareja",

@@ -6,6 +6,7 @@ export type DietRow = {
   dietary: string | null
   rsvp_status: string | null
   invitation_status: string | null
+  age_group?: string | null
   diet_ai: string | null
   diet_ai_source: string | null
   diet_planner: string | null
@@ -47,4 +48,36 @@ export function dietCounts(rows: DietRow[]): { label: string; count: number }[] 
     }
   }
   return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+}
+
+export type Headcount = {
+  /** Everyone still expected: not declined, not turned down. */
+  expected: number
+  byAge: { adult: number; teen: number; child: number; baby: number }
+  attending: number
+  maybe: number
+  noAnswer: number
+  declined: number
+  /** Expected guests with at least one dietary label (excluding "None"). */
+  withNeeds: number
+}
+
+/** The numbers a caterer asks for first: how many people, by age group and by RSVP answer. */
+export function headcount(rows: DietRow[]): Headcount {
+  const invited = rows.filter((g) => g.invitation_status !== 'rejected')
+  const expected = invited.filter((g) => g.rsvp_status !== 'declined')
+  const byAge = { adult: 0, teen: 0, child: 0, baby: 0 }
+  for (const g of expected) {
+    const a = (g.age_group ?? 'adult') as keyof typeof byAge
+    byAge[a in byAge ? a : 'adult'] += 1
+  }
+  return {
+    expected: expected.length,
+    byAge,
+    attending: expected.filter((g) => g.rsvp_status === 'attending').length,
+    maybe: expected.filter((g) => g.rsvp_status === 'maybe').length,
+    noAnswer: expected.filter((g) => g.rsvp_status === null).length,
+    declined: invited.filter((g) => g.rsvp_status === 'declined').length,
+    withNeeds: expected.filter((g) => countable(g) && splitLabels(effective(g)).length > 0).length,
+  }
 }
