@@ -107,7 +107,7 @@ const EN = {
   seatEmpty: 'Empty seat',
   seatWhere: 'Where your table is',
   seatRefresh: 'Check again',
-  seatClosed: 'The seat finder is not available right now.',
+  seatClosed: '“Find your seat” is not available right now.',
 }
 
 const ES: typeof EN = {
@@ -209,7 +209,7 @@ const ES: typeof EN = {
   seatEmpty: 'Silla libre',
   seatWhere: 'Dónde está tu mesa',
   seatRefresh: 'Volver a comprobar',
-  seatClosed: 'El buscador de mesas no está disponible ahora mismo.',
+  seatClosed: '«Encuentra tu sitio» no está disponible ahora mismo.',
 }
 
 const FR: typeof EN = {
@@ -311,7 +311,7 @@ const FR: typeof EN = {
   seatEmpty: 'Place libre',
   seatWhere: 'Où se trouve votre table',
   seatRefresh: 'Vérifier à nouveau',
-  seatClosed: 'La recherche de place n’est pas disponible pour le moment.',
+  seatClosed: '« Trouvez votre place » n’est pas disponible pour le moment.',
 }
 
 export type Dict = typeof EN

@@ -12,6 +12,8 @@ import { runDemo } from '@/lib/tour/demo'
 
 /** user_metadata key: 'done' or 'skipped'. Stored on the account so it follows the planner across devices. */
 const STATE_KEY = 'planner_tour'
+/** Pause before a demo starts, so the planner has read the card and is looking at the page when the cursor moves. */
+const DEMO_DELAY_MS = 2500
 
 type Run = { steps: TourStep[]; ctx: TourCtx; index: number }
 type Box = { top: number; left: number; width: number; height: number }
@@ -258,7 +260,7 @@ export default function TourGuide() {
     if (actionDone && step) doneSteps.current.add(step.id)
   }, [actionDone, step])
 
-  // Practice project: the tour does the step itself once, with the pretend cursor, after a moment to read the card.
+  // Practice project: the tour does the step itself once, with the pretend cursor, after time to read the start of the card.
   // Not keyed on actionDone/demo, so finishing the action (e.g. the table appears) doesn't stop the demo halfway.
   useEffect(() => {
     const kind = step?.action?.demo
@@ -273,7 +275,7 @@ export default function TourGuide() {
       setDemo('idle')
       // The action watcher marks it done. If nothing shows up (e.g. the save failed), let the planner try instead.
       fallback = window.setTimeout(() => { if (!actionDoneRef.current) setDemo('failed') }, 5000)
-    }, 900)
+    }, DEMO_DELAY_MS)
     return () => { ctrl.abort(); window.clearTimeout(timer); window.clearTimeout(fallback) }
   }, [ready, interactive, step, t])
 
@@ -359,7 +361,7 @@ export default function TourGuide() {
       <div data-tour-card className="fixed z-[71] overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" style={cardStyle} role="dialog" aria-live="polite" aria-label={title}>
         <p className="text-[11px] uppercase tracking-wide text-gray-400">{t('stepOf', { n: run.index + 1, total: run.steps.length })}</p>
         <h3 className="mt-1 text-base font-semibold text-gray-900">{title}</h3>
-        <TourText text={text} done={interactive && actionDone} />
+        <TourText text={text} done={interactive && actionDone && !step.action?.demo} />
         <div className="mt-4 flex items-center gap-2">
           <button type="button" onClick={() => finish('skipped')} className="rounded-lg px-2 py-1.5 text-sm text-gray-500 hover:bg-gray-100">{t('skipTour')}</button>
           <div className="ml-auto flex items-center gap-2">

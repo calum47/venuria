@@ -115,6 +115,14 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+/** Outlines the catalogue item being "picked up", so it's clear where the table comes from. Returns the undo. */
+function highlight(el: HTMLElement) {
+  const before = { outline: el.style.outline, outlineOffset: el.style.outlineOffset }
+  el.style.outline = '2px solid #2563eb'
+  el.style.outlineOffset = '2px'
+  return () => { el.style.outline = before.outline; el.style.outlineOffset = before.outlineOffset }
+}
+
 const tourCardRect = () => document.querySelector('[data-tour-card]')?.getBoundingClientRect()
 
 async function placeTable(signal: AbortSignal): Promise<boolean> {
@@ -128,14 +136,20 @@ async function placeTable(signal: AbortSignal): Promise<boolean> {
   itemEl?.scrollIntoView({ block: 'nearest' })
   const from = itemEl ? centre(itemEl) : { x: 140, y: window.innerHeight / 2 }
 
-  const cursor = new Cursor(from.x + 90, from.y + 70, signal)
+  // Starts in the middle of the screen, where the planner is looking, and moves slowly enough to follow.
+  const cursor = new Cursor(window.innerWidth / 2, window.innerHeight / 2, signal)
+  const unmark = itemEl ? highlight(itemEl) : () => {}
   try {
-    await wait(250, signal)
-    await cursor.moveTo(from.x, from.y, 600)
+    await wait(900, signal)
+    await cursor.moveTo(from.x, from.y, 1300)
+    await wait(400, signal)
     await cursor.press()
     cursor.carry(spot.item.name)
-    await cursor.moveTo(spot.client.x, spot.client.y, 1300)
+    await wait(500, signal)
+    await cursor.moveTo(spot.client.x, spot.client.y, 2200)
+    await wait(500, signal)
     cursor.carry(null)
+    unmark()
     if (!bridge.placeAt(spot.item, spot.cm)) return false
 
     // The chair-count popup opens for tables that take chairs; pick the number the demo chose.
@@ -144,15 +158,17 @@ async function placeTable(signal: AbortSignal): Promise<boolean> {
       2000, signal,
     )
     if (button) {
-      await wait(500, signal)
+      await wait(1000, signal)
       const at = centre(button)
-      await cursor.moveTo(at.x, at.y, 650)
+      await cursor.moveTo(at.x, at.y, 1000)
+      await wait(400, signal)
       await cursor.press()
       button.click()
     }
-    await wait(400, signal)
+    await wait(800, signal)
     return true
   } finally {
+    unmark()
     cursor.remove()
   }
 }
@@ -166,25 +182,28 @@ async function addGuest(signal: AbortSignal, name: string): Promise<boolean> {
   input.scrollIntoView({ block: 'center' })
   await wait(150, signal)
   const at = centre(input)
-  const cursor = new Cursor(at.x + 120, at.y + 90, signal)
+  const cursor = new Cursor(window.innerWidth / 2, window.innerHeight / 2, signal)
   try {
-    await wait(250, signal)
-    await cursor.moveTo(at.x - input.offsetWidth / 2 + 24, at.y, 650)
+    await wait(900, signal)
+    await cursor.moveTo(at.x - input.offsetWidth / 2 + 24, at.y, 1300)
+    await wait(400, signal)
     await cursor.press()
     input.focus()
     setInputValue(input, '')
     for (let i = 1; i <= name.length; i++) {
       setInputValue(input, name.slice(0, i))
-      await wait(reducedMotion() ? 0 : 75, signal)
+      await wait(reducedMotion() ? 0 : 120, signal)
     }
     // React enables the button once it has the name.
     const ready = await waitFor(() => (submit.disabled ? null : submit), 1500, signal)
     if (!ready) return false
+    await wait(600, signal)
     const b = centre(submit)
-    await cursor.moveTo(b.x, b.y, 550)
+    await cursor.moveTo(b.x, b.y, 1000)
+    await wait(400, signal)
     await cursor.press()
     submit.click()
-    await wait(400, signal)
+    await wait(800, signal)
     return true
   } finally {
     cursor.remove()

@@ -46,7 +46,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     roles: ['planner'],
     items: [
       'When you open the Guests page, the guests the couple added, removed or changed since you last looked pop up; when you open the 2D editor, the seats they changed do. "Got it" hides them until the couple changes something again.',
-      'The room map in the couple\'s seating page and in the guests\' seat finder now shows the chairs around each table, so everyone can see which way the tables face.',
+      'The room map in the couple\'s seating page and in the guests\' "Find your seat" now shows the chairs around each table, so everyone can see which way the tables face.',
     ],
   },
   {
@@ -110,7 +110,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-01-seat-finder-labels',
     date: '2026-12-01',
-    title: 'Seat finder: table labels',
+    title: '"Find your seat": table labels',
     roles: ['planner'],
     items: [
       'Guests looking for their seat see the table\'s label (for example "Olivo"); a table without a label still shows as "Table 8". The room map beside it always shows table numbers.',
@@ -120,12 +120,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-01-rsvp-day-of',
     date: '2026-12-01',
-    title: 'The RSVP link on the day: live schedule, seat finder and a live page for you',
+    title: 'The RSVP link on the day: live schedule, "Find your seat" and a live page for you',
     roles: ['planner'],
     items: [
       'On the wedding day (or every event day, your choice in the RSVP settings under "On the day") the RSVP link shows that day instead of the form, even after "Answer by": the schedule, that day\'s day-by-day info and the venue map.',
       'Tick which Timetable items guests see and, if you like, give them a guest-only title. As each item ends it is crossed out and the next one is highlighted, with a short animation.',
-      'Seat finder: guests type their name and see their table, their seat and who sits with them, plus where the table is in the room. It opens at the time you set and shows "check back at …" before that.',
+      '"Find your seat": guests type their name and see their table, their seat and who sits with them, plus where the table is in the room. It opens at the time you set and shows "check back at …" before that.',
       'New Live day page (on the project hub), made for your phone: move times from any item on ("Dinner +20 min"), mark the running item as finished now, undo, and move or swap guests between seats. Guests, vendors and the run-down get the new times within about a minute; the Timetable plan itself is never changed.',
       'Each timetable day now needs a date, and each venue has a time zone, so "now" is always the venue\'s time, never the guest\'s phone.',
       'Timetable: tick "Wedding guests" on a block to show it to guests. Each day is laid out in columns (guests first, then one per vendor, then "No vendor"); drag a column header to reorder. Tick "+1 Next day" for something after midnight, like a bus at 00:30, to keep it on the wedding day.',

@@ -22,7 +22,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: 'Ve lo que cambió la pareja',
     items: [
       'Al abrir la página de Invitados aparecen los invitados que la pareja añadió, quitó o cambió desde tu última visita; al abrir el editor 2D, los sitios que cambió. «Entendido» los oculta hasta que la pareja vuelva a cambiar algo.',
-      'El mapa de la sala en la página de mesas de la pareja y en el buscador de mesas de los invitados muestra ahora las sillas alrededor de cada mesa, para ver hacia dónde mira cada una.',
+      'El mapa de la sala en la página de mesas de la pareja y en «Encuentra tu sitio» de los invitados muestra ahora las sillas alrededor de cada mesa, para ver hacia dónde mira cada una.',
     ],
   },
   '2026-12-01-task-reminders': {
@@ -69,18 +69,18 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     ],
   },
   '2026-12-01-seat-finder-labels': {
-    title: 'Buscador de mesas: etiquetas de mesa',
+    title: '«Encuentra tu sitio»: etiquetas de mesa',
     items: [
       'Los invitados que buscan su sitio ven la etiqueta de la mesa (por ejemplo «Olivo»); una mesa sin etiqueta sigue apareciendo como «Mesa 8». El mapa de la sala de al lado siempre muestra los números de mesa.',
       'Si dos mesas tienen la misma etiqueta, los invitados ven también el número, como «Familia (8)», y el editor te avisa cuando escribes una etiqueta que ya tiene otra mesa de la sala.',
     ],
   },
   '2026-12-01-rsvp-day-of': {
-    title: 'El enlace de confirmación el mismo día: programa en directo, buscador de mesas y una página en directo para ti',
+    title: 'El enlace de confirmación el mismo día: programa en directo, «Encuentra tu sitio» y una página en directo para ti',
     items: [
       'El día de la boda (o todos los días del evento, tú eliges en los ajustes del enlace, en «El día del evento») el enlace muestra ese día en lugar del formulario, aunque haya pasado la fecha límite: el programa, la información de ese día y el mapa del lugar.',
       'Marca qué elementos del Cronograma ven los invitados y, si quieres, dales un título solo para ellos. Cuando termina cada elemento se tacha y se resalta el siguiente, con una pequeña animación.',
-      'Buscador de mesas: los invitados escriben su nombre y ven su mesa, su silla y quién se sienta con ellos, además de dónde está la mesa en la sala. Se abre a la hora que elijas y antes muestra «vuelve a mirar a las …».',
+      '«Encuentra tu sitio»: los invitados escriben su nombre y ven su mesa, su silla y quién se sienta con ellos, además de dónde está la mesa en la sala. Se abre a la hora que elijas y antes muestra «vuelve a mirar a las …».',
       'Nueva página Día en directo (en el panel del proyecto), pensada para el móvil: mueve horas desde cualquier elemento («Cena +20 min»), marca el elemento en curso como terminado, deshaz, y mueve o intercambia invitados entre sillas. Invitados, proveedores y el Guion del día reciben las horas nuevas en aproximadamente un minuto; el plan del Cronograma no cambia.',
       'Cada día del cronograma necesita ahora una fecha, y cada lugar tiene su zona horaria, así que «ahora» es siempre la hora del lugar, nunca la del móvil del invitado.',
       'Cronograma: marca «Invitados de la boda» en un bloque para mostrarlo a los invitados. Cada día se organiza en columnas (invitados primero, luego una por proveedor y al final «Sin proveedor»); arrastra la cabecera de una columna para reordenarla. Marca «+1 Día siguiente» para algo pasada la medianoche, como un autobús a las 00:30, y se queda en el día de la boda.',

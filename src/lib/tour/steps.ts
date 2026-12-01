@@ -40,14 +40,17 @@ export type TourStep = {
 
 /**
  * The words of a step live in messages (namespace "Tour"), under keys built from the step id:
- * `<id>Title`, `<id>Body`, `<id>Sample` (practice-project wording), and for interactive steps
- * `<id>Do` (while the demo runs), `<id>Try` (demo couldn't run: the planner does it) and `<id>Done`.
+ * `<id>Title`, `<id>Body`, `<id>Sample` (practice-project wording). Interactive steps on the practice project use
+ * `<id>Demo` (one text for the whole step, while the tour shows how and after), or `<id>Try` when the demo couldn't run
+ * and the planner does it themselves; steps without a demo use `<id>Try` then `<id>Done`.
  * Text format (see TourText in TourGuide): one paragraph per line, lines starting with "- " form a bullet list, **x** is bold.
  */
 export function tourText(t: Tr, step: TourStep, opts: { sample: boolean; interactive: boolean; actionDone: boolean; demoFailed?: boolean }) {
   const title = t(`${step.id}Title`)
   if (opts.interactive && step.action) {
-    const key = opts.actionDone ? 'Done' : opts.demoFailed || !step.action.demo ? 'Try' : 'Do'
+    const key = step.action.demo
+      ? (opts.demoFailed && !opts.actionDone ? 'Try' : 'Demo')
+      : (opts.actionDone ? 'Done' : 'Try')
     return { title, text: t(`${step.id}${key}`) }
   }
   if (opts.sample && step.hasSampleBody) return { title, text: t(`${step.id}Sample`) }
