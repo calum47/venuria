@@ -53,6 +53,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const [seatTime, setSeatTime] = useState(initial?.seat_finder_from?.slice(0, 5) ?? '20:00')
   const seatFrom = seatOn && seatTime ? seatTime : ''
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
+  const [tab, setTab] = useState<'answers' | 'page' | 'day'>('answers')
   const tg = useTranslations('Guests')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
   const [open, setOpen] = useState(!!initial?.enabled)
@@ -139,7 +140,8 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
         <div className="space-y-4 border-t border-gray-100 px-4 py-4">
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
-          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
+          {/* Counts: one quiet line instead of five cards. */}
+          <div className="flex flex-wrap gap-1.5 text-xs">
             {([
               [t('statAttending'), sum.attending],
               [t('statDeclined'), sum.declined],
@@ -147,10 +149,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               [t('statPending'), sum.pending],
               [t('statDietary'), sum.dietaryAmongComing],
             ] as const).map(([label, n]) => (
-              <div key={label} className="rounded-lg border border-gray-100 bg-gray-50 px-2 py-2">
-                <p className="text-lg font-semibold text-gray-900">{n}</p>
-                <p className="text-[11px] uppercase tracking-wide text-gray-500">{label}</p>
-              </div>
+              <span key={label} className="rounded-full bg-gray-50 px-2.5 py-1 text-gray-600">
+                <span className="font-semibold text-gray-900">{n}</span> {label.toLowerCase()}
+              </span>
             ))}
           </div>
 
@@ -165,6 +166,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               <div className="flex flex-wrap items-center gap-2">
                 <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={input + ' min-w-0 flex-1 font-mono text-xs'} aria-label={t('linkAria')} />
                 <button type="button" onClick={copy} className={btn}>{copied ? t('copied') : t('copy')}</button>
+                <a href={`${url}?preview=1`} target="_blank" rel="noopener noreferrer" className={btn}>{t('previewShort')} ↗</a>
               </div>
               <p className="text-[11px] text-gray-400" title={t('matchHelp')}>
                 {t('oneLink')}{' '}
@@ -181,69 +183,95 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
             </div>
           )}
 
-          <div className="space-y-3 border-t border-gray-100 pt-3">
-            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-              <div className="flex flex-wrap items-center gap-2 pb-0.5">
+          {/* Three tabs instead of one long page. */}
+          <div className="flex gap-1 border-b border-gray-100" role="tablist">
+            {(['answers', 'page', 'day'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-brand-600 font-medium text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+              >
+                {t(k === 'answers' ? 'tabAnswers' : k === 'page' ? 'tabPage' : 'tabDay')}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'answers' && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <button type="button" aria-pressed={enabled} onClick={() => setEnabled(!enabled)} className={toggleCls(enabled)}>{enabled && '✓ '}{t('acceptAnswers')}</button>
                 <button type="button" aria-pressed={answerOthers} onClick={() => setAnswerOthers(!answerOthers)} className={toggleCls(answerOthers)}>{answerOthers && '✓ '}{t('allowAnswerForOthers')}</button>
                 <button type="button" aria-pressed={plusOne} onClick={() => setPlusOne(!plusOne)} className={toggleCls(plusOne)}>{plusOne && '✓ '}{t('allowPlusOne')}</button>
               </div>
-              <label className="text-xs text-gray-600">
-                {t('answerBy')}
-                <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
+              <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                <label className="text-xs text-gray-600">
+                  {t('answerBy')}
+                  <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
+                </label>
+                <label className="text-xs text-gray-600" title={t('canSwitchLanguage')}>
+                  {t('pageLanguage')}
+                  <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
+                    {LANGS.map((l) => (
+                      <option key={l} value={l}>{LANG_NAME[l]}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <details className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+                <summary className="cursor-pointer select-none font-medium text-gray-700">
+                  {t('childrenCompanions')}{' '}
+                  <span className="font-normal text-gray-400">· {ageBands.length > 0 ? ageBands.map((b) => t(`ageBand_${b}`)).join(', ') : t('noAgeQuestion')}</span>
+                </summary>
+                <div className="mt-2 space-y-2">
+                  <fieldset className="flex flex-wrap items-center gap-2">
+                    <legend className="mb-1 text-xs font-medium text-gray-700" title={t('ageBandsHelp')}>{t('ageBandsLabel')}</legend>
+                    {(['baby', 'child', 'teen'] as const).map((b) => {
+                      const on = ageBands.includes(b)
+                      return (
+                        <button key={b} type="button" aria-pressed={on} onClick={() => setAgeBands(on ? ageBands.filter((x) => x !== b) : [...ageBands, b])} className={toggleCls(on)}>
+                          {on && '✓ '}{t(`ageBand_${b}`)}
+                        </button>
+                      )
+                    })}
+                  </fieldset>
+                  <label className="block text-xs font-medium text-gray-700" title={t('companionNoteHelp')}>
+                    {t('companionNoteLabel')}
+                    <textarea value={companionNote} onChange={(e) => setCompanionNote(e.target.value)} maxLength={500} rows={2} placeholder={t('companionNotePlaceholder')} className={input + ' mt-1 block w-full'} />
+                  </label>
+                </div>
+              </details>
+            </div>
+          )}
+
+          {tab === 'page' && (
+            <div className="space-y-3">
+              <label className="block text-xs text-gray-600">
+                {t('welcomeNote')}
+                <textarea value={welcome} onChange={(e) => setWelcome(e.target.value)} maxLength={500} rows={2} className={input + ' mt-1 block w-full'} />
               </label>
-              <label className="text-xs text-gray-600" title={t('canSwitchLanguage')}>
-                {t('pageLanguage')}
-                <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
-                  {LANGS.map((l) => (
-                    <option key={l} value={l}>{LANG_NAME[l]}</option>
+              <details className="text-xs text-gray-600">
+                <summary className="cursor-pointer select-none">
+                  {t('sectionOrder')} <span className="text-gray-400">· {order.map((k) => tg(`section_${k}`)).join(' › ')}</span>
+                </summary>
+                <ol className="mt-2 max-w-sm space-y-1">
+                  {order.map((k, i) => (
+                    <li key={k} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900">
+                      <span className="flex-1">{tg(`section_${k}`)}</span>
+                      <button type="button" aria-label={t('moveUp', { name: tg(`section_${k}`) })} disabled={i === 0} onClick={() => setOrder(moveSection(order, k, -1))} className="px-1.5 text-gray-500 hover:text-gray-900 disabled:opacity-30">↑</button>
+                      <button type="button" aria-label={t('moveDown', { name: tg(`section_${k}`) })} disabled={i === order.length - 1} onClick={() => setOrder(moveSection(order, k, 1))} className="px-1.5 text-gray-500 hover:text-gray-900 disabled:opacity-30">↓</button>
+                    </li>
                   ))}
-                </select>
-              </label>
+                </ol>
+                <span className="mt-1 block text-[11px] text-gray-400">{t('coverStaysOnTop')}</span>
+              </details>
             </div>
-            <div className="space-y-2 rounded-lg bg-gray-50 p-3">
-              <fieldset className="flex flex-wrap items-center gap-2">
-                <legend className="mb-1 text-xs font-medium text-gray-700">{t('ageBandsLabel')}</legend>
-                {(['baby', 'child', 'teen'] as const).map((b) => {
-                  const on = ageBands.includes(b)
-                  return (
-                    <button key={b} type="button" aria-pressed={on} onClick={() => setAgeBands(on ? ageBands.filter((x) => x !== b) : [...ageBands, b])} className={toggleCls(on)}>
-                      {on && '✓ '}{t(`ageBand_${b}`)}
-                    </button>
-                  )
-                })}
-              </fieldset>
-              <p className="text-xs text-gray-500">{t('ageBandsHelp')}</p>
-              <label className="block text-xs font-medium text-gray-700">
-                {t('companionNoteLabel')}
-                <textarea value={companionNote} onChange={(e) => setCompanionNote(e.target.value)} maxLength={500} rows={2} placeholder={t('companionNotePlaceholder')} className={input + ' mt-1 block w-full'} />
-              </label>
-              <p className="text-xs text-gray-500">{t('companionNoteHelp')}</p>
-            </div>
+          )}
 
-            <label className="block text-xs text-gray-600">
-              {t('welcomeNote')}
-              <textarea value={welcome} onChange={(e) => setWelcome(e.target.value)} maxLength={500} rows={2} className={input + ' mt-1 block w-full'} />
-            </label>
-
-            <details className="text-xs text-gray-600">
-              <summary className="cursor-pointer select-none">
-                {t('sectionOrder')} <span className="text-gray-400">· {order.map((k) => tg(`section_${k}`)).join(' › ')}</span>
-              </summary>
-              <ol className="mt-2 max-w-sm space-y-1">
-                {order.map((k, i) => (
-                  <li key={k} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900">
-                    <span className="flex-1">{tg(`section_${k}`)}</span>
-                    <button type="button" aria-label={t('moveUp', { name: tg(`section_${k}`) })} disabled={i === 0} onClick={() => setOrder(moveSection(order, k, -1))} className="px-1.5 text-gray-500 hover:text-gray-900 disabled:opacity-30">↑</button>
-                    <button type="button" aria-label={t('moveDown', { name: tg(`section_${k}`) })} disabled={i === order.length - 1} onClick={() => setOrder(moveSection(order, k, 1))} className="px-1.5 text-gray-500 hover:text-gray-900 disabled:opacity-30">↓</button>
-                  </li>
-                ))}
-              </ol>
-              <span className="mt-1 block text-[11px] text-gray-400">{t('coverStaysOnTop')}</span>
-            </details>
-
-            <div className="space-y-2 rounded-lg bg-gray-50 p-3">
-              <p className="text-xs font-medium text-gray-700">{td('sectionTitle')}</p>
+          {tab === 'day' && (
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {(['wedding', 'all', 'off'] as const).map((m) => (
                   <button key={m} type="button" aria-pressed={dayOfMode === m} onClick={() => setDayOfMode(m)} className={toggleCls(dayOfMode === m)}>
@@ -251,21 +279,18 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-gray-500">{td('modeHelp', { tz: timezone })}</p>
+              <p className="text-[11px] text-gray-400">{td('modeHelp', { tz: timezone })}</p>
               {dayOfMode !== 'off' && (
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" role="switch" aria-checked={seatOn} onClick={() => setSeatOn(!seatOn)} className={toggleCls(seatOn)}>
-                      {seatOn && '✓ '}{td('seatFinderToggle')}
-                    </button>
-                    {seatOn && (
-                      <label className="flex items-center gap-2 text-xs text-gray-600">
-                        {td('seatFinderFrom')}
-                        <input type="time" value={seatTime} onChange={(e) => setSeatTime(e.target.value)} className={input} />
-                      </label>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-gray-400">{seatOn && seatTime ? td('seatFinderHelp', { time: seatTime }) : td('seatFinderOffHelp')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" role="switch" aria-checked={seatOn} onClick={() => setSeatOn(!seatOn)} className={toggleCls(seatOn)} title={seatOn && seatTime ? td('seatFinderHelp', { time: seatTime }) : td('seatFinderOffHelp')}>
+                    {seatOn && '✓ '}{td('seatFinderToggle')}
+                  </button>
+                  {seatOn && (
+                    <label className="flex items-center gap-2 text-xs text-gray-600">
+                      {td('seatFinderFrom')}
+                      <input type="time" value={seatTime} onChange={(e) => setSeatTime(e.target.value)} className={input} />
+                    </label>
+                  )}
                 </div>
               )}
               {dayOfMode !== 'off' && (
@@ -286,27 +311,33 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                 )}
               </p>
             </div>
+          )}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={save} disabled={!dirty || busy !== null} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{busy === 'save' ? t('saving') : t('save')}</button>
-              {dirty && <span className="text-xs text-amber-700">{t('unsaved')}</span>}
+          {/* Settings from every tab are saved together; the bar shows only when something changed. */}
+          {dirty && (
+            <div className="sticky bottom-2 z-10 flex flex-wrap items-center gap-3 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 shadow-sm backdrop-blur">
+              <span className="text-xs text-amber-800">{t('unsaved')}</span>
+              <span className="flex-1" />
+              <button type="button" onClick={save} disabled={busy !== null} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{busy === 'save' ? t('saving') : t('save')}</button>
             </div>
-          </div>
+          )}
 
-          <RsvpContentEditor
-            projectId={projectId}
-            teamId={teamId}
-            origin={origin}
-            cfg={cfg}
-            onCfg={setCfg}
-            initialPhotos={initialPhotos}
-            initialHotels={initialHotels}
-            initialEvents={initialEvents}
-            eventDate={eventDate}
-            initialUrls={initialUrls}
-            coupleNames={coupleNames}
-            venueName={venueName}
-          />
+          {tab === 'page' && (
+            <RsvpContentEditor
+              projectId={projectId}
+              teamId={teamId}
+              origin={origin}
+              cfg={cfg}
+              onCfg={setCfg}
+              initialPhotos={initialPhotos}
+              initialHotels={initialHotels}
+              initialEvents={initialEvents}
+              eventDate={eventDate}
+              initialUrls={initialUrls}
+              coupleNames={coupleNames}
+              venueName={venueName}
+            />
+          )}
         </div>
       )}
     </section>

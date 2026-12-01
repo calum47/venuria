@@ -25,7 +25,6 @@ import {
 import { prepareGuestPhoto } from '@/lib/guestPhoto'
 import { useTranslations } from 'next-intl'
 import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_EDGE, normalizeWebUrl } from '@/lib/rsvpContent'
-import { rsvpPath } from '@/lib/rsvp'
 import { mobileViewOf, viewOf, type CoverView } from '@/lib/coverFrame'
 import CoverEditor from './CoverEditor'
 
@@ -98,7 +97,7 @@ function Thumb({ url, alt, className }: { url: string | undefined; alt: string; 
 }
 
 /** Content of the RSVP page: cover, programme, big day, area and hotels. Each section can be switched off without losing its text. */
-export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName }: Props) {
+export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName }: Props) {
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')
   const [urls, setUrls] = useState<Record<string, string>>(initialUrls)
@@ -368,22 +367,17 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
   const body = (key: string) => (openSecs[key] ? 'space-y-2' : 'hidden')
 
   return (
-    <div className="space-y-3 border-t border-gray-100 pt-4">
+    <div className="space-y-3 border-t border-gray-100 pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-base font-medium text-gray-900" title={t('sectionsIntro')}>{t('pageContent')}</p>
+        <p className="text-sm font-medium text-gray-900" title={t('sectionsIntro')}>{t('pageContent')}</p>
         <span className="flex-1" />
-        {cfg ? (
-          <a href={`${origin}${rsvpPath(cfg.token)}?preview=1`} target="_blank" rel="noopener noreferrer" className={btn}>{t('previewPage')}</a>
-        ) : (
-          <span className="text-xs text-gray-500">{t('saveToPreview')}</span>
-        )}
+        {!cfg && <span className="text-xs text-gray-500">{t('saveToPreview')}</span>}
         <button type="button" className={btn} title={t('translateIntro')} disabled={busy !== null || translating} onClick={translateNow}>{translating ? t('translating') : t('translateNow')}</button>
       </div>
 
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       {notice && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">{notice}</p>}
 
-      <p className="text-[11px] text-gray-400">{t('coupleNamesNote')}</p>
 
       {/* Cover */}
       <div className="flex flex-wrap items-center gap-3" title={t('coverHelp')}>
@@ -394,6 +388,9 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
         {busy === 'cover' && <span className="text-xs text-gray-500">{t('working')}</span>}
       </div>
       {cfg?.cover_path && urls[cfg.cover_path] && (
+        <details className="text-xs text-gray-600">
+          <summary className="cursor-pointer select-none font-medium text-gray-700">{t('adjustCover')}</summary>
+          <div className="mt-2">
         <CoverEditor
           key={cfg.cover_path}
           url={urls[cfg.cover_path]}
@@ -406,6 +403,8 @@ export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCf
           disabled={busy !== null}
           onSave={saveCoverView}
         />
+          </div>
+        </details>
       )}
 
       {/* Day by day */}

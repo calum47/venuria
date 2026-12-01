@@ -1092,7 +1092,14 @@
     "translating": "Translating…",
     "translateDone": "Everything is translated. Open Preview page and switch the language to check it.",
     "scheduleTitle": "Section title (guests see it in their language)",
-    "scheduleTitlePlaceholder": "The big day"
+    "scheduleTitlePlaceholder": "The big day",
+    "tabAnswers": "Answers",
+    "tabPage": "Page",
+    "tabDay": "On the day",
+    "previewShort": "Preview",
+    "childrenCompanions": "Children and companions",
+    "noAgeQuestion": "no age question",
+    "adjustCover": "Adjust the photo position"
   },
   "Pay": {
     "readFromPdf": "read from the PDF",
