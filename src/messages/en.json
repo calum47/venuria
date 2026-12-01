@@ -1430,7 +1430,9 @@
     "noVendorLane": "No vendor",
     "laneDragHelp": "Drag to reorder the columns, or use the arrows. Saved for this project.",
     "laneLeft": "Move {name} left",
-    "laneRight": "Move {name} right"
+    "laneRight": "Move {name} right",
+    "vendorCategory": "Category",
+    "vendorNoCategory": "No category"
   },
   "Editor": {
     "loadingProject": "Loading project...",

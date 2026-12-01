@@ -79,6 +79,8 @@ export type VendorInput = {
   email: string | null
   instagram: string | null
   notes: string | null
+  /** Team category (migration 075). Omit to leave it unchanged. */
+  category_id?: string | null
 }
 
 export async function createVendor(teamId: string, input: VendorInput): Promise<DbTeamVendor> {

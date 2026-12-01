@@ -437,6 +437,17 @@ export type DbTeamVendor = {
   notes: string | null
   /** Set when this vendor is a Venuria vendor account: name and contact details then come from it (read-only here). */
   rental_company_id: string | null
+  /** The vendor's category from the team list (migration 075); null = no category yet. */
+  category_id: string | null
+  created_at: string
+}
+
+/** Migration 075: the team's shared category list (vendor categories, budget, later task tags). */
+export type DbTeamCategory = {
+  id: string
+  team_id: string
+  name: string
+  sort_order: number
   created_at: string
 }
 

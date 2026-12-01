@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
+import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
 import { applyShifts } from '@/lib/dayOf'
 import { addDays, todayIso } from '@/lib/projectDates'
 import {
@@ -43,6 +43,8 @@ type Props = {
   /** View-only access: no adding, dragging, editing or deleting. */
   readOnly?: boolean
   initialVendors: DbTeamVendor[]
+  /** The team's category list (migration 075), for the vendor form. */
+  categories?: DbTeamCategory[]
   /** Live changes (migration 071), shown only in read-only views. */
   shifts?: DbTimetableShift[]
   /** Migration 074: vendor column order for this project (team vendor ids, left to right). */
@@ -66,7 +68,7 @@ function errMsg(e: unknown, fallback: string): string {
 type Editing = { kind: 'block'; id: string } | { kind: 'new'; start: number; end: number } | null
 type Drag = { id: string; mode: 'move' | 'resize'; delta: number }
 
-export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, readOnly = false, shifts = [], laneOrder: initialLaneOrder = [] }: Props) {
+export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, categories = [], readOnly = false, shifts = [], laneOrder: initialLaneOrder = [] }: Props) {
   const tr = useTranslations('Timetable')
   const locale = useLocale() as Locale
   const [days, setDays] = useState<DbProjectDay[]>(initialDays)
@@ -422,7 +424,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
       )}
 
       {showVendors && (
-        <VendorManager teamId={teamId} vendors={vendors} setVendors={setVendors} setBlocks={setBlocks} onClose={() => setShowVendors(false)} />
+        <VendorManager teamId={teamId} categories={categories} vendors={vendors} setVendors={setVendors} setBlocks={setBlocks} onClose={() => setShowVendors(false)} />
       )}
     </div>
   )
@@ -664,10 +666,11 @@ function formatClock(min: number): string {
 
 // ── Vendor manager ───────────────────────────────────────────────────────────
 
-const EMPTY_VENDOR: VendorInput = { name: '', colour: '#6366f1', contact_name: null, phone: null, email: null, instagram: null, notes: null }
+const EMPTY_VENDOR: VendorInput = { name: '', colour: '#6366f1', contact_name: null, phone: null, email: null, instagram: null, notes: null, category_id: null }
 
 function VendorManager(p: {
   teamId: string
+  categories: DbTeamCategory[]
   vendors: DbTeamVendor[]
   setVendors: Dispatch<SetStateAction<DbTeamVendor[]>>
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
@@ -699,6 +702,7 @@ function VendorManager(p: {
               {editingId === v.id ? (
                 <VendorForm
                   key={v.id}
+                  categories={p.categories}
                   linked={!!v.rental_company_id}
                   initial={toInput(v)}
                   submitLabel={tr('save')}
@@ -732,6 +736,7 @@ function VendorManager(p: {
 
         {editingId === 'new' ? (
           <VendorForm
+            categories={p.categories}
             initial={EMPTY_VENDOR}
             submitLabel={tr('addVendor')}
             onCancel={() => setEditingId(null)}
@@ -753,9 +758,12 @@ function VendorManager(p: {
 const byName = (a: DbTeamVendor, b: DbTeamVendor) => a.name.localeCompare(b.name)
 const toInput = (v: DbTeamVendor): VendorInput => ({
   name: v.name, colour: v.colour, contact_name: v.contact_name, phone: v.phone, email: v.email, instagram: v.instagram, notes: v.notes,
+  category_id: v.category_id,
 })
 
 function VendorForm(p: {
+  /** The team's category list; the vendor's category is picked from it. */
+  categories: DbTeamCategory[]
   /** A Venuria vendor account: name and contact details come from it and can't be edited here. */
   linked?: boolean
   initial: VendorInput
@@ -769,10 +777,11 @@ function VendorForm(p: {
   const [f, setF] = useState({
     name: p.initial.name, colour: p.initial.colour, contact_name: p.initial.contact_name ?? '', phone: p.initial.phone ?? '',
     email: p.initial.email ?? '', instagram: p.initial.instagram ?? '', notes: p.initial.notes ?? '',
+    category_id: p.initial.category_id ?? '',
   })
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }))
   const nul = (s: string) => s.trim() || null
 
   const guard = async (fn: () => Promise<void>) => {
@@ -792,7 +801,7 @@ function VendorForm(p: {
       if (!f.name.trim()) throw new Error(tr('vendorNeedsName'))
       await p.onSubmit({
         name: f.name, colour: f.colour, contact_name: nul(f.contact_name), phone: nul(f.phone),
-        email: nul(f.email), instagram: nul(f.instagram), notes: nul(f.notes),
+        email: nul(f.email), instagram: nul(f.instagram), notes: nul(f.notes), category_id: f.category_id || null,
       })
     })
 
@@ -809,6 +818,12 @@ function VendorForm(p: {
         <input value={f.email} onChange={set('email')} disabled={p.linked} maxLength={120} placeholder={tr('email')} aria-label={tr('email')} className={input} />
         <input value={f.instagram} onChange={set('instagram')} disabled={p.linked} maxLength={60} placeholder={tr('instagramHandle')} aria-label={tr('instagram')} className={input} />
       </div>
+      <select value={f.category_id} onChange={set('category_id')} aria-label={tr('vendorCategory')} className={input + ' w-full'}>
+        <option value="">{tr('vendorNoCategory')}</option>
+        {p.categories.map((c) => (
+          <option key={c.id} value={c.id}>{c.name}</option>
+        ))}
+      </select>
       <textarea value={f.notes} onChange={set('notes')} maxLength={500} rows={2} placeholder={tr('vendorNotes')} aria-label={tr('vendorNotes')} className={input + ' w-full'} />
       <div className="flex items-center gap-2">
         <button type="button" onClick={submit} disabled={busy} className={btnPrimary}>{p.submitLabel}</button>
