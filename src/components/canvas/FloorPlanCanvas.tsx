@@ -13,7 +13,8 @@ import type { ZoneTool } from '@/lib/zones'
 import { DbCatalogItem, DbRoom } from '@/types/db'
 import Konva from 'konva'
 import { flattenForJpg, type ExportBranding } from '@/lib/pdfExport/jpgLogo'
-import { mirrorDragRound, mirrorDragRect, rotateChairsWithTable, reassignChairEdge } from '@/lib/utils/seating'
+import { mirrorDragRound, mirrorDragRect, rotateChairsWithTable, reassignChairEdge, getTableChairConfig } from '@/lib/utils/seating'
+import { setCanvasBridge, type DemoSpot } from '@/lib/tour/bridge'
 import { findNearestValidAlongPath, getFootprintCorners, validateFootprint } from '@/lib/utils/geometry'
 
 const BASE_SCALE = 2
@@ -1060,15 +1061,18 @@ export default function FloorPlanCanvas({
     const stageBox = stage.container().getBoundingClientRect()
     const x = (e.clientX - stageBox.left - stagePosRef.current.x) / zoomRef.current
     const y = (e.clientY - stageBox.top - stagePosRef.current.y) / zoomRef.current
+    placeCatalogItem(item, { x: pixelsToCm(x - roomOffsetX, BASE_SCALE), y: pixelsToCm(y - roomOffsetY, BASE_SCALE) })
+  }
 
+  /** Places a catalogue item at a room position (cm): what a drop does. Also used by the tour's demo. False if refused. */
+  const placeCatalogItem = (item: DbCatalogItem, candidateCm: Point2D): boolean => {
     const widthCm = item.width_cm ?? 50
     const depthCm = item.depth_cm ?? 50
 
     // A new table has no setup to lose, so a drop outside the boundary or inside an obstacle is refused (no table, no chair-count popover).
-    const candidateCm = { x: pixelsToCm(x - roomOffsetX, BASE_SCALE), y: pixelsToCm(y - roomOffsetY, BASE_SCALE) }
     const footprint = getFootprintCorners(candidateCm, widthCm, depthCm, 0)
     const { valid } = validateFootprint(footprint, effectiveBoundaryCm, obstacles)
-    if (!valid) return
+    if (!valid) return false
     const placedCm = candidateCm
 
     const placedPx = { x: cmToPixels(placedCm.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(placedCm.y, BASE_SCALE) + roomOffsetY }
@@ -1083,7 +1087,64 @@ export default function FloorPlanCanvas({
     }
     if (item.category === 'tables' && onTableDropped) onTableDropped(newObject, item)
     else addObject(newObject)
+    return true
   }
+
+  /**
+   * For the tour's demo: a dining table from the catalogue and a free spot for it, searched in rings outwards from the
+   * middle of the room. The spot leaves room for chairs, stays clear of what's placed and is visible on screen.
+   */
+  const findTableSpot = (avoid?: { left: number; top: number; right: number; bottom: number }): DemoSpot | null => {
+    const stage = stageRef.current
+    if (!stage) return null
+    const tables = catalogItems.filter((i) => i.category === 'tables' && getTableChairConfig(i.name).acceptsChairs)
+    const item = tables.find((i) => i.name === 'Round Dinner Table (180cm)')
+      ?? tables.find((i) => getTableChairConfig(i.name).maxChairs >= 8)
+      ?? tables[0]
+    if (!item) return null
+    const chairs = Math.min(8, getTableChairConfig(item.name).maxChairs)
+    const w = item.width_cm ?? 50
+    const d = item.depth_cm ?? 50
+    const chairRoom = 70
+    const itemById = new Map(catalogItems.map((i) => [i.id, i]))
+    const placed = layoutObjects.map((o) => {
+      const it = itemById.get(o.catalogItemId)
+      return { x: o.positionCm.x, y: o.positionCm.y, r: Math.max(it?.width_cm ?? 50, it?.depth_cm ?? 50) / 2 }
+    })
+    const need = Math.max(w, d) / 2 + chairRoom
+    const xs = effectiveBoundaryCm.map((p) => p.x)
+    const ys = effectiveBoundaryCm.map((p) => p.y)
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
+    const box = stage.container().getBoundingClientRect()
+    const inset = 40
+    for (let r = 0; r <= span; r += 50) {
+      const n = r === 0 ? 1 : Math.max(8, Math.round((2 * Math.PI * r) / 50))
+      for (let k = 0; k < n; k++) {
+        const a = (2 * Math.PI * k) / n
+        const cm = { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) }
+        const roomy = getFootprintCorners(cm, w + 2 * chairRoom, d + 2 * chairRoom, 0)
+        if (!validateFootprint(roomy, effectiveBoundaryCm, obstacles).valid) continue
+        if (placed.some((p) => Math.hypot(p.x - cm.x, p.y - cm.y) < need + p.r)) continue
+        const client = {
+          x: box.left + stagePosRef.current.x + (cmToPixels(cm.x, BASE_SCALE) + roomOffsetX) * zoomRef.current,
+          y: box.top + stagePosRef.current.y + (cmToPixels(cm.y, BASE_SCALE) + roomOffsetY) * zoomRef.current,
+        }
+        if (client.x < box.left + inset || client.x > box.right - inset || client.y < box.top + inset || client.y > box.bottom - inset) continue
+        if (avoid && client.x > avoid.left - 30 && client.x < avoid.right + 30 && client.y > avoid.top - 30 && client.y < avoid.bottom + 30) continue
+        return { item, chairs, cm, client }
+      }
+    }
+    return null
+  }
+
+  // The tour's "place a table" demo works through these (lib/tour/bridge.ts). Refreshed every render so they see current state.
+  useEffect(() => {
+    if (viewOnly || isGuestMode || zoneMode) return
+    setCanvasBridge({ findTableSpot, placeAt: placeCatalogItem })
+    return () => setCanvasBridge(null)
+  })
 
   return (
     <div className="relative w-full h-full">

@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-tour-refresh',
+    date: '2026-12-01',
+    title: 'Guided tour: updated, and it shows you how',
+    roles: ['planner'],
+    items: [
+      'The tour now covers Couple access, Team Tasks, the RSVP page on the day and Live Day, and lists every card on the project hub. It is shorter: 14 steps.',
+      'On the practice project the tour places a table and adds a guest by itself, with a pointer you can follow, so you see exactly how it is done.',
+    ],
+  },
+  {
     id: '2026-12-01-couple-notices',
     date: '2026-12-01',
     title: 'See what the couple changed',

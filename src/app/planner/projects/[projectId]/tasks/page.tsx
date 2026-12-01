@@ -49,15 +49,17 @@ export default async function ProjectTasksPage({ params, searchParams }: { param
           <p className="text-sm text-gray-500 mt-0.5">{ctx.planner.role === 'member' ? t('subtitleMember') : t('subtitleLead')}</p>
         </div>
         {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{t('loadError', { message: error.message })}</p>}
-        <TaskBoard
-          initialTasks={toTaskViews((tasks ?? []) as (DbProjectTask & { project_task_categories: { category_id: string }[] })[])}
-          categories={(categories ?? []) as DbTeamCategory[]}
-          vendors={(vendors ?? []) as DbTeamVendor[]}
-          people={(people ?? []) as { id: string; name: string }[]}
-          me={{ id: ctx.planner.id, userId: ctx.userId, role: ctx.planner.role }}
-          initialOpenId={typeof openTask === 'string' ? openTask : null}
-          projects={access === 'edit' ? [{ id: projectId, title }] : []}
-        />
+        <div data-tour="tasks-board">
+          <TaskBoard
+            initialTasks={toTaskViews((tasks ?? []) as (DbProjectTask & { project_task_categories: { category_id: string }[] })[])}
+            categories={(categories ?? []) as DbTeamCategory[]}
+            vendors={(vendors ?? []) as DbTeamVendor[]}
+            people={(people ?? []) as { id: string; name: string }[]}
+            me={{ id: ctx.planner.id, userId: ctx.userId, role: ctx.planner.role }}
+            initialOpenId={typeof openTask === 'string' ? openTask : null}
+            projects={access === 'edit' ? [{ id: projectId, title }] : []}
+          />
+        </div>
       </div>
     </main>
   )

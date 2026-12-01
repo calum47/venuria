@@ -8,6 +8,7 @@ import type { PlannerRole } from '@/lib/supabase/plannerContext'
 import { START_TOUR_EVENT, TOUR_STEPS, tourText, type TourCtx, type TourStep } from '@/lib/tour/steps'
 import { getOrCreateTourProject } from '@/app/planner/tourActions'
 import { useLayoutStore } from '@/stores/layoutStore'
+import { runDemo } from '@/lib/tour/demo'
 
 /** user_metadata key: 'done' or 'skipped'. Stored on the account so it follows the planner across devices. */
 const STATE_KEY = 'planner_tour'
@@ -34,12 +35,39 @@ function unionBox(names: string[]): Box | null {
   return right === -Infinity ? null : { top, left, width: right - left, height: bottom - top }
 }
 
+/** Bold for **x** inside a line of tour text. */
+function inline(s: string) {
+  return s.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i} className="font-medium text-gray-900">{part}</strong> : part))
+}
+
+/** Tour text: one paragraph per line; lines starting with "- " make a bullet list; **x** is bold. `done` colours the first paragraph green. */
+function TourText({ text, done }: { text: string; done: boolean }) {
+  const blocks: (string | string[])[] = []
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    const last = blocks[blocks.length - 1]
+    if (line.startsWith('- ')) {
+      if (Array.isArray(last)) last.push(line.slice(2))
+      else blocks.push([line.slice(2)])
+    } else blocks.push(line)
+  }
+  return (
+    <div className="mt-1 space-y-2 text-sm text-gray-600">
+      {blocks.map((b, i) => (Array.isArray(b)
+        ? <ul key={i} className="list-disc space-y-1 pl-4">{b.map((li, j) => <li key={j}>{inline(li)}</li>)}</ul>
+        : <p key={i} className={done && i === 0 ? 'text-green-700' : undefined}>{inline(b)}</p>))}
+    </div>
+  )
+}
+
 /**
  * Guided tour for planners, mounted once in the root layout so it survives navigation.
  * - Offered once on /planner to a planner who never answered (stored in user_metadata); restartable from Settings via START_TOUR_EVENT.
  * - Starting asks the server for a project: the planner's latest own, or a new practice project (see tourActions.ts).
  * - Each step has a route; the tour navigates, waits for the spotlight target, and skips the step if it never appears.
  * - Interactive steps (place a table, add a guest) exist only on the practice project; elsewhere they just explain, so a real project is never changed.
+ *   There the tour first does the step itself with a pretend cursor (lib/tour/demo.ts); if that can't run, it asks the planner to try.
  */
 export default function TourGuide() {
   const t = useTranslations('Tour')
@@ -51,8 +79,13 @@ export default function TourGuide() {
   const [box, setBox] = useState<Box | null>(null)
   const [actionDone, setActionDone] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  /** The current step's demo: running (pretend cursor at work) or failed (the planner is asked to try instead). */
+  const [demo, setDemo] = useState<'idle' | 'running' | 'failed'>('idle')
   const offerChecked = useRef(false)
   const direction = useRef(1)
+  /** Steps whose action is already done in this run: going back to one shows it done instead of repeating the demo. */
+  const doneSteps = useRef(new Set<string>())
+  const actionDoneRef = useRef(false)
 
   const step = run ? run.steps[run.index] : null
   const interactive = !!(run?.ctx.sample && step?.action)
@@ -78,7 +111,8 @@ export default function TourGuide() {
     direction.current = delta < 0 ? -1 : 1
     setReady(false)
     setBox(null)
-    setActionDone(false)
+    setActionDone(doneSteps.current.has(run.steps[next].id))
+    setDemo('idle')
     setRun({ ...run, index: next })
   }, [run, finish])
 
@@ -107,10 +141,12 @@ export default function TourGuide() {
       (!s.roles || s.roles.includes(ctx.role)) && (!s.sampleOnly || ctx.sample) && s.path(ctx) !== null)
     if (steps.length === 0) return
     direction.current = 1
+    doneSteps.current = new Set()
     setOffer(false)
     setBox(null)
     setReady(false)
     setActionDone(false)
+    setDemo('idle')
     setRun({ steps, ctx, index: 0 })
   }, [t])
 
@@ -218,6 +254,30 @@ export default function TourGuide() {
   }, [ready, interactive, actionDone, step, run])
 
   useEffect(() => {
+    actionDoneRef.current = actionDone
+    if (actionDone && step) doneSteps.current.add(step.id)
+  }, [actionDone, step])
+
+  // Practice project: the tour does the step itself once, with the pretend cursor, after a moment to read the card.
+  // Not keyed on actionDone/demo, so finishing the action (e.g. the table appears) doesn't stop the demo halfway.
+  useEffect(() => {
+    const kind = step?.action?.demo
+    if (!ready || !interactive || !kind || !step || doneSteps.current.has(step.id)) return
+    const ctrl = new AbortController()
+    let fallback = 0
+    const timer = window.setTimeout(async () => {
+      setDemo('running')
+      const ok = await runDemo(kind, ctrl.signal, { guestName: t('demoGuest') })
+      if (ctrl.signal.aborted) return
+      if (!ok) { setDemo(actionDoneRef.current ? 'idle' : 'failed'); return }
+      setDemo('idle')
+      // The action watcher marks it done. If nothing shows up (e.g. the save failed), let the planner try instead.
+      fallback = window.setTimeout(() => { if (!actionDoneRef.current) setDemo('failed') }, 5000)
+    }, 900)
+    return () => { ctrl.abort(); window.clearTimeout(timer); window.clearTimeout(fallback) }
+  }, [ready, interactive, step, t])
+
+  useEffect(() => {
     if (!run) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') finish('skipped')
@@ -250,7 +310,7 @@ export default function TourGuide() {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const mobile = vw < 640
-  const W = Math.min(360, vw - 24)
+  const W = Math.min(380, vw - 24)
   const pad = 6
   let cardStyle: React.CSSProperties
   if (mobile) {
@@ -270,9 +330,14 @@ export default function TourGuide() {
     cardStyle = { left: Math.max(12, vw / 2 - W / 2), bottom: 24, width: W }
   }
 
+  // Long cards (e.g. the hub list) scroll inside the card rather than off the screen.
+  const edge = typeof cardStyle.top === 'number' ? cardStyle.top : typeof cardStyle.bottom === 'number' ? cardStyle.bottom : 12
+  cardStyle = { ...cardStyle, maxHeight: vh - edge - 12 }
+
   const last = run.index === run.steps.length - 1
   const waiting = interactive && !actionDone
-  const { title, text } = tourText(t, step, { sample: run.ctx.sample, interactive, actionDone })
+  const demoRunning = interactive && demo === 'running'
+  const { title, text } = tourText(t, step, { sample: run.ctx.sample, interactive, actionDone, demoFailed: demo === 'failed' })
   // Interactive steps keep the page clickable and sit under the app's own dialogs (z-50), e.g. the chair-count popup.
   const dimZ = interactive ? 'z-[45]' : 'z-[70]'
 
@@ -280,6 +345,8 @@ export default function TourGuide() {
     <>
       {/* Info steps block clicks on the page; interactive steps leave it usable. */}
       {!interactive && <div className="fixed inset-0 z-[70]" aria-hidden="true" />}
+      {/* While the demo runs, the page can't be clicked (the tour card still can), so nothing interferes with it. */}
+      {demoRunning && <div className="fixed inset-0 z-[60] cursor-wait" aria-hidden="true" />}
       {box ? (
         <div
           className={`pointer-events-none fixed ${dimZ} rounded-xl transition-all duration-150`}
@@ -289,10 +356,10 @@ export default function TourGuide() {
       ) : (
         <div className={`pointer-events-none fixed inset-0 ${dimZ} bg-slate-900/55`} aria-hidden="true" />
       )}
-      <div className="fixed z-[71] rounded-xl bg-white p-4 shadow-2xl" style={cardStyle} role="dialog" aria-live="polite" aria-label={title}>
+      <div data-tour-card className="fixed z-[71] overflow-y-auto rounded-xl bg-white p-4 shadow-2xl" style={cardStyle} role="dialog" aria-live="polite" aria-label={title}>
         <p className="text-[11px] uppercase tracking-wide text-gray-400">{t('stepOf', { n: run.index + 1, total: run.steps.length })}</p>
         <h3 className="mt-1 text-base font-semibold text-gray-900">{title}</h3>
-        <p className={`mt-1 text-sm ${interactive && actionDone ? 'text-green-700' : 'text-gray-600'}`}>{text}</p>
+        <TourText text={text} done={interactive && actionDone} />
         <div className="mt-4 flex items-center gap-2">
           <button type="button" onClick={() => finish('skipped')} className="rounded-lg px-2 py-1.5 text-sm text-gray-500 hover:bg-gray-100">{t('skipTour')}</button>
           <div className="ml-auto flex items-center gap-2">

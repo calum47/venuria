@@ -12,6 +12,12 @@ export type TourCtx = { role: PlannerRole; projectId: string | null; sample: boo
 export type TourAction = {
   /** object-placed: something new appears on the floor plan. guest-added: the project's guest count goes up. */
   until: 'object-placed' | 'guest-added'
+  /**
+   * The tour does it itself with a pretend cursor, so the planner sees how (see lib/tour/demo.ts):
+   * place-table drags a table from the catalogue onto the map and picks the chairs; add-guest types a name and adds it.
+   * If the demo can't run (e.g. no free spot on the map), the step falls back to asking the planner to try (`<id>Try`).
+   */
+  demo?: 'place-table' | 'add-guest'
 }
 
 export type TourStep = {
@@ -34,11 +40,16 @@ export type TourStep = {
 
 /**
  * The words of a step live in messages (namespace "Tour"), under keys built from the step id:
- * `<id>Title`, `<id>Body`, `<id>Sample` (practice-project wording), `<id>Do` / `<id>Done` (interactive steps).
+ * `<id>Title`, `<id>Body`, `<id>Sample` (practice-project wording), and for interactive steps
+ * `<id>Do` (while the demo runs), `<id>Try` (demo couldn't run: the planner does it) and `<id>Done`.
+ * Text format (see TourText in TourGuide): one paragraph per line, lines starting with "- " form a bullet list, **x** is bold.
  */
-export function tourText(t: Tr, step: TourStep, opts: { sample: boolean; interactive: boolean; actionDone: boolean }) {
+export function tourText(t: Tr, step: TourStep, opts: { sample: boolean; interactive: boolean; actionDone: boolean; demoFailed?: boolean }) {
   const title = t(`${step.id}Title`)
-  if (opts.interactive && step.action) return { title, text: t(opts.actionDone ? `${step.id}Done` : `${step.id}Do`) }
+  if (opts.interactive && step.action) {
+    const key = opts.actionDone ? 'Done' : opts.demoFailed || !step.action.demo ? 'Try' : 'Do'
+    return { title, text: t(`${step.id}${key}`) }
+  }
   if (opts.sample && step.hasSampleBody) return { title, text: t(`${step.id}Sample`) }
   return { title, text: t(`${step.id}Body`) }
 }
@@ -63,16 +74,14 @@ export const TOUR_STEPS: TourStep[] = [
     hasSampleBody: true,
   },
   {
+    id: 'coupleAccess', path: project(), target: 'couple-access', centerIfMissing: true,
+  },
+  {
     id: 'placeTable', path: editor(), target: ['catalog', 'canvas'],
-    action: {
-      until: 'object-placed',
-    },
+    action: { until: 'object-placed', demo: 'place-table' },
   },
   {
-    id: 'canvas', path: editor(), target: 'canvas',
-  },
-  {
-    id: 'roomsCapacity', path: editor(), target: ['rooms', 'capacity'],
+    id: 'editTables', path: editor(), target: 'canvas',
   },
   {
     id: 'autoArrange', path: editor(), target: 'auto-arrange',
@@ -81,16 +90,8 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'seatingZones', path: editor(), target: ['seating', 'zones'],
   },
   {
-    id: 'export', path: editor(), target: ['summary-link', 'export-jpg'],
-  },
-  {
-    id: 'addGuests', path: project('/guests'), target: 'guests-add',
-    action: {
-      until: 'guest-added',
-    },
-  },
-  {
-    id: 'rsvp', path: project('/guests'), target: 'rsvp-panel',
+    id: 'guests', path: project('/guests'), target: ['guests-add', 'rsvp-panel'],
+    action: { until: 'guest-added', demo: 'add-guest' },
   },
   {
     id: 'payments', path: project('/payments'),
@@ -100,14 +101,10 @@ export const TOUR_STEPS: TourStep[] = [
     hasSampleBody: true,
   },
   {
-    id: 'rundown', path: project('/rundown'), target: 'rundown-list', centerIfMissing: true,
-    hasSampleBody: true,
+    id: 'tasks', path: project('/tasks'), target: 'tasks-board', centerIfMissing: true,
   },
   {
     id: 'stock', path: fixed('/planner/stock'),
-  },
-  {
-    id: 'team', path: fixed('/planner/team'), roles: ['manager', 'lead'],
   },
   {
     id: 'settings', path: fixed('/planner/settings'), target: 'replay-tour', centerIfMissing: true,

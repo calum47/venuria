@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-tour-refresh': {
+    title: 'Recorrido guiado: actualizado, y te enseña cómo se hace',
+    items: [
+      'El recorrido cubre ahora el Acceso de la pareja, las Tareas del equipo, la página de RSVP el mismo día y el Día en directo, y explica cada tarjeta del panel del proyecto. Es más corto: 14 pasos.',
+      'En el proyecto de práctica, el recorrido coloca una mesa y añade un invitado por sí solo, con un puntero que puedes seguir, para que veas exactamente cómo se hace.',
+    ],
+  },
   '2026-12-01-couple-notices': {
     title: 'Ve lo que cambió la pareja',
     items: [

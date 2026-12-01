@@ -210,11 +210,13 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
         )}
 
         {!viewOnly && (
-          <CoupleAccessCard
-            projectId={projectId}
-            suggestion={usernameSuggestion}
-            account={coupleRow ? { username: coupleRow.username as string, passwordSet: !!coupleRow.password_set_at, linkValidUntil: (coupleRow.invite_expires_at as string | null) ?? null } : null}
-          />
+          <div data-tour="couple-access">
+            <CoupleAccessCard
+              projectId={projectId}
+              suggestion={usernameSuggestion}
+              account={coupleRow ? { username: coupleRow.username as string, passwordSet: !!coupleRow.password_set_at, linkValidUntil: (coupleRow.invite_expires_at as string | null) ?? null } : null}
+            />
+          </div>
         )}
 
         {!viewOnly && <ProjectOrders
