@@ -19,6 +19,8 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Buscador de mesas: los invitados escriben su nombre y ven su mesa, su silla y quién se sienta con ellos, además de dónde está la mesa en la sala. Se abre a la hora que elijas y antes muestra «vuelve a mirar a las …».',
       'Nueva página Día en directo (en el panel del proyecto), pensada para el móvil: mueve horas desde cualquier elemento («Cena +20 min»), marca el elemento en curso como terminado, deshaz, y mueve o intercambia invitados entre sillas. Invitados, proveedores y el Guion del día reciben las horas nuevas en aproximadamente un minuto; el plan del Cronograma no cambia.',
       'Cada día del cronograma necesita ahora una fecha, y cada lugar tiene su zona horaria, así que «ahora» es siempre la hora del lugar, nunca la del móvil del invitado.',
+      'Cronograma: marca «Invitados de la boda» en un bloque para mostrarlo a los invitados. Cada día se organiza en columnas (invitados primero, luego una por proveedor y al final «Sin proveedor»); arrastra la cabecera de una columna para reordenarla. Marca «+1 Día siguiente» para algo pasada la medianoche, como un autobús a las 00:30, y se queda en el día de la boda.',
+      'Los ajustes del enlace de confirmación ahora están en pestañas (Respuestas, Página, El día del evento), y Guardar solo aparece cuando hay cambios.',
     ],
   },
   '2026-12-01-rsvp-companions': {

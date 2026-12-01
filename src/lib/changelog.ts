@@ -40,6 +40,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Seat finder: guests type their name and see their table, their seat and who sits with them, plus where the table is in the room. It opens at the time you set and shows "check back at …" before that.',
       'New Live day page (on the project hub), made for your phone: move times from any item on ("Dinner +20 min"), mark the running item as finished now, undo, and move or swap guests between seats. Guests, vendors and the run-down get the new times within about a minute; the Timetable plan itself is never changed.',
       'Each timetable day now needs a date, and each venue has a time zone, so "now" is always the venue\'s time, never the guest\'s phone.',
+      'Timetable: tick "Wedding guests" on a block to show it to guests. Each day is laid out in columns (guests first, then one per vendor, then "No vendor"); drag a column header to reorder. Tick "+1 Next day" for something after midnight, like a bus at 00:30, to keep it on the wedding day.',
+      'The RSVP setup is now split into tabs (Answers, Page, On the day), and Save only appears when something changed.',
     ],
   },
   {
