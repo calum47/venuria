@@ -775,7 +775,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'ba
   return (
     <div className="px-4 py-3">
       <p className="text-[11px] uppercase tracking-wide text-gray-500">{label}</p>
-      <p className={`mt-0.5 font-serif text-2xl tabular-nums lining-nums ${tone === 'bad' ? 'text-red-600' : 'text-gray-900'}`}>{value}</p>
+      <p className={`mt-0.5 font-serif font-semibold text-2xl tabular-nums lining-nums ${tone === 'bad' ? 'text-red-600' : 'text-gray-900'}`}>{value}</p>
     </div>
   )
 }

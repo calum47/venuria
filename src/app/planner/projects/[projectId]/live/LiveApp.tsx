@@ -168,7 +168,7 @@ export default function LiveApp(p: Props) {
         <div className="min-w-0 flex-1">
           <p className="text-[11px] uppercase tracking-[0.2em] text-brand-700">{day ? dayLabel(day) : ''}</p>
           {isToday && nowMin !== null ? (
-            <p className="mt-1 flex items-center gap-2 font-serif text-4xl tabular-nums text-gray-900">
+            <p className="mt-1 flex items-center gap-2 font-serif font-semibold text-4xl tabular-nums lining-nums text-gray-900">
               <span className="relative flex h-2.5 w-2.5" aria-hidden>
                 <span className="absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-60 motion-safe:animate-ping" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-600" />

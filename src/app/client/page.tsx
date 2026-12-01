@@ -100,7 +100,7 @@ export default async function CoupleHomePage() {
               <span className="font-serif text-3xl text-brand-800">{t('todayIsTheDay')}</span>
             ) : (
               <>
-                <span className="block font-serif text-6xl tabular-nums leading-none text-brand-800">{left}</span>
+                <span className="block font-serif font-semibold text-6xl tabular-nums lining-nums leading-none text-brand-800">{left}</span>
                 <span className="mt-1 block text-sm text-gray-500">{t('daysToGo', { count: left })}</span>
               </>
             )}
@@ -128,7 +128,7 @@ export default async function CoupleHomePage() {
                     <span className={`inline-block h-2 w-2 rounded-full ${s.dot}`} />
                     {t(s.key)}
                   </dt>
-                  <dd className="mt-0.5 font-serif text-3xl tabular-nums text-gray-900">{s.n}</dd>
+                  <dd className="mt-0.5 font-serif font-semibold text-3xl tabular-nums lining-nums text-gray-900">{s.n}</dd>
                 </div>
               ))}
             </dl>

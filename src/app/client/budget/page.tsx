@@ -38,7 +38,7 @@ export default async function CoupleBudgetPage() {
       <PageHeader title={t('budgetTitle')} />
       <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
         <p className="text-xs uppercase tracking-[0.2em] text-gray-500">{tb('totalBudget')}</p>
-        <p className="mt-1 font-serif text-5xl tabular-nums text-gray-900">{project.budgetTotal === null ? '—' : money(project.budgetTotal)}</p>
+        <p className="mt-1 font-serif font-semibold text-5xl tabular-nums lining-nums text-gray-900">{project.budgetTotal === null ? '—' : money(project.budgetTotal)}</p>
         <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-gray-100" aria-hidden>
           <span className="h-full bg-brand-600" style={{ width: w(figures.paid) }} />
           <span className="h-full bg-brand-300" style={{ width: w(figures.planned) }} />

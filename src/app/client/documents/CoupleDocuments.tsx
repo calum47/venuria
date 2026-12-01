@@ -121,11 +121,11 @@ export default function CoupleDocuments({ payments, docs, summary, today }: { pa
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-gray-200 bg-white p-4">
             <dt className="text-[11px] uppercase tracking-wide text-gray-500">{t('sharedToPay')}</dt>
-            <dd className="mt-1 font-serif text-3xl tabular-nums text-gray-900">{summary.toPay}</dd>
+            <dd className="mt-1 font-serif font-semibold text-3xl tabular-nums lining-nums text-gray-900">{summary.toPay}</dd>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-4">
             <dt className="text-[11px] uppercase tracking-wide text-gray-500">{t('sharedPaid')}</dt>
-            <dd className="mt-1 font-serif text-3xl tabular-nums text-gray-900">{summary.paid}</dd>
+            <dd className="mt-1 font-serif font-semibold text-3xl tabular-nums lining-nums text-gray-900">{summary.paid}</dd>
           </div>
         </dl>
       )}

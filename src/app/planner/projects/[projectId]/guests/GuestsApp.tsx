@@ -301,7 +301,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                 <span className={`h-2 w-2 rounded-full ${c.tone}`} aria-hidden />
                 {c.label}
               </span>
-              <span className="mt-0.5 block font-serif text-2xl tabular-nums lining-nums text-gray-900">{c.n}</span>
+              <span className="mt-0.5 block font-serif font-semibold text-2xl tabular-nums lining-nums text-gray-900">{c.n}</span>
             </button>
           )
         })}

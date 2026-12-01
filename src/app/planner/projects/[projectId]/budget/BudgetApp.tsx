@@ -115,7 +115,7 @@ export default function BudgetApp({ projectId, teamId, currency, initialTotal, p
                 )}
               </form>
             ) : (
-              <p className="mt-1 font-serif text-5xl text-gray-900 tabular-nums">{money(total ?? 0)}</p>
+              <p className="mt-1 font-serif font-semibold text-5xl text-gray-900 tabular-nums lining-nums">{money(total ?? 0)}</p>
             )}
             {editingTotal && total === null && <p className="mt-1 text-xs text-gray-500">{t('totalHint')}</p>}
           </div>
@@ -154,7 +154,7 @@ export default function BudgetApp({ projectId, teamId, currency, initialTotal, p
             <div className="relative">
               <Donut slices={pie} total={spent} label={(s) => sliceName(s)} money={money} ariaLabel={t('donutAria')} />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="font-serif text-xl tabular-nums text-gray-900">{money(spent)}</span>
+                <span className="font-serif font-semibold text-xl tabular-nums lining-nums text-gray-900">{money(spent)}</span>
                 <span className="text-[11px] uppercase tracking-wide text-gray-500">{t('committed')}</span>
               </div>
             </div>
