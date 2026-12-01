@@ -2674,5 +2674,10 @@
     "seating_unassigned": "Quitó el sitio a {name}",
     "more": "…y {count} más",
     "gotIt": "Entendido"
+  },
+  "Auth": {
+    "feature1": "Planos y distribución de mesas, en 2D",
+    "feature2": "Lista de invitados y RSVP en un solo enlace",
+    "feature3": "Cronograma, pagos y el propio día"
   }
 }

@@ -2674,5 +2674,10 @@
     "seating_unassigned": "Took {name} off their seat",
     "more": "…and {count} more",
     "gotIt": "Got it"
+  },
+  "Auth": {
+    "feature1": "Floor plans and seating, in 2D",
+    "feature2": "Guest list and RSVP in one link",
+    "feature3": "Timetable, payments and the day itself"
   }
 }
