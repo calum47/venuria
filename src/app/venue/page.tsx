@@ -38,7 +38,7 @@ export default async function VenuePage() {
     <div className="flex min-h-screen flex-col bg-gray-50">
       <VenueHeader venueName={venueName ?? null} />
       <main className="flex-1 px-4 py-10 sm:px-6">
-        <div className="mx-auto max-w-5xl space-y-5">
+        <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-5">
           <div>
             <h1 className="text-3xl font-semibold text-gray-900">{venueName ?? t('venueManager')}</h1>
             <p className="mt-1 text-sm text-gray-500">{t('venueManager')} · {user.email}</p>

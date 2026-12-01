@@ -778,7 +778,7 @@ function GuestPanel(p: PanelProps) {
   return (
     <>
       <div className="fixed inset-0 z-30 bg-black/20" onClick={() => { if (!dirty) p.onClose() }} aria-hidden="true" />
-      <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 w-full max-w-md overflow-y-auto rounded-l-2xl border-l border-gray-200 bg-white p-5 shadow-xl">
+      <aside role="dialog" aria-label={t('detailsFor', { name: guest.name })} className="fixed inset-y-0 right-0 z-40 w-full max-w-md 3xl:max-w-xl overflow-y-auto rounded-l-2xl border-l border-gray-200 bg-white p-5 shadow-xl">
         <div className="flex items-center gap-4">
           <Avatar name={guest.name} url={p.photoUrl} size={96} />
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-gray-900">{guest.name}</h2>

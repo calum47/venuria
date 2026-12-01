@@ -38,7 +38,7 @@ export default async function DietsPage({ params }: { params: Promise<Params> })
 
   return (
     <main className="px-4 py-10 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-5">
+      <div className="max-w-5xl 3xl:max-w-[88rem] mx-auto space-y-5">
         <div>
           <Link href={`/planner/projects/${projectId}/guests`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
           <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>

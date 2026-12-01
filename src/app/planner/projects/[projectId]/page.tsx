@@ -144,7 +144,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   return (
     <main className="px-4 sm:px-6 py-10">
-      <div className="max-w-5xl mx-auto space-y-7">
+      <div className="max-w-5xl 3xl:max-w-[88rem] mx-auto space-y-7">
         <div>
           <Link href="/planner" className="text-sm text-gray-500 hover:text-gray-900">{th('backToProjects')}</Link>
           <h1 className="mt-3 text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>

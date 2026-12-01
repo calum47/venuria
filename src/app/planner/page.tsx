@@ -136,7 +136,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="px-4 sm:px-6 py-10">
-      <div className="max-w-4xl mx-auto space-y-7">
+      <div className="max-w-4xl 3xl:max-w-[80rem] mx-auto space-y-7">
         <h1 className="text-3xl font-semibold text-gray-900">{tx('myProjects')}</h1>
 
         {noticeParts.length > 0 && (

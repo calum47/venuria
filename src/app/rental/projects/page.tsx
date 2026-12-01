@@ -37,7 +37,7 @@ export default async function VendorProjectsPage() {
   return (
     <VendorShell ctx={ctx}>
       <main className="px-4 py-10 sm:px-6">
-        <div className="mx-auto max-w-4xl space-y-5">
+        <div className="mx-auto max-w-4xl 3xl:max-w-[80rem] space-y-5">
           <div>
             <h1 className="text-3xl font-semibold text-gray-900">{t('title')}</h1>
             <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>

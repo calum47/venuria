@@ -30,7 +30,7 @@ export default async function VendorProjectHubPage({ params }: { params: Promise
   return (
     <VendorShell ctx={ctx}>
       <main className="px-4 sm:px-6 py-10">
-        <div className="max-w-5xl mx-auto space-y-7">
+        <div className="max-w-5xl 3xl:max-w-[88rem] mx-auto space-y-7">
           <div>
             <Link href="/rental/projects" className="text-sm text-gray-500 hover:text-gray-900">{t('backToProjects')}</Link>
             <h1 className="mt-3 text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venue)}</h1>

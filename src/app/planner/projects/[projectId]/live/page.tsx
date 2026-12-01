@@ -68,7 +68,7 @@ export default async function LivePage({ params }: { params: Promise<Params> }) 
 
   return (
     <main className="px-3 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="mx-auto max-w-6xl 3xl:max-w-[100rem] space-y-5">
         <div>
           <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>

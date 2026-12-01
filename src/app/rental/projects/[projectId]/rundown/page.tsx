@@ -37,7 +37,7 @@ export default async function VendorRundownPage({ params }: { params: Promise<{ 
   return (
     <VendorShell ctx={ctx}>
       <main className="p-8 print:p-0">
-        <div className="max-w-4xl mx-auto space-y-6">
+        <div className="max-w-4xl 3xl:max-w-[80rem] mx-auto space-y-6">
           <div className="print:hidden">
             <Link href={`/rental/projects/${projectId}/timetable`} className="text-sm text-gray-500 hover:text-gray-900">{t('backToTimetable')}</Link>
             <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('rundownTitle')}</h1>

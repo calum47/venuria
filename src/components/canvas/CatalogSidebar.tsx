@@ -48,7 +48,7 @@ export default function CatalogSidebar({ catalogItems }: Props) {
   })
 
   return (
-    <div className="w-64 h-full bg-white border-r border-gray-200 flex flex-col">
+    <div className="w-64 3xl:w-72 h-full bg-white border-r border-gray-200 flex flex-col">
 
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 flex items-baseline justify-between">

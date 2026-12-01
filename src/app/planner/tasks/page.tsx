@@ -45,7 +45,7 @@ export default async function MyTasksPage() {
 
   return (
     <main className="px-4 py-10 sm:px-6">
-      <div className="max-w-6xl mx-auto space-y-5">
+      <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-gray-900">{t('myTasks')}</h1>
           <p className="text-sm text-gray-500 mt-0.5">{t('myTasksSubtitle')}</p>

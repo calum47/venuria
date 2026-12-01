@@ -196,7 +196,7 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
   )
 
   return (
-    <div className="w-72 h-full bg-white border-l border-gray-200 flex flex-col">
+    <div className="w-72 3xl:w-80 h-full bg-white border-l border-gray-200 flex flex-col">
 
       {/* Header: what is selected, its size, and (for tables) its label */}
       <div className="px-4 pt-4 pb-3 border-b border-gray-200 space-y-2">

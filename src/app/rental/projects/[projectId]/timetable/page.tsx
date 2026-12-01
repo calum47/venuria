@@ -37,7 +37,7 @@ export default async function VendorTimetablePage({ params }: { params: Promise<
   return (
     <VendorShell ctx={ctx}>
       <main className="p-8">
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <Link href={`/rental/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>

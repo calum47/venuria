@@ -113,7 +113,8 @@ export default function FloorPlanCanvas({
 
   const { getGuestForChair } = useGuestStore()
 
-  const [stageSize, setStageSize] = useState({ width: 800, height: 600 })
+  // 0 until the container is measured, so the first fit uses the real canvas size (not a guess, which left the map small in a corner).
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 })
   const [zoom, setZoom] = useState(1)
   const [stagePos, setStagePos] = useState({ x: 0, y: 0 })
   const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null)
@@ -195,23 +196,33 @@ export default function FloorPlanCanvas({
     return () => ro.disconnect()
   }, [])
 
+  // The view as last fitted, to tell whether the person has zoomed or panned since.
+  const lastFit = useRef<{ zoom: number; x: number; y: number } | null>(null)
+
   // Zoom and position that show the whole room, centred and as large as the canvas allows.
   const fitToScreen = useCallback(() => {
     if (stageSize.width < 50 || stageSize.height < 50) return
     const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.min(stageSize.width / totalWidth, stageSize.height / totalHeight)))
+    const pos = { x: (stageSize.width - totalWidth * z) / 2, y: (stageSize.height - totalHeight * z) / 2 }
+    lastFit.current = { zoom: z, ...pos }
     setZoom(z)
-    setStagePos({ x: (stageSize.width - totalWidth * z) / 2, y: (stageSize.height - totalHeight * z) / 2 })
+    setStagePos(pos)
     onZoomChange?.(z)
   }, [stageSize.width, stageSize.height, totalWidth, totalHeight, onZoomChange])
 
-  // Fit once when a room is first shown (and again if the person switches room); after that the view is theirs.
+  // Fit when a room is first shown (and again if the person switches room). While the view is still the fitted one
+  // (no zoom or pan yet), a change in canvas size fits again: a bigger window, or a side panel opening or closing.
+  // Once the person zooms or pans, the view is theirs.
   const fittedKey = useRef<string | null>(null)
   useEffect(() => {
     const key = currentRoom?.id ?? null
-    if (!key || fittedKey.current === key || stageSize.width < 50) return
+    if (!key || stageSize.width < 50 || stageSize.height < 50) return
+    const f = lastFit.current
+    const untouched = !!f && zoomRef.current === f.zoom && stagePosRef.current.x === f.x && stagePosRef.current.y === f.y
+    if (fittedKey.current === key && !untouched) return
     fittedKey.current = key
     fitToScreen()
-  }, [currentRoom?.id, stageSize.width, fitToScreen])
+  }, [currentRoom?.id, stageSize.width, stageSize.height, fitToScreen])
 
   useEffect(() => {
     if (!transformerRef.current || !stageRef.current) return

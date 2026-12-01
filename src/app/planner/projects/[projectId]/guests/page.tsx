@@ -112,7 +112,7 @@ export default async function GuestsPage({
 
   return (
     <main className="px-4 py-10 sm:px-6">
-      <div className="max-w-6xl mx-auto space-y-5">
+      <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <div>
           <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-2">

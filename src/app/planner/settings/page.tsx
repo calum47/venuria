@@ -70,7 +70,7 @@ export default async function SettingsPage() {
 
   return (
     <main className="px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-5">
         <h1 className="text-3xl font-semibold text-gray-900">{t('settings')}</h1>
         <SettingsForms
           plannerName={ctx.planner.name}

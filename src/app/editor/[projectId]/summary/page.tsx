@@ -246,7 +246,7 @@ function SummaryShell({
   const t = useTranslations('Summary')
   return (
     <main className="min-h-screen bg-gray-50 px-4 sm:px-6 py-10">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl 3xl:max-w-[88rem] mx-auto">
         <Link href={`/editor/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">
           {t('backToEditor')}
         </Link>

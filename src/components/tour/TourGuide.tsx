@@ -312,7 +312,9 @@ export default function TourGuide() {
   const vw = window.innerWidth
   const vh = window.innerHeight
   const mobile = vw < 640
-  const W = Math.min(380, vw - 24)
+  // Card width in rem terms, so it grows with the rest of the app on big screens (globals.css).
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
+  const W = Math.min(380 * rem, vw - 24)
   const pad = 6
   let cardStyle: React.CSSProperties
   if (mobile) {

@@ -28,7 +28,7 @@ export function BellButton({ count, label, expanded, onClick }: { count: number;
 /** The dropdown: rounded card, a title row, the sections, and the "how it works" text folded away. */
 export function BellPanel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-lg">
+    <div className="absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(21rem,calc(100vw-2rem))] 3xl:w-[24rem] overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-lg">
       <p className="px-4 pb-1 pt-3 text-sm font-medium text-gray-900">{title}</p>
       {children}
       {hint && (

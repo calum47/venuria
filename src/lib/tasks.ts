@@ -1,6 +1,7 @@
 // Tasks (migration 076). Every task belongs to a project and one team member.
 
-export const TASK_STATUSES = ['new', 'in_progress', 'waiting_vendor', 'waiting_couple', 'done'] as const
+// 'updated': someone other than the assignee wrote on it (migration 082 moves it there; it was 'in_progress' before).
+export const TASK_STATUSES = ['new', 'updated', 'waiting_vendor', 'waiting_couple', 'done'] as const
 export type TaskStatus = (typeof TASK_STATUSES)[number]
 
 export type DbProjectTask = {

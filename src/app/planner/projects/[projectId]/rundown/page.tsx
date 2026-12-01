@@ -75,7 +75,7 @@ export default async function RundownPage({ params }: { params: Promise<Params> 
 
   return (
     <main className="px-4 py-10 sm:px-6 print:p-0">
-      <div className="max-w-4xl mx-auto space-y-5">
+      <div className="max-w-4xl 3xl:max-w-[80rem] mx-auto space-y-5">
         <div className="print:hidden">
           <Link href={`/planner/projects/${projectId}/timetable`} className="text-sm text-gray-500 hover:text-gray-900">{t('backToTimetable')}</Link>
           <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('rundownTitle')}</h1>

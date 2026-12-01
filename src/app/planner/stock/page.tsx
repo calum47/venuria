@@ -22,7 +22,7 @@ export default async function StockPage() {
 
   return (
     <main className="px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-5xl space-y-5">
+      <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-5">
         <div>
           <h1 className="text-3xl font-semibold text-gray-900">{t('myStock')}</h1>
           <p className="mt-0.5 text-sm text-gray-500">{t('subtitle', { currency: ctx.team.currency })}</p>

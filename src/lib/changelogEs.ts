@@ -11,6 +11,21 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-tasks-updated-status': {
+    title: 'Tareas: «Actualizada» sustituye a «En curso»',
+    items: [
+      'Cuando alguien que no es la persona asignada escribe una actualización en una tarea, la tarea pasa sola a «Actualizada», desde cualquier estado (una nota en una tarea Hecha la vuelve a abrir). Tus propias actualizaciones en tus tareas no cambian el estado.',
+      'Las tareas que estaban «En curso» ahora están «Actualizada».',
+    ],
+  },
+  '2026-12-01-big-screens-team-stock': {
+    title: 'Pantallas grandes e «Inventario del equipo»',
+    items: [
+      'En monitores grandes (por ejemplo 1440p), las páginas, el texto, los paneles laterales y las ventanas emergentes son más grandes y aprovechan más la pantalla.',
+      'El plano 2D se abre ahora ocupando todo el lienzo, y se vuelve a ajustar cuando se abre o cierra un panel lateral, hasta que tú hagas zoom o lo muevas.',
+      '«Mi inventario» se llama ahora «Inventario del equipo».',
+    ],
+  },
   '2026-12-01-tour-refresh': {
     title: 'Recorrido guiado: actualizado, y te enseña cómo se hace',
     items: [

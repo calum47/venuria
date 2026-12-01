@@ -30,6 +30,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-tasks-updated-status',
+    date: '2026-12-01',
+    title: 'Tasks: "Updated" replaces "In progress"',
+    roles: ['planner'],
+    items: [
+      'When someone other than the person assigned writes an update on a task, the task moves to "Updated" by itself, from any status (a note on a Done task reopens it). Your own updates on your own tasks don\'t change the status.',
+      'Tasks that were "In progress" are now "Updated".',
+    ],
+  },
+  {
+    id: '2026-12-01-big-screens-team-stock',
+    date: '2026-12-01',
+    title: 'Bigger screens, and "Team stock"',
+    roles: ['planner', 'rental', 'venue', 'admin'],
+    items: [
+      'On large monitors (for example 1440p) pages, text, side panels and pop-ups are larger and use more of the screen.',
+      'The 2D map now opens filling the whole canvas, and fits again when a side panel opens or closes, until you zoom or move it yourself.',
+      '"My stock" is now called "Team stock".',
+    ],
+  },
+  {
     id: '2026-12-01-tour-refresh',
     date: '2026-12-01',
     title: 'Guided tour: updated, and it shows you how',

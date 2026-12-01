@@ -18,7 +18,7 @@ const fieldLabel = 'mb-1 block text-[11px] font-medium uppercase tracking-wide t
 
 const STATUS_DOT: Record<TaskStatus, string> = {
   new: 'bg-gray-400',
-  in_progress: 'bg-brand-500',
+  updated: 'bg-brand-500',
   waiting_vendor: 'bg-amber-500',
   waiting_couple: 'bg-amber-300',
   done: 'bg-emerald-600',
@@ -237,7 +237,7 @@ function SidePanel({ title, onClose, closeLabel, children }: { title: string; on
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label={closeLabel} onClick={onClose} className="absolute inset-0 cursor-default bg-gray-900/20" />
-      <aside className="absolute inset-y-0 right-0 flex w-full max-w-lg flex-col bg-white shadow-xl motion-safe:animate-[slideIn_.18s_ease-out]">
+      <aside className="absolute inset-y-0 right-0 flex w-full max-w-lg 3xl:max-w-2xl flex-col bg-white shadow-xl motion-safe:animate-[slideIn_.18s_ease-out]">
         <header className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
           <h2 className="text-lg text-gray-900">{title}</h2>
           <button type="button" onClick={onClose} aria-label={closeLabel} className="rounded-lg px-2 py-1 text-lg leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-700">×</button>
@@ -556,6 +556,10 @@ function TaskDetail({
               const added = await addTaskUpdate(task.id, note)
               setUpdates((cur) => [...(cur ?? []), added])
               setNote('')
+              // The database moves the task to Updated when someone other than the assignee writes (migration 082).
+              if (added.author_id !== task.assignee_id && task.status !== 'updated') {
+                onChange({ ...task, status: 'updated', updated_at: added.created_at })
+              }
             })
           }}
         >
