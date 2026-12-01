@@ -97,8 +97,6 @@ export type DbGuest = {
   rsvp_consent_at: string | null
   /** Added through the link (not on the list) or a plus-one: the planner has not looked at it yet. */
   rsvp_needs_review: boolean
-  /** Old plus-one link (migration 025). Superseded by guest_links (migration 069); kept until the cleanup migration. */
-  plus_one_of: string | null
   // Migration 069
   /** 'rejected': the couple said no to this person; link answers are kept but change nothing. */
   invitation_status: 'invited' | 'rejected'
