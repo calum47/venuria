@@ -2363,7 +2363,10 @@
     "keep": "Mantener",
     "deleteKeepsVendors": "Sus proveedores se mantienen, sin categoría",
     "newCategory": "Categoría nueva",
-    "addCategory": "Añadir"
+    "addCategory": "Añadir",
+    "committed": "comprometido",
+    "committedPct": "{pct}% comprometido",
+    "categoriesTip": "Haz clic en un nombre para renombrarlo; × lo elimina."
   },
   "Tasks": {
     "pageTitle": "Tareas",

@@ -2363,7 +2363,10 @@
     "keep": "Keep",
     "deleteKeepsVendors": "Its vendors stay, with no category",
     "newCategory": "New category",
-    "addCategory": "Add"
+    "addCategory": "Add",
+    "committed": "committed",
+    "committedPct": "{pct}% committed",
+    "categoriesTip": "Click a name to rename it; × deletes it."
   },
   "Tasks": {
     "pageTitle": "Tasks",

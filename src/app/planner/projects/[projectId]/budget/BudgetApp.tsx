@@ -120,61 +120,70 @@ export default function BudgetApp({ projectId, teamId, currency, initialTotal, p
             {editingTotal && total === null && <p className="mt-1 text-xs text-gray-500">{t('totalHint')}</p>}
           </div>
           {!editingTotal && (
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setEditingTotal(true)} className={btn}>{t('editTotal')}</button>
-              <button type="button" onClick={() => saveTotal(true)} disabled={busy === 'total'} className={btn}>{t('clearTotal')}</button>
+            <div className="flex items-center gap-3 text-xs">
+              {total !== null && spent > 0 && <span className="rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-800">{t('committedPct', { pct: Math.round((spent / total) * 100) })}</span>}
+              <button type="button" onClick={() => setEditingTotal(true)} className="text-gray-600 underline-offset-2 hover:text-gray-900 hover:underline">{t('editTotal')}</button>
+              <button type="button" onClick={() => saveTotal(true)} disabled={busy === 'total'} className="text-gray-400 underline-offset-2 hover:text-red-600 hover:underline">{t('clearTotal')}</button>
             </div>
           )}
         </div>
 
-        <div className="flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full bg-gray-100" role="img" aria-label={t('barAria', { paid: money(figures.paid), planned: money(figures.planned) })}>
-          {figures.paid > 0 && <div className="h-full rounded-full bg-gray-900" style={{ width: pct(figures.paid) }} />}
-          {figures.planned > 0 && <div className="h-full rounded-full bg-gray-400" style={{ width: pct(figures.planned) }} />}
-          {figures.remaining !== null && figures.remaining > 0 && <div className="h-full rounded-full bg-brand-100" style={{ width: pct(figures.remaining) }} />}
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-gray-100" role="img" aria-label={t('barAria', { paid: money(figures.paid), planned: money(figures.planned) })}>
+          {figures.paid > 0 && <div className="h-full bg-brand-600" style={{ width: pct(figures.paid) }} />}
+          {figures.planned > 0 && <div className="h-full bg-brand-300" style={{ width: pct(figures.planned) }} />}
         </div>
 
         <dl className="grid grid-cols-3 gap-3">
-          <Figure label={t('paid')} value={money(figures.paid)} swatch="bg-gray-900" />
-          <Figure label={t('planned')} value={money(figures.planned)} swatch="bg-gray-400" />
-          <Figure label={t('remaining')} value={figures.remaining === null ? '—' : money(figures.remaining)} swatch="bg-brand-100" />
+          <Figure label={t('paid')} value={money(figures.paid)} swatch="bg-brand-600" />
+          <Figure label={t('planned')} value={money(figures.planned)} swatch="bg-brand-300" />
+          <Figure label={t('remaining')} value={figures.remaining === null ? '—' : money(figures.remaining)} swatch="bg-gray-200" />
         </dl>
-        <p className="text-xs text-gray-500">{t('explain')}</p>
+        <p className="border-t border-gray-100 pt-3 text-[11px] text-gray-400">{t('explain')}</p>
       </section>
 
       {/* ── By category ── */}
       <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-        <h2 className="text-lg font-medium text-gray-900">{t('byCategory')}</h2>
+        <h2 className="text-2xl text-gray-900">{t('byCategory')}</h2>
         {rows.length === 0 ? (
           <p className="text-sm text-gray-500">
             {t('noPayments')}{' '}
             <Link href={`/planner/projects/${projectId}/payments`} className="text-brand-700 hover:underline">{t('goToPayments')}</Link>
           </p>
         ) : (
-          <div className="grid items-start gap-6 md:grid-cols-[220px_1fr]">
-            <Donut slices={pie} total={spent} label={(s) => sliceName(s)} money={money} ariaLabel={t('donutAria')} />
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500">
-                  <th className="pb-2 font-medium">{t('category')}</th>
-                  <th className="pb-2 text-right font-medium">{t('colTotal')}</th>
-                  <th className="pb-2 text-right font-medium">{t('paid')}</th>
-                  <th className="pb-2 text-right font-medium">{t('share')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="py-1.5 pr-2 text-gray-900">
-                      <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: colourOf(r.id) }} aria-hidden />
-                      {categoryName(r.id)}
-                    </td>
-                    <td className="py-1.5 text-right tabular-nums text-gray-900">{money(r.amount)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-gray-600">{money(r.paid)}</td>
-                    <td className="py-1.5 text-right tabular-nums text-gray-500">{spent > 0 ? `${Math.round((r.amount / spent) * 100)}%` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="grid items-center gap-8 md:grid-cols-[220px_1fr]">
+            <div className="relative">
+              <Donut slices={pie} total={spent} label={(s) => sliceName(s)} money={money} ariaLabel={t('donutAria')} />
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="font-serif text-xl tabular-nums text-gray-900">{money(spent)}</span>
+                <span className="text-[11px] uppercase tracking-wide text-gray-500">{t('committed')}</span>
+              </div>
+            </div>
+            <ul className="space-y-3.5">
+              {rows.map((r) => {
+                const colour = colourOf(r.id)
+                return (
+                  <li key={r.id}>
+                    <div className="flex items-baseline gap-3 text-sm">
+                      <span className="flex min-w-0 flex-1 items-center gap-2 text-gray-900">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colour }} aria-hidden />
+                        <span className="truncate">{categoryName(r.id)}</span>
+                      </span>
+                      <span className="w-10 text-right text-xs tabular-nums text-gray-400">{spent > 0 ? `${Math.round((r.amount / spent) * 100)}%` : '—'}</span>
+                      <span className="w-28 text-right font-medium tabular-nums text-gray-900">{money(r.amount)}</span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-3">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100" aria-hidden>
+                        <div className="flex h-full" style={{ width: `${(r.amount / Math.max(1, ...rows.map((x) => x.amount))) * 100}%` }}>
+                          <span className="h-full" style={{ width: r.amount > 0 ? `${(r.paid / r.amount) * 100}%` : 0, background: colour }} />
+                          <span className="h-full flex-1" style={{ background: `${colour}55` }} />
+                        </div>
+                      </div>
+                      <span className="w-[8.5rem] text-right text-[11px] tabular-nums text-gray-500">{t('paid')} {money(r.paid)}</span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
       </section>
@@ -182,7 +191,7 @@ export default function BudgetApp({ projectId, teamId, currency, initialTotal, p
       {/* ── Things to sort so every payment lands in a category ── */}
       {(vendorsWithoutCategory.length > 0 || unlistedNames.length > 0) && (
         <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-5 sm:p-6">
-          <h2 className="text-lg font-medium text-gray-900">{t('toSort')}</h2>
+          <h2 className="text-2xl text-gray-900">{t('toSort')}</h2>
           {vendorsWithoutCategory.length > 0 && (
             <ul className="space-y-2">
               {vendorsWithoutCategory.map((v) => (
@@ -306,15 +315,20 @@ function CategoryManager({
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
   return (
-    <details className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-      <summary className="cursor-pointer text-lg font-medium text-gray-900">{t('categories')}</summary>
+    <details className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+      <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <span className="text-2xl text-gray-900 [font-family:var(--font-serif)]">{t('categories')}</span>
+        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] tabular-nums text-gray-500">{categories.length}</span>
+        <span className="flex-1" />
+        <span aria-hidden className="text-gray-400 transition-transform group-open:rotate-180">⌄</span>
+      </summary>
       <p className="mt-2 text-xs text-gray-500">{t('categoriesHint')}</p>
-      <ul className="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200">
+      <ul className="mt-4 flex flex-wrap gap-2">
         {categories.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center gap-2 p-2 text-sm">
+          <li key={c.id}>
             {editing?.id === c.id ? (
               <form
-                className="flex flex-1 flex-wrap items-center gap-2"
+                className="flex items-center gap-1.5 rounded-full border border-brand-300 bg-white py-0.5 pl-1 pr-1"
                 onSubmit={(e) => {
                   e.preventDefault()
                   if (!editing.name.trim()) return
@@ -325,57 +339,57 @@ function CategoryManager({
                   })
                 }}
               >
-                <input value={editing.name} onChange={(e) => setEditing({ id: c.id, name: e.target.value })} maxLength={60} aria-label={t('categoryName')} className={`${input} min-w-0 flex-1`} autoFocus />
-                <button type="submit" disabled={busy === `cat:${c.id}`} className={btnPrimary + ' !py-1 !text-xs'}>{t('save')}</button>
-                <button type="button" onClick={() => setEditing(null)} className={btn}>{t('cancel')}</button>
+                <input value={editing.name} onChange={(e) => setEditing({ id: c.id, name: e.target.value })} onKeyDown={(e) => e.key === 'Escape' && setEditing(null)} maxLength={60} aria-label={t('categoryName')} className="w-40 rounded-full px-2 py-0.5 text-sm text-gray-900 focus:outline-none" autoFocus />
+                <button type="submit" disabled={busy === `cat:${c.id}`} className="rounded-full bg-brand-600 px-2.5 py-0.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50">{t('save')}</button>
+                <button type="button" onClick={() => setEditing(null)} aria-label={t('cancel')} className="px-1 text-sm text-gray-400 hover:text-gray-700">×</button>
               </form>
+            ) : confirmDelete === c.id ? (
+              <span className="flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 py-0.5 pl-3 pr-1 text-sm text-red-800" title={t('deleteKeepsVendors')}>
+                {c.name}
+                <button
+                  type="button"
+                  disabled={busy === `cat:${c.id}`}
+                  onClick={() =>
+                    run(`cat:${c.id}`, async () => {
+                      await deleteCategory(c.id)
+                      setCategories((cur) => cur.filter((x) => x.id !== c.id))
+                      onVendorsUncategorised(c.id)
+                      setConfirmDelete(null)
+                    })
+                  }
+                  className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {t('confirmDelete')}
+                </button>
+                <button type="button" onClick={() => setConfirmDelete(null)} className="px-1.5 text-xs text-gray-600 hover:text-gray-900">{t('keep')}</button>
+              </span>
             ) : (
-              <>
-                <span className="min-w-0 flex-1 truncate text-gray-900">{c.name}</span>
-                <button type="button" onClick={() => setEditing({ id: c.id, name: c.name })} className={btn}>{t('rename')}</button>
-                {confirmDelete === c.id ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={busy === `cat:${c.id}`}
-                      onClick={() =>
-                        run(`cat:${c.id}`, async () => {
-                          await deleteCategory(c.id)
-                          setCategories((cur) => cur.filter((x) => x.id !== c.id))
-                          onVendorsUncategorised(c.id)
-                          setConfirmDelete(null)
-                        })
-                      }
-                      className={btn + ' border-red-300 text-red-700'}
-                      title={t('deleteKeepsVendors')}
-                    >
-                      {t('confirmDelete')}
-                    </button>
-                    <button type="button" onClick={() => setConfirmDelete(null)} className={btn}>{t('keep')}</button>
-                  </>
-                ) : (
-                  <button type="button" onClick={() => setConfirmDelete(c.id)} className="text-xs text-gray-400 hover:text-red-600">{t('delete')}</button>
-                )}
-              </>
+              <span className="flex items-center rounded-full border border-gray-200 bg-white text-sm text-gray-800 hover:border-gray-300">
+                <button type="button" onClick={() => setEditing({ id: c.id, name: c.name })} title={t('rename')} className="py-1 pl-3 pr-1.5">{c.name}</button>
+                <button type="button" onClick={() => setConfirmDelete(c.id)} aria-label={`${t('delete')}: ${c.name}`} title={t('delete')} className="rounded-full py-1 pl-1 pr-2.5 text-gray-300 hover:text-red-600">×</button>
+              </span>
             )}
           </li>
         ))}
+        <li>
+          <form
+            className="flex items-center rounded-full border border-dashed border-gray-300 bg-white focus-within:border-brand-400"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!newName.trim()) return
+              void run('cat:new', async () => {
+                const created = await createCategory(teamId, newName, Math.max(0, ...categories.map((c) => c.sort_order)) + 1)
+                setCategories((cur) => sortCategories([...cur, created]))
+                setNewName('')
+              })
+            }}
+          >
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder={`+ ${t('newCategory')}`} aria-label={t('newCategory')} className="w-36 rounded-full bg-transparent py-1 pl-3 pr-1 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none" />
+            {newName.trim() && <button type="submit" disabled={busy === 'cat:new'} className="mr-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50">{t('addCategory')}</button>}
+          </form>
+        </li>
       </ul>
-      <form
-        className="mt-3 flex flex-wrap items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!newName.trim()) return
-          void run('cat:new', async () => {
-            const created = await createCategory(teamId, newName, Math.max(0, ...categories.map((c) => c.sort_order)) + 1)
-            setCategories((cur) => sortCategories([...cur, created]))
-            setNewName('')
-          })
-        }}
-      >
-        <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} placeholder={t('newCategory')} aria-label={t('newCategory')} className={`${input} min-w-48 flex-1`} />
-        <button type="submit" disabled={busy === 'cat:new' || !newName.trim()} className={btn + ' !py-1.5 !text-sm'}>{t('addCategory')}</button>
-      </form>
+      <p className="mt-3 text-[11px] text-gray-400">{t('categoriesTip')}</p>
     </details>
   )
 }
