@@ -40,7 +40,7 @@ export function TableDrawing({
   onPick?: (chair: ChairView) => void
   ariaLabel: string
 }) {
-  const b = boundsOf([table.shape, ...table.chairs], 20)
+  const b = boundsOf([table.shape, ...table.chairs], 28)
   const fontSize = Math.max(14, Math.min(28, Math.min(table.shape.w, table.shape.d) / 5))
   return (
     <svg viewBox={`${b.minX} ${b.minY} ${b.w} ${b.h}`} className="mx-auto block h-auto w-full max-w-sm" role="img" aria-label={ariaLabel}>
@@ -51,6 +51,8 @@ export function TableDrawing({
       {table.chairs.map((c) => {
         const mine = c.id === mineId
         const selected = c.id === selectedId
+        // Chairs are drawn as round seats (easier to read and tap than the editor's rotated squares).
+        const r = Math.max(16, Math.min(c.w, c.d) * 0.55)
         return (
           <g
             key={c.id}
@@ -59,12 +61,30 @@ export function TableDrawing({
             role={onPick ? 'button' : undefined}
             aria-label={onPick ? `${c.n}${c.guestName ? ` · ${c.guestName}` : ''}` : undefined}
           >
-            <Shape
-              s={c}
-              className={`transition-colors duration-300 ${mine ? 'fill-brand-600 stroke-brand-800' : selected ? 'fill-brand-200 stroke-brand-700' : c.guestName ? 'fill-brand-50 stroke-brand-300' : 'fill-white stroke-gray-300'}`}
+            <circle
+              cx={c.x}
+              cy={c.y}
+              r={r}
+              strokeWidth={selected || mine ? 3 : 1.5}
+              strokeDasharray={!c.guestName && !mine ? '4 3' : undefined}
+              className={`transition-colors duration-300 ${
+                mine
+                  ? `fill-brand-600 ${selected ? 'stroke-brand-900' : 'stroke-brand-700'}`
+                  : selected
+                    ? 'fill-brand-100 stroke-brand-600'
+                    : c.guestName
+                      ? 'fill-white stroke-gray-400'
+                      : 'fill-white stroke-gray-300'
+              }`}
             />
-            {selected && <circle cx={c.x} cy={c.y} r={Math.max(c.w, c.d) * 0.75} className="fill-none stroke-brand-500" strokeWidth={4} />}
-            <text x={c.x} y={c.y} textAnchor="middle" dominantBaseline="central" className={mine ? 'fill-white font-semibold' : 'fill-gray-700'} style={{ fontSize: Math.max(12, Math.min(c.w, c.d) * 0.45), pointerEvents: 'none' }}>
+            <text
+              x={c.x}
+              y={c.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              className={mine ? 'fill-white font-semibold' : selected ? 'fill-brand-800 font-semibold' : c.guestName ? 'fill-gray-700' : 'fill-gray-400'}
+              style={{ fontSize: r * 0.9, pointerEvents: 'none' }}
+            >
               {c.n}
             </text>
           </g>

@@ -194,7 +194,7 @@ function SeatFinder({ token, lang, nowMin, from, simulateAt }: { token: string; 
   }
 
   return (
-    <section className="mx-auto w-full max-w-xl space-y-4">
+    <section className={`mx-auto w-full space-y-4 ${result?.state === 'found' ? 'max-w-4xl' : 'max-w-xl'}`}>
       <h2 className="text-center text-3xl font-medium text-gray-900">{t.seatTitle}</h2>
       <div className="mx-auto h-px w-12 bg-brand-300" />
 
@@ -206,8 +206,10 @@ function SeatFinder({ token, lang, nowMin, from, simulateAt }: { token: string; 
             const tName = tableName(s.table, t.seatTable)
             const mine = s.table.chairs.find((c) => c.id === s.mineChairId)
             const pick = (c: ChairView) => setSelected((x) => (x === c.id ? null : c.id))
+            const picked = s.table.chairs.find((c) => c.id === selected) ?? null
+            const showMap = !!s.map && s.map.tables.length > 1
             return (
-              <div key={s.table.id} className="space-y-4">
+              <div key={s.table.id} className="space-y-5">
                 <div className="space-y-1 text-center">
                   <p className="text-xs uppercase tracking-[0.2em] text-brand-700">{t.seatYouAt}</p>
                   <p className="font-serif text-4xl text-gray-900">{tName}</p>
@@ -216,10 +218,33 @@ function SeatFinder({ token, lang, nowMin, from, simulateAt }: { token: string; 
                     {s.table.roomName ? ` · ${s.table.roomName}` : ''}
                   </p>
                 </div>
-                <TableDrawing table={s.table} label={tName} mineId={s.mineChairId} selectedId={selected} onPick={pick} ariaLabel={`${tName}, ${result.displayName}`} />
+
+                {/* The table and the room side by side on wider screens, one above the other on a phone. */}
+                <div className={`grid items-start gap-4 ${showMap ? 'md:grid-cols-2' : ''}`}>
+                  <figure className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4">
+                    <TableDrawing table={s.table} label={tName} mineId={s.mineChairId} selectedId={selected} onPick={pick} ariaLabel={`${tName}, ${result.displayName}`} />
+                    <figcaption className="min-h-5 text-center text-sm text-gray-700" aria-live="polite">
+                      {picked ? (
+                        <>
+                          <span className="font-medium">{fill(t.seatNumber, { n: String(picked.n) })}</span>
+                          {' · '}
+                          {picked.guestName ?? t.seatEmpty}
+                          {picked.id === s.mineChairId ? ` (${t.seatYou})` : ''}
+                        </>
+                      ) : null}
+                    </figcaption>
+                  </figure>
+                  {showMap && (
+                    <figure className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4">
+                      <figcaption className="text-center text-xs font-medium uppercase tracking-wide text-gray-500">{t.seatWhere}</figcaption>
+                      <RoomMiniMap map={s.map!} highlightId={s.table.id} ariaLabel={`${t.seatWhere}: ${tName}`} />
+                    </figure>
+                  )}
+                </div>
+
                 <div className="space-y-1.5">
                   <p className="text-center text-xs font-medium uppercase tracking-wide text-gray-500">{t.seatAtTable}</p>
-                  <ul className="grid gap-1 sm:grid-cols-2">
+                  <ul className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
                     {s.table.chairs.map((c) => {
                       const isMine = c.id === s.mineChairId
                       return (
@@ -241,18 +266,11 @@ function SeatFinder({ token, lang, nowMin, from, simulateAt }: { token: string; 
                     })}
                   </ul>
                 </div>
-                {s.map && s.map.tables.length > 1 && (
-                  <div className="space-y-2">
-                    <p className="text-center text-xs font-medium uppercase tracking-wide text-gray-500">{t.seatWhere}</p>
-                    <RoomMiniMap map={s.map} highlightId={s.table.id} ariaLabel={`${t.seatWhere}: ${tName}`} />
-                  </div>
-                )}
               </div>
             )
           })}
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="mx-auto max-w-xs">
             <button type="button" onClick={() => void run(result.displayName)} disabled={busy} className={secondary}>{busy ? t.seatSearching : t.seatRefresh}</button>
-            <button type="button" onClick={() => { setResult(null); setName('') }} className={secondary}>{t.seatAnother}</button>
           </div>
         </div>
       ) : result?.state === 'choose' ? (
