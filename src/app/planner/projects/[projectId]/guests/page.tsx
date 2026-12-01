@@ -1,5 +1,6 @@
 import { projectTitle } from '@/lib/projectTitle'
 import Link from 'next/link'
+import CoupleChangesNotice from '@/components/couple/CoupleChangesNotice'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Locale } from '@/i18n/config'
 import { headers } from 'next/headers'
@@ -125,6 +126,8 @@ export default async function GuestsPage({
             {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}
           </p>
         </div>
+
+        <CoupleChangesNotice projectId={projectId} area="guests" />
 
         {loadError && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

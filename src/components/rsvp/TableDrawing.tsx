@@ -168,6 +168,9 @@ export function RoomMiniMap({ map, highlightId, ariaLabel }: { map: RoomMap; hig
             {mine && (
               <circle cx={t.shape.x} cy={t.shape.y} r={Math.max(t.shape.w, t.shape.d) * 0.9} className="fill-brand-300/40 motion-safe:animate-pulse" />
             )}
+            {t.chairs.map((c, k) => (
+              <Shape key={k} s={c} className={mine ? 'fill-brand-200 stroke-brand-400' : 'fill-gray-100 stroke-gray-300'} />
+            ))}
             <Shape s={t.shape} className={mine ? 'fill-brand-600 stroke-brand-800' : 'fill-white stroke-gray-300'} />
             <text x={t.shape.x} y={t.shape.y} textAnchor="middle" dominantBaseline="central" className={mine ? 'fill-white font-semibold' : 'fill-gray-500'} style={{ fontSize: mine ? font * 1.15 : font }}>
               {t.number}

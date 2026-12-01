@@ -2557,5 +2557,17 @@
     "fileTooBig": "The file is too big (max {max} MB).",
     "onlyPdfOrImage": "Only PDF, JPG, PNG or WebP files.",
     "uploadFailed": "The file could not be uploaded. Try again."
+  },
+  "CoupleNotice": {
+    "titleGuests": "Changes by the couple ({name}) since you last looked",
+    "titleSeating": "Seating changes by the couple ({name})",
+    "guests_added": "Added {name}",
+    "guests_removed": "Removed {name}",
+    "guests_updated": "Changed {name}",
+    "seating_assigned": "Seated {name}",
+    "seating_reassigned": "Moved {name}",
+    "seating_unassigned": "Took {name} off their seat",
+    "more": "…and {count} more",
+    "gotIt": "Got it"
   }
 }

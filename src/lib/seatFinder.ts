@@ -40,7 +40,7 @@ export type RoomMap = {
   roomId: string
   polygon: Point2D[]
   bounds: { minX: number; minY: number; w: number; h: number }
-  tables: { id: string; label: string | null; labelRepeated: boolean; number: number; shape: ShapeRect }[]
+  tables: { id: string; label: string | null; labelRepeated: boolean; number: number; shape: ShapeRect; chairs: ShapeRect[] }[]
 }
 
 export type SeatIndex = {
@@ -101,8 +101,9 @@ export function buildSeatIndex(
     roomTables.forEach((table, i) => {
       const label = table.tableLabel?.trim() || null
       const shape = shapeOf(table, catalog, 100)
-      mapTables.push({ id: table.id, label, labelRepeated: false, number: i + 1, shape })
       const chairs = chairsClockwise(table, objects)
+      // Chairs drawn on the room map too, so the couple and guests see which way each table faces.
+      mapTables.push({ id: table.id, label, labelRepeated: false, number: i + 1, shape, chairs: chairs.map((c) => shapeOf(c, catalog, 45)) })
       if (chairs.length === 0) return
       const view: TableView = {
         id: table.id,
@@ -122,7 +123,9 @@ export function buildSeatIndex(
     })
 
     const pts: Point2D[] = room && room.polygon.length >= 3 ? [...room.polygon] : room ? [{ x: 0, y: 0 }, { x: room.widthCm, y: room.depthCm }] : []
-    for (const t of mapTables) pts.push({ x: t.shape.x - t.shape.w / 2, y: t.shape.y - t.shape.d / 2 }, { x: t.shape.x + t.shape.w / 2, y: t.shape.y + t.shape.d / 2 })
+    for (const t of mapTables) {
+      for (const r of [t.shape, ...t.chairs]) pts.push({ x: r.x - r.w / 2, y: r.y - r.d / 2 }, { x: r.x + r.w / 2, y: r.y + r.d / 2 })
+    }
     if (pts.length > 0) {
       const xs = pts.map((p) => p.x)
       const ys = pts.map((p) => p.y)

@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-couple-notices',
+    date: '2026-12-01',
+    title: 'See what the couple changed',
+    roles: ['planner'],
+    items: [
+      'When you open the Guests page, the guests the couple added, removed or changed since you last looked pop up; when you open the 2D editor, the seats they changed do. "Got it" hides them until the couple changes something again.',
+      'The room map in the couple\'s seating page and in the guests\' seat finder now shows the chairs around each table, so everyone can see which way the tables face.',
+    ],
+  },
+  {
     id: '2026-12-01-task-reminders',
     date: '2026-12-01',
     title: 'Tasks: due dates and reminders',

@@ -2557,5 +2557,17 @@
     "fileTooBig": "El archivo es demasiado grande (máx. {max} MB).",
     "onlyPdfOrImage": "Solo archivos PDF, JPG, PNG o WebP.",
     "uploadFailed": "No se pudo subir el archivo. Inténtalo de nuevo."
+  },
+  "CoupleNotice": {
+    "titleGuests": "Cambios de la pareja ({name}) desde la última vez",
+    "titleSeating": "Cambios de mesas de la pareja ({name})",
+    "guests_added": "Añadió a {name}",
+    "guests_removed": "Quitó a {name}",
+    "guests_updated": "Cambió a {name}",
+    "seating_assigned": "Sentó a {name}",
+    "seating_reassigned": "Movió a {name}",
+    "seating_unassigned": "Quitó el sitio a {name}",
+    "more": "…y {count} más",
+    "gotIt": "Entendido"
   }
 }

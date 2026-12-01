@@ -1,5 +1,6 @@
 'use client'
 
+import CoupleChangesNotice from '@/components/couple/CoupleChangesNotice'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -407,6 +408,8 @@ export default function EditorPage() {
 
   return (
     <main className="flex h-screen w-screen overflow-hidden bg-gray-100">
+      {/* The couple's seat changes since this planner last looked (migration 080). */}
+      {!viewOnly && <CoupleChangesNotice projectId={projectId} area="seating" floating />}
 
       {/* Left sidebar — item catalog (hidden in guest and zone modes) */}
       {!viewOnly && !isGuestMode && !zoneMode && (

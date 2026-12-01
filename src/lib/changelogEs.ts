@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-couple-notices': {
+    title: 'Ve lo que cambió la pareja',
+    items: [
+      'Al abrir la página de Invitados aparecen los invitados que la pareja añadió, quitó o cambió desde tu última visita; al abrir el editor 2D, los sitios que cambió. «Entendido» los oculta hasta que la pareja vuelva a cambiar algo.',
+      'El mapa de la sala en la página de mesas de la pareja y en el buscador de mesas de los invitados muestra ahora las sillas alrededor de cada mesa, para ver hacia dónde mira cada una.',
+    ],
+  },
   '2026-12-01-task-reminders': {
     title: 'Tareas: fechas límite y avisos',
     items: [
