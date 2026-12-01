@@ -15,6 +15,21 @@ const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const toggleCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`
 
+/** An on/off setting with a one-line explanation under its label. */
+function SettingSwitch({ on, onChange, label, help }: { on: boolean; onChange: (v: boolean) => void; label: string; help: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-start gap-3 rounded-xl px-1 py-2 text-left hover:bg-gray-50">
+      <span className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${on ? 'bg-brand-600' : 'bg-gray-300'}`} aria-hidden>
+        <span className={`absolute h-4 w-4 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm text-gray-900">{label}</span>
+        <span className="block text-xs text-gray-500">{help}</span>
+      </span>
+    </button>
+  )
+}
+
 function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
@@ -76,13 +91,11 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const dirty =
     enabled !== (cfg?.enabled ?? false) ||
     (deadline || null) !== (cfg?.deadline ?? null) ||
-    (welcome.trim() || null) !== (cfg?.welcome_message ?? null) ||
     plusOne !== (cfg?.allow_plus_one ?? true) ||
     answerOthers !== (cfg?.allow_answer_for_others ?? true) ||
     [...ageBands].sort().join() !== [...(cfg?.age_bands ?? ['baby', 'child', 'teen'])].sort().join() ||
     (companionNote.trim() || null) !== (cfg?.companion_note ?? null) ||
     defaultLang !== (cfg?.default_lang ?? 'en') ||
-    order.join() !== normalizeSectionOrder(cfg?.section_order).join() ||
     dayOfMode !== (cfg?.day_of_mode ?? 'wedding') ||
     (seatFrom || null) !== (cfg?.seat_finder_from?.slice(0, 5) ?? null)
   const [contentDirty, setContentDirty] = useState(false)
@@ -106,11 +119,37 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
 
   const save = () =>
     run('save', async () => {
-      const saved = await saveRsvpSettings(projectId, { enabled, deadline: deadline || null, welcome_message: welcome, allow_plus_one: plusOne, allow_answer_for_others: answerOthers, age_bands: ageBands, companion_note: companionNote, default_lang: defaultLang, section_order: order, day_of_mode: dayOfMode, seat_finder_from: seatFrom || null })
+      // The welcome note and the section order are saved on the Page tab; the bar keeps their saved values.
+      const saved = await saveRsvpSettings(projectId, { enabled, deadline: deadline || null, welcome_message: cfg?.welcome_message ?? null, allow_plus_one: plusOne, allow_answer_for_others: answerOthers, age_bands: ageBands, companion_note: companionNote, default_lang: defaultLang, section_order: normalizeSectionOrder(cfg?.section_order), day_of_mode: dayOfMode, seat_finder_from: seatFrom || null })
       setCfg(saved)
       const tr = await translateRsvpText(projectId)
       if (tr !== 'ok') setError(tr === 'not_configured' ? t('translateNotConfigured') : t('translateFailed'))
     })
+
+  /** Saves one or two settings from the Page tab straight away; everything else keeps its saved value. */
+  const savePageSetting = async (patch: { welcome_message?: string | null; section_order?: RsvpSectionKey[] }) => {
+    const saved = await saveRsvpSettings(projectId, {
+      enabled: cfg?.enabled ?? false,
+      deadline: cfg?.deadline ?? null,
+      welcome_message: cfg?.welcome_message ?? null,
+      allow_plus_one: cfg?.allow_plus_one ?? true,
+      allow_answer_for_others: cfg?.allow_answer_for_others ?? true,
+      age_bands: cfg?.age_bands ?? ['baby', 'child', 'teen'],
+      companion_note: cfg?.companion_note ?? null,
+      default_lang: cfg?.default_lang ?? 'en',
+      section_order: normalizeSectionOrder(cfg?.section_order),
+      day_of_mode: cfg?.day_of_mode ?? 'wedding',
+      seat_finder_from: cfg?.seat_finder_from?.slice(0, 5) ?? null,
+      ...patch,
+    })
+    setCfg(saved)
+    if (patch.section_order) setOrder(normalizeSectionOrder(saved.section_order))
+    if ('welcome_message' in patch) {
+      setWelcome(saved.welcome_message ?? '')
+      const tr = await translateRsvpText(projectId)
+      if (tr !== 'ok') setError(tr === 'not_configured' ? t('translateNotConfigured') : t('translateFailed'))
+    }
+  }
 
   const copy = async () => {
     try {
@@ -188,10 +227,10 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
 
           {tab === 'answers' && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" aria-pressed={enabled} onClick={() => setEnabled(!enabled)} className={toggleCls(enabled)}>{enabled && '✓ '}{t('acceptAnswers')}</button>
-                <button type="button" aria-pressed={answerOthers} onClick={() => setAnswerOthers(!answerOthers)} className={toggleCls(answerOthers)}>{answerOthers && '✓ '}{t('allowAnswerForOthers')}</button>
-                <button type="button" aria-pressed={plusOne} onClick={() => setPlusOne(!plusOne)} className={toggleCls(plusOne)}>{plusOne && '✓ '}{t('allowPlusOne')}</button>
+              <div className="divide-y divide-gray-100 rounded-2xl border border-gray-200 px-3">
+                <SettingSwitch on={enabled} onChange={setEnabled} label={t('acceptAnswers')} help={t('acceptAnswersHelp')} />
+                <SettingSwitch on={answerOthers} onChange={setAnswerOthers} label={t('allowAnswerForOthers')} help={t('allowAnswerForOthersHelp')} />
+                <SettingSwitch on={plusOne} onChange={setPlusOne} label={t('allowPlusOne')} help={t('allowPlusOneHelp')} />
               </div>
               <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
                 <label className="text-xs text-gray-600">
@@ -229,30 +268,6 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                     <textarea value={companionNote} onChange={(e) => setCompanionNote(e.target.value)} maxLength={500} rows={2} placeholder={t('companionNotePlaceholder')} className={input + ' mt-1 block w-full'} />
                   </label>
                 </div>
-              </details>
-            </div>
-          )}
-
-          {tab === 'page' && (
-            <div className="space-y-3">
-              <label className="block text-xs text-gray-600">
-                {t('welcomeNote')}
-                <textarea value={welcome} onChange={(e) => setWelcome(e.target.value)} maxLength={500} rows={2} className={input + ' mt-1 block w-full'} />
-              </label>
-              <details className="text-xs text-gray-600">
-                <summary className="cursor-pointer select-none">
-                  {t('sectionOrder')} <span className="text-gray-400">· {order.map((k) => tg(`section_${k}`)).join(' › ')}</span>
-                </summary>
-                <ol className="mt-2 max-w-sm space-y-1">
-                  {order.map((k, i) => (
-                    <li key={k} className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900">
-                      <span className="flex-1">{tg(`section_${k}`)}</span>
-                      <button type="button" aria-label={t('moveUp', { name: tg(`section_${k}`) })} disabled={i === 0} onClick={() => setOrder(moveSection(order, k, -1))} className="px-1.5 text-gray-500 hover:text-gray-900 disabled:opacity-30">↑</button>
-                      <button type="button" aria-label={t('moveDown', { name: tg(`section_${k}`) })} disabled={i === order.length - 1} onClick={() => setOrder(moveSection(order, k, 1))} className="px-1.5 text-gray-500 hover:text-gray-900 disabled:opacity-30">↓</button>
-                    </li>
-                  ))}
-                </ol>
-                <span className="mt-1 block text-[11px] text-gray-400">{t('coverStaysOnTop')}</span>
               </details>
             </div>
           )}
@@ -317,6 +332,12 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               cfg={cfg}
               onCfg={setCfg}
               onDirty={setContentDirty}
+              welcome={welcome}
+              onWelcome={setWelcome}
+              onSaveWelcome={() => savePageSetting({ welcome_message: welcome.trim() || null })}
+              order={order}
+              onMove={(k, dir) => savePageSetting({ section_order: moveSection(order, k, dir) })}
+              onGoTab={setTab}
               initialPhotos={initialPhotos}
               initialHotels={initialHotels}
               initialEvents={initialEvents}

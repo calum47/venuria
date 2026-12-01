@@ -38,6 +38,7 @@ export default function DayOfItemsEditor({
   const locale = useLocale() as Locale
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [busy, setBusy] = useState(false)
+  const [editingTitle, setEditingTitle] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
@@ -115,17 +116,33 @@ export default function DayOfItemsEditor({
                         <span className="truncate">{b.title}</span>
                         {b.is_transport && <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-[10px] text-gray-600">{t('transportTag')}</span>}
                       </label>
-                      {d.visible && (
+                      {d.visible && (editingTitle === b.id ? (
                         <input
                           value={d.title}
                           onChange={(e) => setDraft(b, { title: e.target.value })}
-                          disabled={readOnly}
+                          onBlur={() => setEditingTitle(null)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
+                          autoFocus
                           maxLength={120}
                           placeholder={b.title}
                           aria-label={t('guestTitleAria', { title: b.title })}
-                          className={input + ' w-full sm:w-56'}
+                          className={input + ' w-full sm:w-64'}
                         />
-                      )}
+                      ) : (
+                        // The guest title is only shown when it differs from the Timetable's; the pencil edits it.
+                        <span className="flex min-w-0 items-center gap-1.5 text-xs">
+                          {d.title.trim() && d.title.trim() !== b.title && (
+                            <span className="truncate text-brand-800" title={t('guestTitleDiffers')}>
+                              <span className="text-gray-400">{t('guestsSee')}</span> {d.title.trim()}
+                            </span>
+                          )}
+                          {!readOnly && (
+                            <button type="button" onClick={() => setEditingTitle(b.id)} aria-label={t('guestTitleAria', { title: b.title })} title={t('renameForGuests')} className="shrink-0 rounded-md px-1.5 py-0.5 text-gray-400 hover:bg-white hover:text-gray-800">
+                              ✎
+                            </button>
+                          )}
+                        </span>
+                      ))}
                       {clashes.has(b.id) && <span className="w-full text-[11px] text-amber-700">{t('overlapNow')}</span>}
                     </li>
                   )

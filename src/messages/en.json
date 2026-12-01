@@ -1130,7 +1130,23 @@
     "previewShort": "Preview",
     "childrenCompanions": "Children and companions",
     "noAgeQuestion": "no age question",
-    "adjustCover": "Adjust the photo position"
+    "adjustCover": "Adjust the photo position",
+    "shownOnPage": "Shown",
+    "hiddenOnPage": "Hidden",
+    "formRowHelp": "Where guests answer. Its settings are on the Answers tab.",
+    "goToAnswers": "Answers",
+    "more": "More",
+    "scheduleBeforeDay": "Schedule shown before the day (one line per row, e.g. “17:00 Ceremony”)",
+    "scheduleBeforeDayHelp": "On the day itself guests see the Timetable items you picked instead.",
+    "goToOnTheDay": "On the day",
+    "noPhoto": "No photo",
+    "pageIntro": "Everything on the guest page. Each part saves with its own button; switches and ↑ ↓ save straight away.",
+    "topOfPage": "Top of the page (always first)",
+    "saveWelcome": "Save welcome note",
+    "blocksInOrder": "Below it, in this order",
+    "acceptAnswersHelp": "Off: the page still opens, but the form is closed.",
+    "allowAnswerForOthersHelp": "A guest can also answer for people already on the list, e.g. a partner.",
+    "allowPlusOneHelp": "A guest can add companions who are not on the list; they arrive marked “To review”."
   },
   "Pay": {
     "readFromPdf": "read from the PDF",
@@ -2332,7 +2348,10 @@
     "seatsShowLess": "Show fewer",
     "seatsPickTable": "Tap a table on the map or in the list.",
     "scheduleTitle": "Schedule",
-    "transportTag": "Transport · may overlap"
+    "transportTag": "Transport · may overlap",
+    "guestTitleDiffers": "Guests see this title instead of the Timetable's",
+    "guestsSee": "Guests see:",
+    "renameForGuests": "Title for guests"
   },
   "Budget": {
     "pageTitle": "Budget",
