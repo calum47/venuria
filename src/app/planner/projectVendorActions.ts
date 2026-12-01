@@ -90,8 +90,8 @@ async function threadError(code: string | undefined, message: string) {
 
 function cleanQty(qty: number | null): number | null {
   if (qty === null || !Number.isFinite(qty)) return null
-  const n = Math.floor(qty)
-  return n >= 1 ? n : null
+  const whole = Math.floor(qty)
+  return whole >= 1 ? whole : null
 }
 
 export async function addVendorThread(projectId: string, rentalCompanyId: string, title: string, quantity: number | null) {

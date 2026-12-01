@@ -8,15 +8,9 @@ import { parseCoupleNames } from '@/lib/projectTitle'
 import { getTranslations } from 'next-intl/server'
 
 /**
- * Creates a project for the currently signed-in planner and redirects into
- * its editor. Uses the normal session-scoped client (not service-role) —
- * planner_manage_own_projects RLS requires planner_id = current_planner_id(),
- * so this looks up the caller's own planner row first and inserts that id
- * explicitly rather than trusting anything from the form. A mismatched or
- * forged planner_id would just be rejected by the database regardless.
- *
- * Phase 9: event date is required. Due By defaults to two weeks before it
- * (suggestDueBy) unless the form supplied one.
+ * Creates a project for the signed-in planner and redirects into its editor. Uses the session client: RLS requires
+ * planner_id = current_planner_id(), so we look up the caller's own planner row instead of trusting the form.
+ * The event date is required; Due By defaults to two weeks before it (suggestDueBy) unless the form supplied one.
  */
 export async function createProject(formData: FormData) {
   const t = await getTranslations('Errors')
@@ -89,11 +83,7 @@ export async function updateProjectCoupleNames(formData: FormData): Promise<{ er
   return {}
 }
 
-/**
- * Inline edit of a project's dates from the dashboard. RLS restricts the
- * update to the caller's own projects, so no ownership check is needed here.
- * Either field may be blank to clear it.
- */
+/** Inline edit of a project's dates from the dashboard. RLS limits it to the caller's own projects. Either field may be blank to clear it. */
 export async function updateProjectDates(formData: FormData): Promise<{ error?: string }> {
   const t = await getTranslations('Errors')
   const supabase = await createClient()
@@ -120,12 +110,7 @@ export async function updateProjectDates(formData: FormData): Promise<{ error?: 
   return {}
 }
 
-/**
- * Set who a project is assigned to (migration 038): any number of teammates.
- * Only Leads and Managers may do this; the project_assignees RLS policies enforce it
- * and that every assignee belongs to the project's own team. The UI only decides
- * whether to show the control.
- */
+/** Sets who a project is assigned to (any number of teammates). Leads and Managers only, enforced by the project_assignees RLS policies; the UI only hides the control. */
 export async function setProjectAssignees(formData: FormData): Promise<{ error?: string }> {
   const t = await getTranslations('Errors')
   const supabase = await createClient()

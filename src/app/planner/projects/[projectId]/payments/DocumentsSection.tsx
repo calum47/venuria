@@ -106,10 +106,10 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
   const allOpen = sections.length > 0 && sections.every(isSectionOpen)
   const toggleSection = (key: string) =>
     setOpenSections((cur) => {
-      const n = new Set(cur)
-      if (n.has(key)) n.delete(key)
-      else n.add(key)
-      return n
+      const next = new Set(cur)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
     })
 
   const run = async (key: string, fn: () => Promise<void>) => {
@@ -147,10 +147,10 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
   const toggleExpanded = (id: string) =>
     setExpanded((cur) => {
-      const n = new Set(cur)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
+      const next = new Set(cur)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
     })
 
   const onUploaded = (doc: DbProjectDocument) => {
@@ -186,8 +186,8 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
   const answer = (d: DbProjectDocument, decision: 'accepted' | 'changes_requested') =>
     run(d.id, async () => {
-      const r = await decideDocument(projectId, d.id, decision, answerNote)
-      if (r.error) throw new Error(r.error)
+      const result = await decideDocument(projectId, d.id, decision, answerNote)
+      if (result.error) throw new Error(result.error)
       const note = answerNote.trim().slice(0, 500) || null
       setDocuments((cur) =>
         cur.map((x) => (x.id === d.id ? { ...x, status: decision, decision_note: note, decided_at: new Date().toISOString() } : x)),
@@ -205,10 +205,10 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
   const toggleVendor = (key: string) =>
     setVendors((cur) => {
-      const n = new Set(cur)
-      if (n.has(key)) n.delete(key)
-      else n.add(key)
-      return n
+      const next = new Set(cur)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
     })
 
   const renderGroup = (g: DocGroup) => {
@@ -699,8 +699,8 @@ function ThreadsPanel({
     run(threadId, async () => {
       const body = (draft[threadId] ?? '').trim()
       if (!body) return
-      const r = await addThreadNote(projectId, threadId, body)
-      if (r.error) throw new Error(r.error)
+      const result = await addThreadNote(projectId, threadId, body)
+      if (result.error) throw new Error(result.error)
       setDraft((cur) => ({ ...cur, [threadId]: '' }))
       requestBellRefresh()
       router.refresh()
@@ -775,7 +775,7 @@ function ThreadsPanel({
                 aria-controls={panel}
                 onClick={() => {
                   if (!isOpen) void markThreadSeen(th.id).then(requestBellRefresh)
-                  setOpen((cur) => { const n = new Set(cur); if (n.has(th.id)) n.delete(th.id); else n.add(th.id); return n })
+                  setOpen((cur) => { const next = new Set(cur); if (next.has(th.id)) next.delete(th.id); else next.add(th.id); return next })
                 }}
                 className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left text-sm"
               >

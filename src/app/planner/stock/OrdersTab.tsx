@@ -19,12 +19,8 @@ type Props = {
 }
 
 /**
- * A single place for every order the planner places — not limited to
- * On Demand items, per the spec. `item_id` and `project_id` are both
- * optional: a one-off personalized order may have no matching catalogue
- * row at all, and tagging a wedding is the planner's choice per entry.
- * Deliberately no tracking-number field yet — Order Tracking Integration
- * (17TRACK) is v2, built after this core CRUD ships.
+ * Every order the planner places, not only On Demand items. `item_id` and `project_id` are optional: a one-off order may have no
+ * catalogue row, and tagging a wedding is optional. No tracking-number field yet (Order Tracking Integration is v2).
  */
 export default function OrdersTab({ teamId, items, orders, projects, canManage, itemById, onChanged }: Props) {
   const t = useTranslations('Stock')
@@ -46,12 +42,8 @@ export default function OrdersTab({ teamId, items, orders, projects, canManage, 
 
     setIsSaving(true)
     try {
-      // A one-off with no catalogue item still needs somewhere to record
-      // what it is — there's no free-text column on stock_orders, so a
-      // one-off without a matching item goes in as a note-only entry via
-      // a temporary catalogue-less item is NOT how this works: item_id
-      // stays null and the description lives only in this form, not
-      // persisted. Flagging this as a real v1 gap, not a silent choice.
+            // Known v1 gap: stock_orders has no free-text column, so a one-off without a catalogue item
+            // is saved with item_id null and its description is not stored.
       await addStockOrder({ teamId, itemId: itemId || null, projectId: projectId || null, qty: q })
       setItemId('')
       setFreeText('')

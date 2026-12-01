@@ -9,16 +9,12 @@ import PaymentsOverview, { type OverviewPayment } from './PaymentsOverview'
 import { getTranslations } from 'next-intl/server'
 
 /**
- * My projects (Phase 9 + 22c, access levels in migration 038).
- *
- * RLS decides what each planner gets back:
- *   - Member: projects they created or are assigned to (edit), plus Public ones of the team (view only)
- *   - Lead / Manager: every project of the team (edit), with a filter by assignee
- * This page only buckets them:
- *   - Mine:  created by me or assigned to me
- *   - Team:  everything else that is Public
- *   - Teammates' private: (Lead/Manager only) kept out of the main team list on purpose
- * The payments calendar/list covers the projects the planner can edit; for the Manager that is all of them, filter or not.
+ * My projects. RLS decides what each planner gets:
+ *   - Member: projects they created or are assigned to (edit), plus the team's Public ones (view only)
+ *   - Lead / Manager: every team project (edit), with an assignee filter
+ * This page only buckets them: Mine (created by or assigned to me), Team (everything else Public),
+ * Teammates' private (Lead/Manager only, kept out of the team list on purpose).
+ * The payments calendar/list covers the projects the planner can edit.
  */
 export default async function PlannerPage({ searchParams }: { searchParams: Promise<{ assignee?: string | string[] }> }) {
   const tx = await getTranslations('Planner')

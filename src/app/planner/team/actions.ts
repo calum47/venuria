@@ -7,10 +7,7 @@ import { getTranslations } from 'next-intl/server'
 
 const INVITE_TTL_DAYS = 7
 
-/**
- * Mint an invite link. RLS (manager_manage_team_invites) rejects anyone but
- * the team manager at the database, so no role check is duplicated here.
- */
+/** Mints an invite link. RLS (manager_manage_team_invites) rejects anyone but the team manager, so no role check here. */
 export async function createInvite(formData: FormData): Promise<{ error?: string; token?: string }> {
   const t = await getTranslations('Errors')
   const supabase = await createClient()

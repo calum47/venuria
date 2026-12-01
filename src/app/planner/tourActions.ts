@@ -8,15 +8,10 @@ import { suggestDueBy } from '@/lib/projectDates'
 type Result = { projectId: string; sample: boolean } | { error: string }
 
 /**
- * Called when a planner starts the guided tour: which project the tour should walk through.
- *
- * - Planner already has a project they created: use the most recent one (sample = false, so the tour
- *   only explains; it never asks them to change a real project).
- * - Planner has none: create a practice project ("Alex & Sam (sample)") on a venue that has at least
- *   one room, so the tour can ask them to place a table and add guests (sample = true).
- *
- * Runs with the caller's own session, like createProject: RLS decides what is allowed.
- * Venue choice: venues whose name says test/demo/sample first, otherwise any venue with a room.
+ * Picks the project the guided tour walks through, using the caller's own session (RLS decides what is allowed):
+ * - has a project they created: the most recent one (sample = false; the tour only explains).
+ * - has none: creates a practice project ("Alex & Sam (sample)") on a venue with a room, so the tour can ask them to place a table and add guests (sample = true).
+ * Venue choice: names containing test/demo/sample first, otherwise any venue with a room.
  */
 export async function getOrCreateTourProject(): Promise<Result> {
   const supabase = await createClient()

@@ -29,13 +29,7 @@ type Props = {
 
 type Tab = 'catalogue' | 'purchases' | 'sales' | 'orders'
 
-/**
- * Loads everything once at the top and passes it down, rather than each tab
- * fetching its own slice — the stat tiles need items+groups regardless of
- * which tab is open, and Purchases/Sales/Orders all need the item list for
- * their "which item" pickers, so a shared cache avoids re-fetching it four
- * times as the planner switches tabs.
- */
+/** Loads everything once and passes it down: the stat tiles and the Purchases/Sales/Orders pickers all need the item list, so tabs don't each re-fetch it. */
 export default function StockApp({ teamId, currency, canManage, projects }: Props) {
   const tx = useTranslations('Stock')
   const [tab, setTab] = useState<Tab>('catalogue')

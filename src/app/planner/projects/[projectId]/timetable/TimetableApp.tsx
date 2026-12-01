@@ -126,26 +126,26 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
   }
 
   const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    const d = dragRef.current
-    if (!d) return
-    const dy = e.clientY - d.startY
-    if (!d.moved && Math.abs(dy) < 4) return
-    d.moved = true
-    d.delta = snap(dy / PX_PER_MIN, DRAG_SNAP_MIN)
-    setDrag({ id: d.id, mode: d.mode, delta: d.delta })
+    const activeDrag = dragRef.current
+    if (!activeDrag) return
+    const dy = e.clientY - activeDrag.startY
+    if (!activeDrag.moved && Math.abs(dy) < 4) return
+    activeDrag.moved = true
+    activeDrag.delta = snap(dy / PX_PER_MIN, DRAG_SNAP_MIN)
+    setDrag({ id: activeDrag.id, mode: activeDrag.mode, delta: activeDrag.delta })
   }
 
   const onPointerUp = (b: DbTimetableBlock) => {
-    const d = dragRef.current
+    const activeDrag = dragRef.current
     dragRef.current = null
     setDrag(null)
-    if (!d) return
-    if (!d.moved) {
-      if (d.mode === 'move') setEditing({ kind: 'block', id: b.id })
+    if (!activeDrag) return
+    if (!activeDrag.moved) {
+      if (activeDrag.mode === 'move') setEditing({ kind: 'block', id: b.id })
       return
     }
-    if (d.delta === 0) return
-    const next = d.mode === 'move' ? shiftBlock(b.start_min, b.end_min, d.delta) : resizeEnd(b.start_min, b.end_min, d.delta)
+    if (activeDrag.delta === 0) return
+    const next = activeDrag.mode === 'move' ? shiftBlock(b.start_min, b.end_min, activeDrag.delta) : resizeEnd(b.start_min, b.end_min, activeDrag.delta)
     if (next.start === b.start_min && next.end === b.end_min) return
     const before = b
     setBlocks((prev) => prev.map((x) => (x.id === b.id ? { ...x, start_min: next.start, end_min: next.end } : x)))

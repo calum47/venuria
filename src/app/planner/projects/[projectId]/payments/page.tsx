@@ -12,11 +12,7 @@ import PaymentsApp from './PaymentsApp'
 
 type Params = { projectId: string }
 
-/**
- * Payment tracker (migration 015): due dates, when each was paid, receipts,
- * and contract drafts / other PDFs. Planner team only — no client access.
- * Currency comes from the team (teams.currency), not from each payment.
- */
+/** Payment tracker: due dates, paid dates, receipts, contract drafts and other PDFs. Planner team only. Currency comes from the team (teams.currency). */
 export default async function PaymentsPage({
   params,
   searchParams,

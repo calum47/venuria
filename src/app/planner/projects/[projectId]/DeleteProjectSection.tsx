@@ -22,8 +22,8 @@ export default function DeleteProjectSection({ projectId, title }: { projectId: 
     fd.set('projectId', projectId)
     fd.set('confirm', typed)
     startTransition(async () => {
-      const r = await deleteProject(fd)
-      if (r.error) setError(r.error)
+      const result = await deleteProject(fd)
+      if (result.error) setError(result.error)
       else router.push('/planner')
     })
   }

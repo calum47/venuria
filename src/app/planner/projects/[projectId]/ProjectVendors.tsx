@@ -52,8 +52,8 @@ export default function ProjectVendors({
   const run = (fn: () => Promise<{ error?: string }>) => {
     setError(null)
     startTransition(async () => {
-      const r = await fn()
-      if (r.error) setError(r.error)
+      const result = await fn()
+      if (result.error) setError(result.error)
       else router.refresh()
     })
   }
@@ -188,9 +188,9 @@ function VendorThreads({
                   type="button" disabled={pending || editDesc.trim() === ''}
                   className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-40"
                   onClick={() => run(async () => {
-                    const r = await updateVendorThread(projectId, l.id, editDesc, toQty(editQty))
-                    if (!r.error) setEditId(null)
-                    return r
+                    const result = await updateVendorThread(projectId, l.id, editDesc, toQty(editQty))
+                    if (!result.error) setEditId(null)
+                    return result
                   })}
                 >
                   {t('lineSave')}
@@ -264,8 +264,8 @@ function VendorThreads({
               const problem = await checkAttachment(f, tp)
               if (problem) return { error: `${f.name}: ${problem}` }
             }
-            const r = await addVendorThread(projectId, companyId, desc, toQty(qty))
-            if (r.error || !r.threadId) return { error: r.error }
+            const result = await addVendorThread(projectId, companyId, desc, toQty(qty))
+            if (result.error || !result.threadId) return { error: result.error }
             const failed: string[] = []
             for (const f of files) {
               try {
@@ -273,7 +273,7 @@ function VendorThreads({
                   {
                     teamId, projectId, file: f, kind: 'other',
                     label: f.name.replace(/\.(pdf|jpe?g|png|webp)$/i, '').slice(0, 150) || f.name.slice(0, 150),
-                    vendorName: null, paymentId: null, rentalCompanyId: companyId, threadId: r.threadId, sharedWithVendor: true,
+                    vendorName: null, paymentId: null, rentalCompanyId: companyId, threadId: result.threadId, sharedWithVendor: true,
                   },
                   tp,
                 )
@@ -283,7 +283,7 @@ function VendorThreads({
             }
             setDesc(''); setQty(''); setFiles([]); setFileKey((k) => k + 1); setAdding(false)
             if (failed.length > 0) router.refresh() // the request exists even though some files failed
-            return failed.length > 0 ? { error: `${t('filesFailed')} ${failed.join(' · ')}` } : r
+            return failed.length > 0 ? { error: `${t('filesFailed')} ${failed.join(' · ')}` } : result
           })}
           className="shrink-0 rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-40"
         >

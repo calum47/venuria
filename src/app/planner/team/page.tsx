@@ -6,11 +6,7 @@ import { getPlannerContext, type PlannerRole } from '@/lib/supabase/plannerConte
 import { getTranslations } from 'next-intl/server'
 import { Avatar, RoleBadge } from './TeamBits'
 
-/**
- * My Team (Phase 22a/22b). Everyone sees the roster; the manager also gets
- * invite links, pending invites, and per-member role/remove controls. Team
- * name and currency are edited in Settings, per the spec.
- */
+/** My Team. Everyone sees the roster; the manager also gets invite links, pending invites and role/remove controls. Team name and currency are edited in Settings. */
 export default async function TeamPage() {
   const t = await getTranslations('Team')
   const supabase = await createClient()

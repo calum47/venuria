@@ -23,15 +23,8 @@ import type { DbStockOrder } from '@/types/db'
 type Params = { projectId: string }
 
 /**
- * The project's landing page: what you see after clicking a project in My
- * Projects, before choosing where to go. It is deliberately only a
- * navigation/aggregation layer (see "Project Hub" in the Ideas doc) — each
- * card links to a screen that owns its own data, so new sections (Timetable,
- * Music, Invoices…) are one more card, not a rewrite.
- *
- * Lives under /planner so proxy.ts already restricts it to planners and the
- * planner nav wraps it. Access is whatever RLS lets this planner read; a
- * project they cannot see is indistinguishable from one that does not exist.
+ * The project's landing page: only a navigation layer, each card links to a screen that owns its own data (a new section is one more card).
+ * Access is whatever RLS lets this planner read; a project they can't see looks the same as one that doesn't exist.
  */
 export default async function ProjectHubPage({ params }: { params: Promise<Params> }) {
   const { projectId } = await params

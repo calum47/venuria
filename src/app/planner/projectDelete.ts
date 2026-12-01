@@ -18,9 +18,9 @@ async function listAll(storage: StorageAdmin, bucket: string, prefix: string, de
   for (let offset = 0; ; offset += 100) {
     const { data, error } = await storage.from(bucket).list(prefix, { limit: 100, offset })
     if (error || !data || data.length === 0) break
-    for (const e of data) {
-      if (e.id) out.push(`${prefix}/${e.name}`)
-      else out.push(...(await listAll(storage, bucket, `${prefix}/${e.name}`, depth + 1)))
+    for (const entry of data) {
+      if (entry.id) out.push(`${prefix}/${entry.name}`)
+      else out.push(...(await listAll(storage, bucket, `${prefix}/${entry.name}`, depth + 1)))
     }
     if (data.length < 100) break
   }
@@ -28,12 +28,8 @@ async function listAll(storage: StorageAdmin, bucket: string, prefix: string, de
 }
 
 /**
- * Permanently deletes a project. The database removes guests, layout, payments,
- * RSVP data etc. by cascade; uploaded files are removed here afterwards.
- *
- * Who may delete is decided by the database (migration 031: the creator, or a
- * manager/lead of the team). The typed title is a guard against a mis-click,
- * not a security check.
+ * Permanently deletes a project. The database cascades guests, layout, payments, RSVP data etc.; uploaded files are removed here afterwards.
+ * The database decides who may delete (creator, or a manager/lead of the team). The typed title only guards against a mis-click.
  */
 export async function deleteProject(formData: FormData): Promise<{ error?: string; warning?: string; ok?: boolean }> {
   const t = await getTranslations('Errors')

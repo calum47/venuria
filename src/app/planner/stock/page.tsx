@@ -4,16 +4,9 @@ import StockSection from './StockSection'
 import { getTranslations } from 'next-intl/server'
 
 /**
- * My Stock (Phase 23 core CRUD). Team-shared retail inventory — welcome
- * bags, favours, personalized items sold as add-ons — kept entirely
- * separate from the floor-plan catalog (layout_objects). No visibility
- * split: every team member SEES everything. Writing is by role (migration 017):
- * managers and leads do everything; members can only add orders and record
- * items used on a wedding. The database enforces it; canManage just hides
- * the buttons a member could not use.
- *
- * Order Tracking Integration (17TRACK) is explicitly v2 in the spec and is
- * not part of this page — Orders here is a plain status log (pending/received).
+ * My Stock: team-shared retail inventory (welcome bags, favours, add-ons), separate from the floor-plan catalog.
+ * Every team member sees everything; writing is by role (managers/leads everything, members only add orders and record items used).
+ * The database enforces it; canManage just hides buttons. Orders is a plain status log (pending/received); order tracking is v2.
  */
 export default async function StockPage() {
   const t = await getTranslations('Stock')

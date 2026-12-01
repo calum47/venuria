@@ -4,10 +4,8 @@ import type { PlannerContext } from '@/lib/supabase/plannerContext'
 import StockApp from './StockApp'
 
 /**
- * The retail stock (catalogue, purchases, sales, orders) of a planner's team. Shared by the planner's
- * My Stock page and the Vendor page of a login that is both, so the two are literally the same data:
- * a sale logged on one side is on the other. Role rules (Members add sales only, no profit) come
- * from the database and `canManage`, the same on both.
+ * The team's retail stock (catalogue, purchases, sales, orders). Shared by My Stock and the Vendor page of a login that is both,
+ * so a sale logged on one side shows on the other. Role rules (Members add sales only, no profit) come from the database and `canManage`.
  */
 export default async function StockSection({ supabase, ctx }: { supabase: SupabaseClient; ctx: PlannerContext }) {
   const { data: projects } = await supabase

@@ -566,12 +566,7 @@ function chipTone(status: ReturnType<typeof paymentStatus>): string {
   return status.days <= 7 ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600'
 }
 
-/**
- * Month grid of payments by due date. Clicking a day opens its payments
- * underneath using the same row as the list, so Mark paid / Edit / Attach
- * receipt work identically in both views. Read-only otherwise: nothing here
- * can move a due date by dragging.
- */
+/** Month grid of payments by due date. Clicking a day shows its payments with the same row as the list. Read-only otherwise: due dates can't be dragged. */
 function CalendarView({
   payments,
   eventDate,

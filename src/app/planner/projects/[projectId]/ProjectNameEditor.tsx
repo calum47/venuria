@@ -15,8 +15,8 @@ export default function ProjectNameEditor({ projectId, coupleNames }: { projectI
   const submit = (fd: FormData) => {
     setError(null)
     startTransition(async () => {
-      const r = await updateProjectCoupleNames(fd)
-      if (r.error) setError(r.error)
+      const result = await updateProjectCoupleNames(fd)
+      if (result.error) setError(result.error)
       else setOpen(false)
     })
   }

@@ -11,12 +11,7 @@ import { formatDate } from '@/lib/projectDates'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Locale } from '@/i18n/config'
 
-/**
- * Loads the bell for the signed-in planner. Everything is read with the
- * caller's own session, so row-level security (planner_can_access_project)
- * decides which projects show up — there is no separate permission logic here.
- * Returns an empty bell (never throws) so a failed poll cannot break the nav.
- */
+/** Loads the bell for the signed-in planner. RLS (planner_can_access_project) decides what shows. Returns an empty bell instead of throwing, so a failed poll can't break the nav. */
 export async function getBell(): Promise<BellData> {
   try {
     const supabase = await createClient()

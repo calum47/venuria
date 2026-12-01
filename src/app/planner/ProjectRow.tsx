@@ -90,9 +90,9 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
         const fd = new FormData()
         fd.set('projectId', project.id)
         for (const [key, value] of Object.entries(fields)) for (const v of Array.isArray(value) ? value : [value]) fd.append(key, v)
-        const r = await action(fd)
-        if (r.error) {
-          setError(r.error)
+        const result = await action(fd)
+        if (result.error) {
+          setError(result.error)
           router.refresh()
           return
         }
