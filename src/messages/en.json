@@ -2318,7 +2318,8 @@
     "seatsAllSeated": "Everyone has a seat in this room.",
     "seatsShowAll": "Show all {count}",
     "seatsShowLess": "Show fewer",
-    "seatsPickTable": "Tap a table on the map or in the list."
+    "seatsPickTable": "Tap a table on the map or in the list.",
+    "scheduleTitle": "Schedule"
   },
   "Budget": {
     "pageTitle": "Budget",

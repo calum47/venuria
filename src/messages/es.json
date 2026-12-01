@@ -2318,7 +2318,8 @@
     "seatsAllSeated": "Todos tienen silla en esta sala.",
     "seatsShowAll": "Ver los {count}",
     "seatsShowLess": "Ver menos",
-    "seatsPickTable": "Toca una mesa en el plano o en la lista."
+    "seatsPickTable": "Toca una mesa en el plano o en la lista.",
+    "scheduleTitle": "Horario"
   },
   "Budget": {
     "pageTitle": "Presupuesto",

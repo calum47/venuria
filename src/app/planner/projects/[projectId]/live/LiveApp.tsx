@@ -147,127 +147,166 @@ export default function LiveApp(p: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
-        {p.days.map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            onClick={() => { setDayId(d.id); setSelected(null); setError(null) }}
-            aria-pressed={d.id === dayId}
-            className={`rounded-full border px-3 py-1 text-sm ${d.id === dayId ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
-          >
-            {dayLabel(d)}
-          </button>
-        ))}
-      </div>
+      {p.days.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {p.days.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => { setDayId(d.id); setSelected(null); setError(null) }}
+              aria-pressed={d.id === dayId}
+              className={`rounded-full border px-3 py-1 text-sm ${d.id === dayId ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
+            >
+              {dayLabel(d)}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-2 text-sm">
-        <span className="font-medium text-gray-900">{isToday && nowMin !== null ? t('nowLabel', { time: clockLabel(nowMin) }) : t('notToday')}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs ${net === 0 ? 'bg-white text-gray-600' : 'bg-brand-100 text-brand-800'}`}>
+      {/* Status: the day, the clock, how late things run, and the guest view. */}
+      <section className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-4 sm:p-5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-brand-700">{day ? dayLabel(day) : ''}</p>
+          {isToday && nowMin !== null ? (
+            <p className="mt-1 flex items-center gap-2 font-serif text-4xl tabular-nums text-gray-900">
+              <span className="relative flex h-2.5 w-2.5" aria-hidden>
+                <span className="absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-60 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-600" />
+              </span>
+              {t('nowLabel', { time: clockLabel(nowMin) })}
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-gray-600">{t('notToday')}</p>
+          )}
+          <p className="mt-1 text-[11px] text-gray-400">{t('timezoneNote', { tz: p.timezone })}</p>
+        </div>
+        <span className={`rounded-full px-3 py-1.5 text-sm font-medium ${net === 0 ? 'bg-emerald-50 text-emerald-800' : net > 0 ? 'bg-amber-50 text-amber-800' : 'bg-brand-100 text-brand-800'}`}>
           {net === 0 ? t('onTime') : t('running', { minutes: `${net > 0 ? '+' : ''}${net}` })}
         </span>
-        <span className="w-full text-[11px] text-gray-400">{t('timezoneNote', { tz: p.timezone })}</span>
-      </div>
-
-      {p.rsvpToken && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <a href={rsvpPath(p.rsvpToken)} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline underline-offset-2">{t('openGuestView')} ↗</a>
-          {previewAt && (
-            <a href={`${rsvpPath(p.rsvpToken)}?preview=1&at=${previewAt}`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline underline-offset-2">{t('previewNow')} ↗</a>
-          )}
-        </p>
-      )}
+        {p.rsvpToken && (
+          <div className="flex w-full flex-wrap gap-2 border-t border-brand-100 pt-3">
+            <a href={rsvpPath(p.rsvpToken)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700 hover:border-brand-200 hover:text-brand-800">{t('openGuestView')} ↗</a>
+            {previewAt && (
+              <a href={`${rsvpPath(p.rsvpToken)}?preview=1&at=${previewAt}`} target="_blank" rel="noopener noreferrer" className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-700 hover:border-brand-200 hover:text-brand-800">{t('previewNow')} ↗</a>
+            )}
+          </div>
+        )}
+      </section>
 
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex items-center gap-2 text-xs text-gray-600">
-            <input type="checkbox" checked={showTeam} onChange={(e) => setShowTeam(e.target.checked)} />
-            {t('showTeamItems')}
-          </label>
-        </div>
-        {guestCount === 0 && !showTeam ? (
-          <p className="text-sm text-gray-500">{t('noGuestItems')}</p>
-        ) : (
-          <DaySchedule
-            dense
-            items={items}
-            nowMin={nowMin}
-            labels={{ now: t('liveNow'), next: t('liveNext'), done: t('liveDone'), newTime: t('liveMoved') }}
-            controls={
-              p.canEdit
-                ? (item, st) =>
-                    st.done ? null : selected === item.id || st.current ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {STEPS.map((m) => {
-                          const ok = checkShift(checkBlocks, dayShifts, item.id, m, nowMin).ok
-                          return (
-                            <button key={m} type="button" disabled={busy || !ok} onClick={() => void shift(item.id, m)} className={chip}>
-                              {m > 0 ? '+' : ''}{m}
-                            </button>
-                          )
-                        })}
-                        {item.moved !== 0 && !st.running && (
-                          // Undo this item's delay (or advance): it and everything after it go back to their planned time,
-                          // and the item before is cut short if needed.
-                          <button
-                            type="button"
-                            disabled={busy || !checkShift(checkBlocks, dayShifts, item.id, -item.moved, nowMin).ok}
-                            onClick={() => void shift(item.id, -item.moved)}
-                            className={chip + ' border-brand-300 text-brand-800'}
-                          >
-                            {t('backOnTime')}
-                          </button>
-                        )}
-                        {st.running && (
-                          <button type="button" disabled={busy} onClick={() => void shift(item.id, 'finish')} className={chip + ' border-brand-300 text-brand-800'}>
-                            {t('finishedNow')}
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <button type="button" onClick={() => setSelected(item.id)} className="text-[11px] text-gray-400 underline underline-offset-2 hover:text-gray-700">
-                        {t('adjust')}
-                      </button>
-                    )
-                : undefined
-            }
-          />
-        )}
-        {p.canEdit && <p className="text-[11px] text-gray-400">{t('shiftHelp')}</p>}
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium text-gray-900">{t('shiftsTitle')}</h2>
-        {dayShifts.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('noShifts')}</p>
-        ) : (
-          <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
-            {[...dayShifts].reverse().map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                <span>
-                  <span className="text-gray-900">{s.label}</span>{' '}
-                  <span className="font-medium text-brand-700">{s.minutes > 0 ? '+' : ''}{s.minutes} min</span>
-                  {s.extend && <span className="ml-1 text-xs text-gray-400">({t('shiftRunning')})</span>}
-                  <span className="ml-2 text-xs text-gray-400">{new Date(s.created_at).toLocaleTimeString(INTL_TAG[locale], { timeZone: p.timezone, hour: '2-digit', minute: '2-digit' })}</span>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="space-y-5">
+          <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-2xl text-gray-900">{t('scheduleTitle')}</h2>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showTeam}
+                onClick={() => setShowTeam((v) => !v)}
+                className="flex items-center gap-2 text-xs text-gray-600"
+              >
+                <span className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${showTeam ? 'bg-brand-600' : 'bg-gray-300'}`} aria-hidden>
+                  <span className={`absolute h-3 w-3 rounded-full bg-white shadow transition-transform ${showTeam ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
                 </span>
-                {p.canEdit && <button type="button" disabled={busy} onClick={() => void undo(s.id)} className={chip}>{t('undo')}</button>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                {t('showTeamItems')}
+              </button>
+            </div>
+            {guestCount === 0 && !showTeam ? (
+              <p className="text-sm text-gray-500">{t('noGuestItems')}</p>
+            ) : (
+              <DaySchedule
+                dense
+                items={items}
+                nowMin={nowMin}
+                labels={{ now: t('liveNow'), next: t('liveNext'), done: t('liveDone'), newTime: t('liveMoved') }}
+                controls={
+                  p.canEdit
+                    ? (item, st) =>
+                        st.done ? null : selected === item.id || st.current ? (
+                          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-gray-50 p-1.5">
+                            {STEPS.map((m) => {
+                              const ok = checkShift(checkBlocks, dayShifts, item.id, m, nowMin).ok
+                              return (
+                                <button key={m} type="button" disabled={busy || !ok} onClick={() => void shift(item.id, m)} className={chip + ' tabular-nums'}>
+                                  {m > 0 ? '+' : '−'}{Math.abs(m)}
+                                </button>
+                              )
+                            })}
+                            {item.moved !== 0 && !st.running && (
+                              // Undo this item's delay (or advance): it and everything after it go back to their planned time,
+                              // and the item before is cut short if needed.
+                              <button
+                                type="button"
+                                disabled={busy || !checkShift(checkBlocks, dayShifts, item.id, -item.moved, nowMin).ok}
+                                onClick={() => void shift(item.id, -item.moved)}
+                                className={chip + ' border-brand-300 text-brand-800'}
+                              >
+                                {t('backOnTime')}
+                              </button>
+                            )}
+                            {st.running && (
+                              <button type="button" disabled={busy} onClick={() => void shift(item.id, 'finish')} className={chip + ' border-brand-300 text-brand-800'}>
+                                {t('finishedNow')}
+                              </button>
+                            )}
+                            {selected === item.id && !st.current && (
+                              <button type="button" onClick={() => setSelected(null)} aria-label={t('cancel')} className="px-1.5 text-sm leading-none text-gray-400 hover:text-gray-700">×</button>
+                            )}
+                          </div>
+                        ) : (
+                          <button type="button" onClick={() => setSelected(item.id)} className="rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-[11px] text-gray-500 hover:border-brand-300 hover:text-brand-800">
+                            ± {t('adjust')}
+                          </button>
+                        )
+                    : undefined
+                }
+              />
+            )}
+            {p.canEdit && <p className="border-t border-gray-100 pt-3 text-[11px] text-gray-400">{t('shiftHelp')}</p>}
+          </section>
 
-      <LiveSeats
-        canEdit={p.canEdit}
-        guests={p.guests}
-        initialAssignments={p.initialAssignments}
-        objects={p.objects}
-        catalog={p.catalog}
-        rooms={p.rooms}
-        projectId={p.projectId}
-      />
+          <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-2xl text-gray-900">{t('shiftsTitle')}</h2>
+              {dayShifts.length > 0 && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] tabular-nums text-gray-500">{dayShifts.length}</span>}
+            </div>
+            {dayShifts.length === 0 ? (
+              <p className="text-sm text-gray-500">{t('noShifts')}</p>
+            ) : (
+              <ul className="divide-y divide-gray-100">
+                {[...dayShifts].reverse().map((s) => (
+                  <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
+                    <span className={`w-14 shrink-0 rounded-full py-0.5 text-center text-xs font-medium tabular-nums ${s.minutes > 0 ? 'bg-amber-50 text-amber-800' : 'bg-brand-50 text-brand-800'}`}>
+                      {s.minutes > 0 ? '+' : '−'}{Math.abs(s.minutes)}′
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-gray-900">{s.label}</span>
+                      <span className="block text-[11px] text-gray-400">
+                        {new Date(s.created_at).toLocaleTimeString(INTL_TAG[locale], { timeZone: p.timezone, hour: '2-digit', minute: '2-digit' })}
+                        {s.extend ? ` · ${t('shiftRunning')}` : ''}
+                      </span>
+                    </span>
+                    {p.canEdit && <button type="button" disabled={busy} onClick={() => void undo(s.id)} className={chip}>{t('undo')}</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <LiveSeats
+          canEdit={p.canEdit}
+          guests={p.guests}
+          initialAssignments={p.initialAssignments}
+          objects={p.objects}
+          catalog={p.catalog}
+          rooms={p.rooms}
+          projectId={p.projectId}
+          showMap
+        />
+      </div>
     </div>
   )
 }

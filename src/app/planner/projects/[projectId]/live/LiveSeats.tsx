@@ -304,11 +304,14 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
 
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-medium text-gray-900">{t('seatsTitle')}</h2>
       {roomIds.length === 0 ? (
-        <p className="text-sm text-gray-500">{t('noTables')}</p>
+        <div className="space-y-2 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="text-2xl text-gray-900">{t('seatsTitle')}</h2>
+          <p className="text-sm text-gray-500">{t('noTables')}</p>
+        </div>
       ) : (
-        <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="text-2xl text-gray-900">{t('seatsTitle')}</h2>
           {roomChips}
           {search}
           {map}
