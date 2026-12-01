@@ -1,10 +1,8 @@
 /**
- * Links between guests (migration 069), seen from one guest. Pure helpers, so the wording rules can be
- * tested without React.
- *
- *   partner    stored once (guest_a < guest_b); each of the two sees "Partner of the other"
- *   parent     guest_a is the parent, guest_b the child: a sees "Parent of b", b sees "Kid of a"
- *   companion  guest_a added guest_b through the link: a sees "Brought b", b sees "Guest of a"
+ * Links between guests, seen from one guest.
+ *   partner    one row, guest_a < guest_b
+ *   parent     a is the parent, b the child
+ *   companion  a added b through the link
  */
 import type { DbGuestLink } from '@/types/db'
 

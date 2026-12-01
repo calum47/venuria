@@ -1,8 +1,6 @@
 /**
- * Translations of the planner's own text on the public RSVP page (migration 055). Pure helpers.
- *
- * Stored per row as {h: {field: hash}, es: {field: text}, en: {...}, fr: {...}}. A translation is used only while
- * `h[field]` equals the hash of the field's current text, so editing the text can never leave an old translation on show.
+ * Translations of the planner's text on the RSVP page. Stored per row as {h: {field: hash}, es|en|fr: {field: text}};
+ * a translation is used only while its hash matches the current text.
  */
 export type TranslationLang = 'es' | 'en' | 'fr'
 export const TRANSLATION_LANGS: TranslationLang[] = ['es', 'en', 'fr']

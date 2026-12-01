@@ -4,13 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 
-/**
- * Creating a Venue is just a plain insert — no auth user involved. It's
- * covered entirely by the admin_manage_venues RLS policy, so this uses the
- * normal session-scoped client (not the service-role client). If someone
- * who isn't an admin ever called this, the insert itself would fail at the
- * database level regardless.
- */
+/** Plain insert, protected by the admin_manage_venues RLS policy, so the normal session client is used. */
 export async function createVenue(formData: FormData) {
   const t = await getTranslations('Errors')
   const supabase = await createClient()
@@ -35,10 +29,7 @@ export async function createVenue(formData: FormData) {
   return { success: true }
 }
 
-/**
- * Same pattern as createVenue — plain insert covered by
- * admin_manage_rental_companies RLS, session-scoped client.
- */
+/** Same as createVenue, with admin_manage_rental_companies. */
 export async function createRentalCompany(formData: FormData) {
   const t = await getTranslations('Errors')
   const supabase = await createClient()
@@ -63,11 +54,7 @@ export async function createRentalCompany(formData: FormData) {
   return { success: true }
 }
 
-/**
- * Makes an existing planner also a Vendor: creates the vendor's company and links it to the planner's own login
- * (a rental_managers row with the planner's user id), so one login has both roles and can switch between them.
- * Admin only, by the admin_manage_* RLS policies (same pattern as createRentalCompany).
- */
+/** Gives an existing planner a vendor company on the same login. Admin only (RLS). */
 export async function addVendorRole(formData: FormData) {
   const t = await getTranslations('Errors')
   const supabase = await createClient()
@@ -103,11 +90,7 @@ export async function addVendorRole(formData: FormData) {
   return { success: true }
 }
 
-/**
- * Admin switches for a vendor / rental company: the "Vendor" tag and access to Vendor stock.
- * Hide-only: nothing is deleted, so switching back on restores everything.
- * Covered by admin_manage_rental_companies RLS (a non-admin's update changes no rows, which we report).
- */
+/** Admin switches for a vendor: the "Vendor" tag and Vendor stock access. Hide-only, nothing is deleted. A non-admin's update changes no rows, which we report. */
 export async function setVendorAccess(companyId: string, isVendor: boolean, hasVendorStock: boolean) {
   const t = await getTranslations('Errors')
   const supabase = await createClient()
@@ -124,11 +107,7 @@ export async function setVendorAccess(companyId: string, isVendor: boolean, hasV
   return { success: true }
 }
 
-/**
- * Makes an existing vendor login also a Planner: creates a team of one for it (as its manager), like a newly created
- * planner account, and a planner row on the vendor's own login, so one login has both roles and can switch.
- * Admin only, by the admin_manage_planners / admin_manage_teams RLS policies.
- */
+/** Gives an existing vendor login a planner role: a team of one with the vendor as manager. Admin only (RLS). */
 export async function addPlannerRole(formData: FormData) {
   const t = await getTranslations('Errors')
   const supabase = await createClient()

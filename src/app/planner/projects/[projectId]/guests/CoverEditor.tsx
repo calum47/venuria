@@ -14,10 +14,7 @@ function longDate(iso: string, lang: Lang): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-/**
- * Frames the cover photo: drag to move, zoom, rotate. The preview is the guest page's hero, names included,
- * so what is seen here is what guests get. Nothing is saved until "Save position".
- */
+/** Frames the cover photo (drag, zoom, rotate). The preview is the guest page hero. Nothing saves until "Save position". */
 export default function CoverEditor({
   url, saved, savedPhone, lang, coupleNames, venueName, eventDate, disabled, onSave,
 }: {

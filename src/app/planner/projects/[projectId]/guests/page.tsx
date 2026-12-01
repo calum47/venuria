@@ -17,12 +17,8 @@ import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 type Params = { projectId: string }
 
 /**
- * Guest list details (migration 016): one row per guest with photo, family,
- * dietary needs, speech/VIP flags, seat per room and hotel per night. Planner
- * team only. Seats are read-only here — they are placed in the editor.
- *
- * Photos live in a private bucket, so the server signs one URL per photo up
- * front (1 hour) instead of every thumbnail making its own round trip.
+ * Guest list: photo, family, dietary needs, flags, seat per room and hotel per night. Planner team only.
+ * Seats are read-only here (placed in the editor). Photo URLs are signed once, server-side.
  */
 export default async function GuestsPage({
   params,

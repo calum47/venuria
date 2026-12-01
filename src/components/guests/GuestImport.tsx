@@ -28,11 +28,7 @@ function msg(e: unknown, fallback: string): string {
 
 type Row = ImportGuest & { include: boolean }
 
-/**
- * Import guests from a file (.txt, .csv, .pdf) or pasted names. The file can also carry VIP, speeches,
- * age group, dietary needs, notes and families; they appear in the table below for review and editing.
- * Nothing is saved until "Import" is pressed. Names already in the list are skipped.
- */
+/** Imports guests from a file (.txt, .csv, .pdf) or pasted names. Reviewed in a table; nothing saves until "Import". Existing names are skipped. */
 export default function GuestImport({
   projectId,
   existingNames,

@@ -40,10 +40,7 @@ function errMsg(e: unknown, fallback: string): string {
 
 type Located = { lat: number; lng: number } | null
 
-/**
- * Asks the server where a place is, from its Google Maps link and/or address. Never throws: "found nothing"
- * and "service unreachable" are results, so a failed lookup can never stop the planner saving their text.
- */
+/** Looks up a place from its Maps link or address. Never throws, so a failed lookup can't block saving. */
 async function locatePlace(input: { mapsUrl: string | null; address: string | null; name?: string | null }): Promise<{ point: Located; unreachable: boolean }> {
   if (!input.mapsUrl && !input.address) return { point: null, unreachable: false }
   try {
@@ -100,12 +97,7 @@ function Thumb({ url, alt, className }: { url: string | undefined; alt: string; 
   return <img src={url} alt={alt} className={`${className} object-cover`} />
 }
 
-/**
- * The content of the public RSVP page: cover photo, the day-by-day programme, the big day (title, schedule, venue
- * map link), the area (text + photos) and recommended hotels. Every
- * section can be switched off without losing what was typed. Hotels here are a
- * list on the page only; a guest's own hotel per night stays free text.
- */
+/** Content of the RSVP page: cover, programme, big day, area and hotels. Each section can be switched off without losing its text. */
 export default function RsvpContentEditor({ projectId, teamId, origin, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName }: Props) {
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')

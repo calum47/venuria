@@ -1,13 +1,6 @@
 /**
- * The public RSVP link: /rsvp/<token>. Pure helpers (no imports), so they run in the browser, on the server and in
- * plain node tests.
- *
- * A token is "<names>-<dd-mm-yyyy>-<code>", for example "chloe-luke-21-05-2027-k7m2q9xd": the couple's names and the
- * wedding date so a guest can see it is the right wedding, then 8 random characters, which are the only secret.
- * 8 characters from a 31-letter alphabet are about 8.5e11 combinations (40 bits). The readable part is NOT secret:
- * anyone who knows the names and the date still has to guess the code.
- *
- * Links made before this format are 64 hex characters and keep working: both shapes pass `isPlausibleToken`.
+ * The RSVP link /rsvp/<token>. A token is "<names>-<dd-mm-yyyy>-<code>", e.g. "chloe-luke-21-05-2027-k7m2q9xd".
+ * Only the 8-character code (about 40 bits) is secret. Older 64-hex tokens still work. Pure, no imports.
  */
 
 /** No 0/o, 1/l/i, so a code read aloud or typed from a screenshot is not mistaken. 31 characters. */
@@ -79,10 +72,7 @@ export function newReadableToken(seed: RsvpLinkSeed, code: string = randomCode()
   return [names, dateSlug(seed.eventDate), code].filter(Boolean).join('-')
 }
 
-/**
- * Shape check before the database is touched: lowercase letters, digits and single hyphens, 12 to 100 characters.
- * Covers both the new readable tokens and the older 64-hex ones.
- */
+/** Shape check before touching the database: lowercase letters, digits and single hyphens, 12–100 characters. */
 export function isPlausibleToken(t: unknown): t is string {
   return typeof t === 'string' && t.length >= 12 && t.length <= 100 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(t)
 }

@@ -1,11 +1,6 @@
 /**
- * Browser-only: turn whatever the planner picked into a small JPEG.
- *
- * Why not upload the original? Phone photos are 3–12 MB; an avatar needs a few
- * hundred px. Re-drawing onto a canvas also drops all metadata (EXIF, which
- * can carry GPS coordinates of where the photo was taken) — worth doing for
- * photos of identifiable people. The file's real type is checked from its
- * bytes, not its name or the browser-claimed MIME type.
+ * Browser-only: turns the picked photo into a small JPEG. Redrawing on a canvas drops EXIF (it can hold GPS),
+ * and the real file type is checked from its bytes.
  */
 import { MAX_PHOTO_BYTES, MAX_SOURCE_PHOTO_BYTES, PHOTO_MAX_EDGE, fitWithin, sniffImage } from '@/lib/guests'
 import type { Tr } from '@/i18n/types'

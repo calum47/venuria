@@ -1,11 +1,6 @@
 /**
- * Texts for the public RSVP page. The app has no i18n framework yet, so the
- * guest page carries its own small dictionary (ES / EN / FR). Placeholders are
- * written {like_this} and filled by fill().
- *
- * These wordings were written by Claude, not by a native-speaking reviewer, and
- * the consent / privacy lines are placeholders until the data-controller
- * question is settled with proper legal advice.
+ * Texts for the public RSVP page (ES / EN / FR). Placeholders are {like_this}, filled by fill().
+ * Written by Claude, not a native reviewer; the consent and privacy lines are placeholders until legal review.
  */
 
 export type Lang = 'es' | 'en' | 'fr'
@@ -250,11 +245,7 @@ export function fill(s: string, vars: Record<string, string>): string {
   return s.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '')
 }
 
-/**
- * The page opens in English. The browser's language is deliberately NOT used:
- * the planner wants English first for every guest. A guest switches language
- * with the selector on the page, or a link can force one with ?lang=es / ?lang=fr.
- */
+/** The page opens in English, not the browser's language. Guests switch with the selector or ?lang=es / ?lang=fr. */
 export const DEFAULT_LANG: Lang = 'en'
 
 /** `explicit` (the guest's own pick) wins, then `preferred` (the planner's default for the page), then English. */

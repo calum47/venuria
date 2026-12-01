@@ -19,16 +19,9 @@ type Props = {
 }
 
 /**
- * Public RSVP page (migrations 025 + 026). Not under proxy.ts protection: guests
- * have no account. Reads with the service-role client, and only ever exposes
- * what the guest needs: venue name, event date, the planner's welcome text and
- * page content, the deadline and whether guests may add or answer for other people. Images come
- * from a private bucket as 1-hour signed URLs. A wrong, switched-off or expired
- * link all show the same "closed" page, so the page cannot be used to probe tokens.
- *
- * ?preview=1 lets a signed-in planner with access to the project see the page
- * even while the link is off or past its deadline (a banner says so). Anyone
- * else gets exactly what a guest gets.
+ * Public RSVP page. No account, so it reads with the service-role client and exposes only what a guest needs.
+ * A wrong, switched-off or expired link all show the same "closed" page. ?preview=1 lets a signed-in planner
+ * of the project see it while the link is off.
  */
 export default async function RsvpPage({ params, searchParams }: Props) {
   const { token } = await params

@@ -28,11 +28,7 @@ async function linkSeed(projectId: string): Promise<RsvpLinkSeed> {
   return { coupleNames: data?.couple_names ?? null, eventDate: data?.event_date ?? null, venueName: venue?.name ?? null }
 }
 
-/**
- * Makes sure the project has an RSVP row, creating it with a readable link (names, date, random code) when it has
- * none. An existing row is never touched, so a link already sent keeps working. If this is skipped the database
- * default still creates a row, with a long random token.
- */
+/** Creates the project's RSVP row with a readable link if it has none. An existing row is never touched, so sent links keep working. */
 async function ensureRsvpRow(projectId: string): Promise<void> {
   const { data: existing } = await supabase.from('project_rsvp').select('project_id').eq('project_id', projectId).maybeSingle()
   if (existing) return
@@ -104,10 +100,7 @@ export async function markRsvpReviewed(id: string): Promise<DbGuest> {
   return data as DbGuest
 }
 
-/**
- * The couple said no to this person. Their link answers are still kept (as versions) but change nothing, and they
- * are left out of the counts. Rejecting also clears the review flag. `rejected = false` takes it back.
- */
+/** Rejects a person: their link answers are kept as versions but change nothing and are not counted. `false` undoes it. */
 export async function setGuestRejected(id: string, rejected: boolean): Promise<DbGuest> {
   const patch = rejected
     ? { invitation_status: 'rejected' as const, rsvp_needs_review: false, rsvp_review: [] }
@@ -133,11 +126,9 @@ export async function deleteGuestLink(id: string): Promise<void> {
   if (error) throw error
 }
 
-// ── Page content (migration 026) ────────────────────────────────────────────
-// Images go to the private rsvp-media bucket as {team_id}/{project_id}/{uuid}.jpg.
-// The browser has already shrunk them (and dropped EXIF). Order of work is
-// always upload → database row → delete the old file, so a failure part-way
-// leaves the page working, with at worst an unreferenced file.
+// ── Page content ────────────────────────────────────────────────────────────
+// Images go to the private rsvp-media bucket. Upload first, then the row, then delete the old file,
+// so a failure part-way never breaks the page.
 
 import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
 import type { DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
@@ -300,11 +291,7 @@ export async function removeHotelImage(hotelId: string, path: string): Promise<D
 
 export type TranslateOutcome = 'ok' | 'not_configured' | 'failed'
 
-/**
- * Asks the server to translate the page text that has no up-to-date translation (migration 055).
- * Never throws: the planner's text is already saved, and a failed translation only means guests see that text
- * as written in every language until the next save.
- */
+/** Translates page text that has no up-to-date translation. Never throws: on failure guests just see the original text. */
 export async function translateRsvpText(projectId: string): Promise<TranslateOutcome> {
   try {
     const res = await fetch('/api/rsvp/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) })

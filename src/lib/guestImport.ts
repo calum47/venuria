@@ -1,11 +1,7 @@
 import type { Tr } from '@/i18n/types'
 /**
- * Guest-list import helpers shared by the editor's guest panel and the Guests page.
- * Pure functions first (easy to test), then the browser-side file reader.
- *
- * - .txt is read right here in the browser: one name per line, no AI involved.
- * - .csv and .pdf are sent to /api/guests/extract, which asks Claude on the server.
- *   The browser never talks to Anthropic and never holds an API key.
+ * Guest-list import, shared by the editor panel and the Guests page.
+ * .txt is read in the browser (one name per line); .csv and .pdf go to /api/guests/extract.
  */
 
 /** Keep well under Vercel's request-body limit (about 4.5 MB on serverless functions; not verified for every plan). */
@@ -83,10 +79,7 @@ export const blankGuest = (name: string): ImportGuest => ({ name, vip: false, sp
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '')
 
-/**
- * Sanitises an untrusted model/file result: names cleaned and de-duplicated, flags only when strictly `true`,
- * unknown ages become 'adult', family keys must exist, and a family needs at least two members.
- */
+/** Cleans an untrusted result: names de-duplicated, flags only when `true`, unknown ages become 'adult', families need two members. */
 export function cleanImport(raw: unknown): ImportResult {
   const r = (raw ?? {}) as { guests?: unknown; families?: unknown }
   const rawGuests = Array.isArray(r.guests) ? r.guests : []

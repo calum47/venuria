@@ -1,8 +1,4 @@
-/**
- * Guest list details — pure helpers (no React, no Supabase), so they can be
- * unit-tested on their own. Types are structural so tests don't need the DB
- * types.
- */
+/** Guest list helpers. Pure: no React, no Supabase. */
 import { addDays, isIsoDate } from '@/lib/projectDates'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
@@ -123,12 +119,7 @@ export type SeatObject = {
 export type SeatAssignmentRow = { guest_id: string; layout_object_id: string }
 export type SeatInfo = { room: string; table: string; seat: number | null }
 
-/**
- * Where each guest sits, per room. A chair points at its table through
- * extra_data.isChairFor; the table's label is extra_data.tableLabel, else its
- * catalog name. The seat number mirrors the editor: the chair's position among
- * the chairs of the same table in the same room.
- */
+/** Where each guest sits, per room. A chair's table is `extra_data.isChairFor`; seat number = its position among that table's chairs. */
 export function buildSeatIndex(
   objects: SeatObject[],
   assignments: SeatAssignmentRow[],
@@ -208,10 +199,7 @@ export function hasDietary(g: { dietary: string | null }): boolean {
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true })
 
-/**
- * True when the guest should have a seat but has none: babies are exempt (they
- * sit on a lap) and a planner can dismiss the flag with a reason.
- */
+/** True when a guest needs a seat and has none. Babies are exempt; a planner can dismiss the flag with a reason. */
 export function needsSeat(
   g: { age_group: AgeGroup; seat_dismissed_at?: string | null; rsvp_status?: string | null },
   seatCount: number,
@@ -249,11 +237,7 @@ export function filterGuests<G extends GuestLike>(
 
 const AGE_ORDER: Record<AgeGroup, number> = { adult: 0, teen: 1, child: 2, baby: 3 }
 
-/**
- * 'name': alphabetical. 'family': a family sorts as one block (by family name)
- * with adults before children before babies, so linked guests sit together;
- * guests with no family sort by their own name among them.
- */
+/** 'name': A–Z. 'family': one block per family (adults, children, babies), guests without a family sorted by name. */
 export function sortGuests<G extends GuestLike>(guests: G[], families: FamilyLike[], mode: 'name' | 'family'): G[] {
   if (mode === 'name') return [...guests].sort((a, b) => collator.compare(a.name, b.name))
   const famName = new Map(families.map((f) => [f.id, f.name]))

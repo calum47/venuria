@@ -40,12 +40,7 @@ function pinHtml(label: string, selected: boolean, venue: boolean): string {
   return `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};color:${fg};border:2px solid ${border};display:flex;align-items:center;justify-content:center;font:600 13px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)">${label}</div>`
 }
 
-/**
- * The map on the public RSVP page: the venue and the planner's hotels, each tappable.
- * Tiles come from OpenStreetMap by default (NEXT_PUBLIC_MAP_TILE_URL swaps the provider). The library and the
- * tiles are only loaded once the map scrolls into view, so a guest who never reaches it sends nothing to the
- * tile server.
- */
+/** Map of the venue and hotels. The library and tiles load only when it scrolls into view. NEXT_PUBLIC_MAP_TILE_URL swaps the tile provider. */
 export default function RsvpMap({ venue, venueName, venueMapUrl, hotels, selectedId, onSelect, texts }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<LeafletMap | null>(null)

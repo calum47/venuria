@@ -1,7 +1,4 @@
-/**
- * RSVP over a shared link (migration 025). Pure helpers, no I/O, so the matching
- * rules and the counts can be tested without a database.
- */
+/** RSVP helpers: name matching and counts. Pure, no I/O. */
 
 export type RsvpStatus = 'attending' | 'declined' | 'maybe'
 export const RSVP_STATUSES: RsvpStatus[] = ['attending', 'declined', 'maybe']
@@ -31,34 +28,30 @@ export type MatchResult<G> =
   | { kind: 'ambiguous'; candidates: G[] }
 
 /**
- * Finds the one guest a typed name refers to.
- *  1. Same name once accents, case and punctuation are ignored (word order ignored too).
- *  2. Otherwise a name that contains, or is contained in, a guest name, as long as
- *     the shorter side has at least two words ("Maria Garcia" ↔ "Maria Garcia Lopez").
- * A single word never matches loosely: if it is part of any guest's name we say
- * "ambiguous" (ask for the full name) instead of creating a duplicate.
- * Exactly one candidate is a match; several is ambiguous; none is none.
+ * Finds the guest a typed name refers to: same name ignoring case, accents and word order, or one name
+ * containing the other (shorter side at least two words). A single word is never a loose match; it is
+ * 'ambiguous' if it is part of any name. One candidate = match, several = ambiguous.
  */
 export function matchGuest<G extends { id: string; name: string }>(typed: string, guests: G[]): MatchResult<G> {
-  const t = tokens(typed)
-  if (t.length === 0) return { kind: 'none' }
-  const sortedKey = [...t].sort().join(' ')
+  const typedWords = tokens(typed)
+  if (typedWords.length === 0) return { kind: 'none' }
+  const sortedKey = [...typedWords].sort().join(' ')
 
   const exact = guests.filter((g) => [...tokens(g.name)].sort().join(' ') === sortedKey)
   if (exact.length === 1) return { kind: 'match', guest: exact[0] }
   if (exact.length > 1) return { kind: 'ambiguous', candidates: exact }
 
-  if (t.length < 2) {
-    const part = guests.filter((g) => tokens(g.name).includes(t[0]))
+  if (typedWords.length < 2) {
+    const part = guests.filter((g) => tokens(g.name).includes(typedWords[0]))
     return part.length > 0 ? { kind: 'ambiguous', candidates: part } : { kind: 'none' }
   }
 
-  const tset = new Set(t)
+  const typedSet = new Set(typedWords)
   const loose = guests.filter((g) => {
-    const gt = tokens(g.name)
-    if (gt.length < 2) return false
-    const gset = new Set(gt)
-    return t.every((x) => gset.has(x)) || gt.every((x) => tset.has(x))
+    const guestWords = tokens(g.name)
+    if (guestWords.length < 2) return false
+    const guestSet = new Set(guestWords)
+    return typedWords.every((x) => guestSet.has(x)) || guestWords.every((x) => typedSet.has(x))
   })
   if (loose.length === 1) return { kind: 'match', guest: loose[0] }
   if (loose.length > 1) return { kind: 'ambiguous', candidates: loose }
@@ -81,24 +74,19 @@ function editDistance(a: string, b: string): number {
   return prev[b.length]
 }
 
-/**
- * The few guests whose name is closest to `name`, for the planner's "is this the same person as ...?" helper
- * (a row added through the link that matched nobody, e.g. "Pepi" for "Josefa"). Scores each guest by how many
- * of the typed words appear in its name (a word counts when equal, or a prefix of, or within one typo of one of
- * its words), best first. Guests that share no word are left out.
- */
+/** Up to `limit` guests with the closest names, for the "same person?" helper. A word counts if equal, a prefix, or one typo away. */
 export function nearestNames<G extends { id: string; name: string }>(name: string, guests: G[], limit = 3): G[] {
-  const t = tokens(name)
-  if (t.length === 0) return []
-  const self = [...t].sort().join(' ')
+  const typedWords = tokens(name)
+  if (typedWords.length === 0) return []
+  const self = [...typedWords].sort().join(' ')
   const scored = guests
     .map((g) => {
-      const gt = tokens(g.name)
-      if ([...gt].sort().join(' ') === self) return { g, score: 0 }
+      const guestWords = tokens(g.name)
+      if ([...guestWords].sort().join(' ') === self) return { g, score: 0 }
       let score = 0
-      for (const w of t) {
-        if (gt.some((x) => x === w)) score += 2
-        else if (w.length >= 3 && gt.some((x) => x.startsWith(w) || w.startsWith(x) && x.length >= 3 || editDistance(x, w) <= 1)) score += 1
+      for (const w of typedWords) {
+        if (guestWords.some((x) => x === w)) score += 2
+        else if (w.length >= 3 && guestWords.some((x) => x.startsWith(w) || w.startsWith(x) && x.length >= 3 || editDistance(x, w) <= 1)) score += 1
       }
       return { g, score }
     })

@@ -6,13 +6,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { RSVP_STATUSES, isPlausibleToken, matchGuest, normalizeName, type RsvpStatus } from '@/lib/rsvp'
 
 /**
- * Public RSVP actions (migrations 025 and 069). No session exists, so everything runs
- * with the service-role client — which is why every step re-validates and why
- * the client is never trusted to say WHICH guest it is: the typed name is
- * matched again here, on the server, on every call.
- *
- * rsvp_gate() validates the token, applies open/deadline and rate-limits name
- * lookups; rsvp_submit_v2() does the write atomically with its own checks.
+ * Public RSVP actions. There is no session, so everything uses the service-role client and the typed name is
+ * re-matched here on every call; the client never says which guest it is. rsvp_gate() checks the token, deadline and
+ * lookup rate; rsvp_submit_v2() writes atomically.
  */
 
 export type LookupResult =
@@ -49,31 +45,27 @@ async function openProject(token: unknown): Promise<{ projectId: string } | { fa
   const admin = createAdminClient()
   const { data, error } = await admin.rpc('rsvp_gate', { p_token: token })
   if (error || !data) return { fail: 'error' }
-  const r = data as { ok: boolean; project_id?: string; reason?: string }
-  if (!r.ok || !r.project_id) return { fail: r.reason === 'rate_limited' ? 'rate_limited' : 'closed' }
-  return { projectId: r.project_id }
+  const gateReply = data as { ok: boolean; project_id?: string; reason?: string }
+  if (!gateReply.ok || !gateReply.project_id) return { fail: gateReply.reason === 'rate_limited' ? 'rate_limited' : 'closed' }
+  return { projectId: gateReply.project_id }
 }
 
 async function loadPeople(projectId: string): Promise<People | null> {
   const admin = createAdminClient()
-  const [g, l] = await Promise.all([
+  const [guestsResult, parentLinksResult] = await Promise.all([
     admin.from('guests').select('id, name, dietary, age_group, invitation_status').eq('project_id', projectId),
     admin.from('guest_links').select('guest_b').eq('project_id', projectId).eq('relation', 'parent'),
   ])
-  if (g.error || l.error) return null
+  if (guestsResult.error || parentLinksResult.error) return null
   return {
-    guests: (g.data ?? []) as GuestRow[],
-    childIds: new Set((l.data ?? []).map((x: { guest_b: string }) => x.guest_b)),
+    guests: (guestsResult.data ?? []) as GuestRow[],
+    childIds: new Set((parentLinksResult.data ?? []).map((x: { guest_b: string }) => x.guest_b)),
   }
 }
 
-/**
- * Saved details may only be offered to an adult's own row. A child's row (anyone under 19, or anyone who is
- * the child in a parent link) and a row the couple rejected never are: whoever types a name must not see a
- * child's data, and the form never offers it back.
- */
-function prefillAllowed(g: GuestRow, childIds: Set<string>): boolean {
-  return g.age_group === 'adult' && !childIds.has(g.id) && g.invitation_status !== 'rejected'
+/** Saved details are offered only for an adult's own row: never a child (under 19, or the child in a parent link) or a rejected guest. */
+function prefillAllowed(row: GuestRow, childIds: Set<string>): boolean {
+  return row.age_group === 'adult' && !childIds.has(row.id) && row.invitation_status !== 'rejected'
 }
 
 const cleanName = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '')
@@ -97,26 +89,26 @@ export async function lookupGuest(token: string, rawName: string): Promise<Looku
   const people = await loadPeople(gate.projectId)
   if (!people) return { state: 'error' }
 
-  const m = matchGuest(name, people.guests)
-  if (m.kind === 'none') return { state: 'none' }
-  if (m.kind === 'ambiguous') {
+  const found = matchGuest(name, people.guests)
+  if (found.kind === 'none') return { state: 'none' }
+  if (found.kind === 'ambiguous') {
     // Two rows with the very same name cannot be told apart by the guest: ask them to contact the couple.
-    const keys = new Set(m.candidates.map((c) => normalizeName(c.name)))
-    if (m.candidates.length > MAX_CHOICES || keys.size !== m.candidates.length) return { state: 'ambiguous' }
-    return { state: 'choose', names: m.candidates.map((c) => c.name).sort((a, b) => a.localeCompare(b)) }
+    const keys = new Set(found.candidates.map((c) => normalizeName(c.name)))
+    if (found.candidates.length > MAX_CHOICES || keys.size !== found.candidates.length) return { state: 'ambiguous' }
+    return { state: 'choose', names: found.candidates.map((c) => c.name).sort((a, b) => a.localeCompare(b)) }
   }
 
   let dietary: string | null = null
-  const saved = m.guest.dietary?.trim()
-  if (saved && prefillAllowed(m.guest, people.childIds)) {
+  const saved = found.guest.dietary?.trim()
+  if (saved && prefillAllowed(found.guest, people.childIds)) {
     // The lookup is recorded first; if it cannot be recorded, nothing is shown.
     const admin = createAdminClient()
     const { error } = await admin
       .from('rsvp_prefill_log')
-      .insert({ project_id: gate.projectId, guest_id: m.guest.id, visitor_hash: await visitorHash() })
+      .insert({ project_id: gate.projectId, guest_id: found.guest.id, visitor_hash: await visitorHash() })
     if (!error) dietary = saved
   }
-  return { state: 'match', displayName: m.guest.name, dietary }
+  return { state: 'match', displayName: found.guest.name, dietary }
 }
 
 export type PersonInput = {
@@ -160,38 +152,38 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
   const payload: Record<string, unknown>[] = []
 
   for (let i = 0; i < input.people.length; i++) {
-    const p = input.people[i]
-    const name = cleanName(p?.name)
+    const person = input.people[i]
+    const name = cleanName(person?.name)
     if (name.length < 1 || name.length > 120) return { result: 'invalid' }
-    if (!(RSVP_STATUSES as string[]).includes(p.status)) return { result: 'invalid' }
-    const status = p.status as RsvpStatus
-    if (typeof p.dietary !== 'string' || p.dietary.length > 500) return { result: 'invalid' }
+    if (!(RSVP_STATUSES as string[]).includes(person.status)) return { result: 'invalid' }
+    const status = person.status as RsvpStatus
+    if (typeof person.dietary !== 'string' || person.dietary.length > 500) return { result: 'invalid' }
 
     let relation: string | undefined
     let ageGroup = 'adult'
     if (i > 0) {
-      if (p.relation !== 'partner' && p.relation !== 'child' && p.relation !== 'other') return { result: 'invalid' }
-      relation = p.relation
+      if (person.relation !== 'partner' && person.relation !== 'child' && person.relation !== 'other') return { result: 'invalid' }
+      relation = person.relation
       if (relation === 'child') {
         // With no age bands set up, nobody is asked and a child is simply "child".
         if (cfg.age_bands.length === 0) ageGroup = 'child'
-        else if (typeof p.ageGroup === 'string' && cfg.age_bands.includes(p.ageGroup)) ageGroup = p.ageGroup
+        else if (typeof person.ageGroup === 'string' && cfg.age_bands.includes(person.ageGroup)) ageGroup = person.ageGroup
         else return { result: 'invalid' }
       }
     }
 
-    const m = matchGuest(name, people.guests)
-    if (m.kind === 'ambiguous') return i === 0 ? { result: 'ambiguous' } : { result: 'person_ambiguous', index: i }
+    const found = matchGuest(name, people.guests)
+    if (found.kind === 'ambiguous') return i === 0 ? { result: 'ambiguous' } : { result: 'person_ambiguous', index: i }
 
     let guestId: string | null = null
     let mode: 'replace' | 'append' = 'append'
-    if (m.kind === 'match') {
-      if (used.has(m.guest.id)) return { result: 'duplicate', index: i }
+    if (found.kind === 'match') {
+      if (used.has(found.guest.id)) return { result: 'duplicate', index: i }
       if (i > 0 && !cfg.allow_answer_for_others) return { result: 'not_allowed', index: i }
-      guestId = m.guest.id
-      used.add(m.guest.id)
+      guestId = found.guest.id
+      used.add(found.guest.id)
       // The guest saw their saved details in the box and edited them: what they send replaces them.
-      if (i === 0 && prefillAllowed(m.guest, people.childIds)) mode = 'replace'
+      if (i === 0 && prefillAllowed(found.guest, people.childIds)) mode = 'replace'
     } else if (i > 0 && !cfg.allow_plus_one) {
       return { result: 'not_on_list', index: i }
     }
@@ -202,7 +194,7 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
       relation,
       status,
       // Data minimisation: someone who is not coming is not asked for, and we do not keep, dietary needs.
-      dietary: status === 'declined' ? '' : p.dietary,
+      dietary: status === 'declined' ? '' : person.dietary,
       dietary_mode: mode,
       age_group: ageGroup,
     })
@@ -210,16 +202,16 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
 
   const { data, error } = await admin.rpc('rsvp_submit_v2', { p_token: token, p_people: payload, p_consent: true })
   if (error || !data) return { result: 'error' }
-  const r = data as { result: string; index?: number }
-  switch (r.result) {
+  const reply = data as { result: string; index?: number }
+  switch (reply.result) {
     case 'ok':
       return { result: 'ok' }
     case 'closed':
     case 'invalid':
     case 'rate_limited':
-      return { result: r.result }
+      return { result: reply.result }
     case 'not_on_list':
-      return { result: 'not_on_list', index: r.index ?? 1 }
+      return { result: 'not_on_list', index: reply.index ?? 1 }
     default:
       return { result: 'error' }
   }

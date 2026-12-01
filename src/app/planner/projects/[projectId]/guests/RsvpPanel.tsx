@@ -37,12 +37,7 @@ type Props = {
   venueName: string | null
 }
 
-/**
- * The project's RSVP link: on/off, deadline, welcome text, who guests may add or
- * answer for, and the running counts. One link per project; anyone holding it can
- * answer. Every answer is kept as a version and the latest one is current; the
- * planner is only asked to look at what matters (see lib/rsvp.ts and migration 069).
- */
+/** The project's RSVP link: on/off, deadline, welcome text, who guests may add or answer for, and the counts. */
 export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName }: Props) {
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')

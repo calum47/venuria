@@ -88,11 +88,7 @@ export type BulkDeleteResult = {
 
 const BULK_CHUNK = 100
 
-/**
- * Deletes many guests (rows first, in chunks so the request URL stays short), then their photo
- * files, then any family they leave empty. Never throws: a failure part-way is returned so the
- * caller can still drop the guests that really are gone from the screen.
- */
+/** Deletes guests (rows in chunks), then their photos, then families left empty. Never throws; a partial failure is returned. */
 export async function deleteGuestsAndPhotos(
   guests: Pick<DbGuest, 'id' | 'photo_path' | 'family_id'>[],
 ): Promise<BulkDeleteResult> {
@@ -218,11 +214,7 @@ export async function getPhotoUrl(path: string): Promise<string | null> {
   return data.signedUrl
 }
 
-/**
- * Stores an already-downsized JPEG as the guest's photo and removes the old
- * one. Order matters: upload, point the row at it, and only then delete the
- * previous file — so a failure anywhere leaves the guest with a working photo.
- */
+/** Stores a downsized JPEG as the guest's photo. Upload, point the row at it, then delete the old file, so a failure keeps the old photo. */
 export async function uploadGuestPhoto(args: {
   teamId: string
   projectId: string
