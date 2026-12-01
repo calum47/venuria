@@ -143,6 +143,7 @@ export async function loadPdfExportData(supabase: SupabaseClient, projectId: str
         notes: g.notes,
         family: g.family_id ? (familyName.get(g.family_id) ?? null) : null,
         seatDismissed: !!g.seat_dismissed_at,
+        photoPath: g.photo_path,
       })),
     assignments: (seatRows ?? []).map((a) => ({ guestId: a.guest_id as string, layoutObjectId: a.layout_object_id as string })),
     teamStyle: normalizePdfStyle(teamRow?.export_style),

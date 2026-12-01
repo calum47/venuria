@@ -1757,13 +1757,7 @@
     "shortage": "faltan {count} — ",
     "availableFrom": "disponible: ",
     "noRentalStock": "ninguna empresa de alquiler tiene existencias todavía",
-    "seatingTitle": "Distribución por mesas",
     "colTable": "Mesa",
-    "colSeats": "Plazas",
-    "colGuests": "Invitados",
-    "colNote": "Nota",
-    "noTables": "No hay mesas en las salas seleccionadas.",
-    "notSeated": "Sin asiento todavía ({count}, todo el proyecto)",
     "guestListTitle": "Lista de invitados",
     "colName": "Nombre",
     "colFamily": "Familia",
@@ -1802,15 +1796,15 @@
     "statDietary": "Dietas especiales",
     "statRooms": "Espacios",
     "contents": "Contenido",
-    "preparedBy": "Preparado por {team}"
+    "preparedBy": "Preparado por {team}",
+    "vipsTitle": "VIP y discursos",
+    "vipsEmpty": "Todavía no hay invitados marcados como VIP o con discurso."
   },
   "Export": {
     "secPlans": "Planos",
     "secPlansHint": "Una página por sala marcada, con zonas, números de mesa y notas",
     "secItems": "Lista de artículos",
     "secItemsHint": "Todo el proyecto: inventario del espacio frente a lo que hay que alquilar",
-    "secSeating": "Distribución por mesas",
-    "secSeatingHint": "Invitados por mesa, de las salas marcadas",
     "secGuests": "Lista de invitados",
     "secGuestsHint": "Todos los invitados con VIP, discursos, necesidades dietéticas y mesa",
     "failed": "No se pudo crear el PDF. Inténtalo de nuevo o marca menos secciones.",
@@ -1823,7 +1817,9 @@
     "secTableViews": "Vista detallada de mesas",
     "secTableViewsHint": "Cada mesa ampliada, con quién se sienta en cada silla",
     "secCover": "Portada",
-    "secCoverHint": "Título, fecha, lugar, cifras clave y un índice con números de página."
+    "secCoverHint": "Título, fecha, lugar, cifras clave y un índice con números de página.",
+    "secVips": "VIP y discursos",
+    "secVipsHint": "Una página con la foto, el nombre completo, la etiqueta VIP / Discurso y las notas de cada VIP o persona que da un discurso."
   },
   "Summary": {
     "notSignedIn": "No has iniciado sesión.",

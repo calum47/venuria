@@ -38,6 +38,8 @@ export type PdfGuest = {
   family: string | null
   /** Planner marked this guest as not needing a seat. */
   seatDismissed: boolean
+  /** Path in the private guest-photos bucket, if the guest has a photo. */
+  photoPath: string | null
 }
 
 export type PdfExportData = {
@@ -68,7 +70,8 @@ export type PdfSections = {
   /** One card per table: its chairs numbered, with who sits where. */
   tableViews: boolean
   items: boolean
-  seating: boolean
+  /** A page of VIPs and people giving a speech: photo, full name, tags, notes. */
+  vips: boolean
   guests: boolean
 }
 
@@ -83,7 +86,7 @@ export type PdfOptions = {
   t: Tr
   locale: Locale
   sections: PdfSections
-  /** Rooms to include in plans and the seating chart. */
+  /** Rooms to include in the plans and table close-ups. */
   roomIds: string[]
   /** The team's look. Omitted → the built-in default (same as before this setting existed). */
   style?: PdfStyle
@@ -93,4 +96,6 @@ export type PdfOptions = {
   logo?: PdfLogo | null
   /** The Venuria mark: always drawn, whatever the style says. If it could not be loaded a text fallback is printed. */
   brandMark?: PdfLogo | null
+  /** Guest id → square photo, for the VIPs & speeches page. Missing → initials. */
+  guestPhotos?: Record<string, PdfLogo> | null
 }

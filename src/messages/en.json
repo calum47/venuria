@@ -1757,13 +1757,7 @@
     "shortage": "{count} short — ",
     "availableFrom": "available: ",
     "noRentalStock": "no rental company has stock yet",
-    "seatingTitle": "Seating chart",
     "colTable": "Table",
-    "colSeats": "Seats",
-    "colGuests": "Guests",
-    "colNote": "Note",
-    "noTables": "No tables in the selected rooms.",
-    "notSeated": "Not seated yet ({count}, whole project)",
     "guestListTitle": "Guest list",
     "colName": "Name",
     "colFamily": "Family",
@@ -1802,15 +1796,15 @@
     "statDietary": "Dietary needs",
     "statRooms": "Rooms",
     "contents": "Contents",
-    "preparedBy": "Prepared by {team}"
+    "preparedBy": "Prepared by {team}",
+    "vipsTitle": "VIPs & speeches",
+    "vipsEmpty": "No guest is marked VIP or giving a speech yet."
   },
   "Export": {
     "secPlans": "Floor plans",
     "secPlansHint": "One page per ticked room, with zones, table numbers and notes",
     "secItems": "Item list",
     "secItemsHint": "Whole project: venue stock vs. what to rent",
-    "secSeating": "Seating chart",
-    "secSeatingHint": "Guests per table, for the ticked rooms",
     "secGuests": "Guest list",
     "secGuestsHint": "All guests with VIP, speeches, dietary needs and table",
     "failed": "Could not create the PDF. Try again, or tick fewer sections.",
@@ -1823,7 +1817,9 @@
     "secTableViews": "Table close-ups",
     "secTableViewsHint": "Each table zoomed in, with who sits in which chair",
     "secCover": "Cover page",
-    "secCoverHint": "Title, date, venue, key figures and a contents list with page numbers."
+    "secCoverHint": "Title, date, venue, key figures and a contents list with page numbers.",
+    "secVips": "VIPs & speeches",
+    "secVipsHint": "A page with the photo, full name, VIP / Speech tag and notes of each VIP or speaker."
   },
   "Summary": {
     "notSignedIn": "Not signed in.",

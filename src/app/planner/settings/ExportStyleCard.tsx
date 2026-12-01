@@ -118,7 +118,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
         const [{ buildProjectPdf }, fonts] = await Promise.all([import('@/lib/pdfExport/build'), loadFontData(style.font)])
         if (cancelled) return
         const doc = buildProjectPdf(data, {
-          sections: { plans: true, tableViews: true, items: true, seating: true, guests: true },
+          sections: { plans: true, tableViews: true, items: true, vips: true, guests: true },
           roomIds: data.rooms.map((r) => r.id),
           style,
           fonts,

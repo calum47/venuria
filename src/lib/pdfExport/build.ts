@@ -13,10 +13,6 @@ const BOTTOM = 790 // last text line on a portrait page; the footer band (logo) 
 
 type Doc = jsPDF & { lastAutoTable?: { finalY: number } }
 
-function finalY(doc: Doc): number {
-  return doc.lastAutoTable?.finalY ?? TOP
-}
-
 function hexRgb(hex: string): [number, number, number] {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
   return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [99, 102, 241]
@@ -264,12 +260,9 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
           const idx = start + j
           const cx = M + (j % COLS) * (cardW + gx)
           const cy = top + Math.floor(j / COLS) * (cardH + gy)
-          doc.setFillColor(252, 251, 250)
-          doc.setDrawColor(...RULE)
-          doc.setLineWidth(0.6)
-          doc.roundedRect(cx, cy, cardW, cardH, 6, 6, 'FD')
-          doc.setFillColor(...accent)
-          doc.rect(cx + 10, cy + 20, 18, 1.2, 'F')
+          doc.setDrawColor(200, 200, 200)
+          doc.setLineWidth(0.5)
+          doc.roundedRect(cx, cy, cardW, cardH, 4, 4, 'S')
           const heading = tableHeading(tb, idx, t)
           doc.setFont(F, 'bold')
           doc.setFontSize(T(11))
@@ -385,117 +378,113 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
     }
   }
 
-  // ── 3. Seating chart ───────────────────────────────────────────────────────
-  if (opts.sections.seating) {
+  // ── 3. VIPs & speeches: a card per person with their photo, full name, tags and notes ──────────
+  if (opts.sections.vips) {
     newPage('p')
-    beginSection(t('seatingTitle'))
+    beginSection(t('vipsTitle'))
     doc.setFont(F, 'bold')
     doc.setFontSize(T(15))
     doc.setTextColor(...accent)
-    doc.text(t('seatingTitle'), M, TOP + 8)
-    let y = TOP + 24 + TG
-    let any = false
-    for (const room of rooms) {
-      const tables = tablesOfRoom(room.id, data.objects, catalog)
-      if (tables.length === 0) continue
-      any = true
-      const seatsByTable = new Map<string, string[]>()
-      const totalByTable = new Map<string, number>()
-      for (const o of data.objects) {
-        if (o.roomId !== room.id || !o.isChairFor) continue
-        totalByTable.set(o.isChairFor, (totalByTable.get(o.isChairFor) ?? 0) + 1)
-      }
-      for (const a of data.assignments) {
-        const tb = tableOfChair(a.layoutObjectId)
-        const g = guestById.get(a.guestId)
-        if (!tb || !g || objectById.get(tb)?.roomId !== room.id) continue
-        seatsByTable.set(tb, [...(seatsByTable.get(tb) ?? []), g.name])
-      }
-      if (y > 700) {
-        doc.addPage('a4', 'p')
-        y = TOP
-      }
-      doc.setFont(F, 'bold')
-      doc.setFontSize(T(11))
-      doc.setTextColor(...INK)
-      doc.text(pdfText(room.name), M, y + 8)
-      const rw = doc.getTextWidth(pdfText(room.name))
-      doc.setFont(F, 'normal')
-      doc.setFontSize(B(8.5))
-      doc.setTextColor(...MUTED)
-      doc.text(`  ·  ${t('statTables')}: ${tables.length}`, M + rw, y + 8)
-      autoTable(doc, {
-        startY: y + 14,
-        margin: { left: M, right: M, top: TOP, bottom: 40 },
-        head: [[t('colTable'), t('colSeats'), t('colGuests'), t('colNote')]],
-        body: tables.map((tb, i) => {
-          const guests = (seatsByTable.get(tb.id) ?? []).sort((a, b) => a.localeCompare(b, INTL_TAG[locale]))
-          const total = totalByTable.get(tb.id) ?? 0
-          return [
-            tableHeading(tb, i, t),
-            total > 0 ? `${guests.length}/${total}` : String(guests.length),
-            guests.map(pdfText).join(', ') || '—',
-            pdfText(tb.tableNote),
-          ]
-        }),
-        ...tableLook(B(9), PAD(4)),
-        columnStyles: { 0: { cellWidth: W(80), fontStyle: 'bold' }, 1: { cellWidth: W(40), halign: 'right' }, 3: { cellWidth: W(110), textColor: MUTED } },
-        didParseCell: (h) => {
-          if (h.section === 'head' && h.column.index === 1) h.cell.styles.halign = 'right'
-          // Seats: green when every chair has someone, amber when some are free.
-          if (h.section === 'body' && h.column.index === 1) {
-            const m = /^(\d+)\/(\d+)$/.exec(String(h.cell.raw))
-            if (m) h.cell.styles.textColor = m[1] === m[2] ? [21, 128, 61] : AMBER
-          }
-        },
-      })
-      y = finalY(doc) + 22
-    }
-    if (!any) {
+    doc.text(t('vipsTitle'), M, TOP + 8)
+    const rank = (g: PdfGuest) => (g.vip && g.speech ? 0 : g.vip ? 1 : 2)
+    const people = data.guests
+      .filter((g) => g.vip || g.speech)
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, INTL_TAG[locale]))
+    if (people.length === 0) {
       doc.setFont(F, 'normal')
       doc.setFontSize(B(10))
-      doc.text(t('noTables'), M, TOP + 32 + TG)
-    }
-    const seated = new Set(data.assignments.map((a) => a.guestId))
-    const unseated = data.guests.filter((g) => !seated.has(g.id) && !g.seatDismissed)
-    if (unseated.length > 0) {
-      if (y > 680) {
-        doc.addPage('a4', 'p')
-        y = TOP
-      }
-      doc.setFont(F, 'normal')
-      doc.setFontSize(B(9))
-      const lines = doc.splitTextToSize(
-        unseated
-          .map((g) => pdfText(g.name))
-          .sort((a, b) => a.localeCompare(b, INTL_TAG[locale]))
-          .join(', '),
-        595 - 2 * M - 24,
-      ) as string[]
-      // A soft amber card when the whole list fits on this page; otherwise just the amber heading.
-      const boxH = 30 + lines.length * LH(11)
-      if (y + boxH < BOTTOM) {
-        doc.setFillColor(255, 248, 235)
-        doc.roundedRect(M, y - 4, 595 - 2 * M, boxH, 5, 5, 'F')
-        doc.setFillColor(...AMBER)
-        doc.rect(M, y - 4 + 5, 2.5, boxH - 10, 'F')
-      }
-      doc.setFont(F, 'bold')
-      doc.setFontSize(T(11))
-      doc.setTextColor(...AMBER)
-      doc.text(t('notSeated', { count: unseated.length }), M + 12, y + 10)
-      doc.setFont(F, 'normal')
-      doc.setFontSize(B(9))
-      doc.setTextColor(60, 60, 60)
-      let ly = y + 26
-      for (const line of lines) {
-        if (ly > BOTTOM) {
-          doc.addPage('a4', 'p')
-          ly = TOP
+      doc.setTextColor(...MUTED)
+      doc.text(t('vipsEmpty'), M, TOP + 32 + TG)
+    } else {
+      const COLS = 3
+      const gap = 12
+      const cardW = (595 - 2 * M - gap * (COLS - 1)) / COLS
+      const photo = Math.min(96, cardW - 40)
+      const cardH = 20 + photo + 14 + LH(14) + 22 + LH(11) * 4 + 12
+      const top0 = TOP + 24 + TG
+      let row = 0
+      let top = top0
+      people.forEach((g, i) => {
+        const col = i % COLS
+        if (col === 0 && i > 0) {
+          row++
+          if (top0 + (row + 1) * (cardH + gap) - gap > BOTTOM) {
+            newPage('p')
+            row = 0
+          }
         }
-        doc.text(line, M + 12, ly)
-        ly += LH(11)
-      }
+        if (col === 0) top = top0 + row * (cardH + gap)
+        const x = M + col * (cardW + gap)
+        doc.setDrawColor(...RULE)
+        doc.setLineWidth(0.6)
+        doc.roundedRect(x, top, cardW, cardH, 6, 6, 'S')
+
+        // Photo, cropped square and clipped round; initials when there is none.
+        const px = x + (cardW - photo) / 2
+        const py = top + 16
+        const pic = opts.guestPhotos?.[g.id]
+        if (pic) {
+          doc.saveGraphicsState()
+          doc.circle(px + photo / 2, py + photo / 2, photo / 2, null)
+          doc.clip()
+          doc.discardPath()
+          doc.addImage(pic.dataUrl, pic.format, px, py, photo, photo, undefined, 'FAST')
+          doc.restoreGraphicsState()
+        } else {
+          doc.setFillColor(...tint(0.12))
+          doc.circle(px + photo / 2, py + photo / 2, photo / 2, 'F')
+          const initials = g.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
+          doc.setFont(F, 'bold')
+          doc.setFontSize(photo * 0.32)
+          doc.setTextColor(...accent)
+          doc.text(pdfText(initials), px + photo / 2, py + photo / 2, { align: 'center', baseline: 'middle' })
+        }
+
+        // Full name (two lines at most).
+        let y = py + photo + 18
+        doc.setFont(F, 'bold')
+        doc.setFontSize(B(10.5))
+        doc.setTextColor(...INK)
+        const nameLines = (doc.splitTextToSize(pdfText(g.name), cardW - 16) as string[]).slice(0, 2)
+        for (const line of nameLines) {
+          doc.text(line, x + cardW / 2, y, { align: 'center' })
+          y += LH(13)
+        }
+
+        // Tags.
+        const tags = [g.vip ? t('vip') : null, g.speech ? t('speech') : null].filter((x): x is string => !!x)
+        doc.setFontSize(B(7.5))
+        const tw = tags.map((tag) => doc.getTextWidth(tag) + 12)
+        let tx = x + (cardW - (tw.reduce((a, b) => a + b, 0) + 4 * (tags.length - 1))) / 2
+        const ty = y - 4
+        tags.forEach((tag, j) => {
+          const isVip = tag === t('vip') && g.vip && j === 0
+          doc.setFillColor(...(isVip ? accent : tint(0.14)))
+          doc.roundedRect(tx, ty, tw[j], 12, 6, 6, 'F')
+          doc.setTextColor(...(isVip ? ([255, 255, 255] as [number, number, number]) : accent))
+          doc.text(tag, tx + tw[j] / 2, ty + 8.5, { align: 'center' })
+          tx += tw[j] + 4
+        })
+        y = ty + 12 + LH(12)
+
+        // Details: the planner's notes (e.g. "Bride's brother"), then the table.
+        doc.setFont(F, 'normal')
+        doc.setFontSize(B(8.5))
+        doc.setTextColor(70, 70, 72)
+        const details = pdfText(g.notes ?? '').trim()
+        if (details) {
+          const lines = (doc.splitTextToSize(details, cardW - 20) as string[]).slice(0, 4)
+          for (const line of lines) {
+            doc.text(line, x + cardW / 2, y, { align: 'center' })
+            y += LH(11)
+          }
+        }
+        const table = tableNameForGuest(g)
+        if (table) {
+          doc.setTextColor(...MUTED)
+          doc.text(table, x + cardW / 2, top + cardH - 10, { align: 'center' })
+        }
+      })
     }
   }
 

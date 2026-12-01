@@ -7,7 +7,7 @@ import type { PdfExportData, PdfSections } from '@/lib/pdfExport/types'
 import { safeFilePart } from '@/lib/pdfExport/text'
 import { supabase } from '@/lib/supabase/client'
 
-const SECTION_KEYS = ['cover', 'plans', 'tableViews', 'items', 'seating', 'guests'] as const satisfies readonly (keyof PdfSections)[]
+const SECTION_KEYS = ['cover', 'plans', 'tableViews', 'items', 'vips', 'guests'] as const satisfies readonly (keyof PdfSections)[]
 
 export default function ExportPanel({ data }: { data: PdfExportData }) {
   const t = useTranslations('Export')
@@ -18,36 +18,37 @@ export default function ExportPanel({ data }: { data: PdfExportData }) {
     plans: { label: t('secPlans'), hint: t('secPlansHint') },
     tableViews: { label: t('secTableViews'), hint: t('secTableViewsHint') },
     items: { label: t('secItems'), hint: t('secItemsHint') },
-    seating: { label: t('secSeating'), hint: t('secSeatingHint') },
+    vips: { label: t('secVips'), hint: t('secVipsHint') },
     guests: { label: t('secGuests'), hint: t('secGuestsHint') },
   }
-  const [sections, setSections] = useState<PdfSections>({ cover: true, plans: true, tableViews: true, items: true, seating: true, guests: true })
+  const [sections, setSections] = useState<PdfSections>({ cover: true, plans: true, tableViews: true, items: true, vips: true, guests: true })
   const [roomIds, setRoomIds] = useState<string[]>(data.rooms.map((r) => r.id))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const needsRooms = sections.plans || sections.seating || sections.tableViews
+  const needsRooms = sections.plans || sections.tableViews
   // The cover alone is not a document.
   const anySection = SECTION_KEYS.some((k) => k !== 'cover' && sections[k])
-  const canExport = anySection && (!needsRooms || roomIds.length > 0 || sections.items || sections.guests) && !busy
+  const canExport = anySection && (!needsRooms || roomIds.length > 0 || sections.items || sections.vips || sections.guests) && !busy
 
   async function run() {
     setBusy(true)
     setError(null)
     try {
       // Loaded on demand so the PDF libraries never weigh on the editor pages.
-      const [{ buildProjectPdf }, { loadFontData, loadLogo, loadBrandMark }] = await Promise.all([
+      const [{ buildProjectPdf }, { loadFontData, loadLogo, loadBrandMark, loadGuestPhotos }] = await Promise.all([
         import('@/lib/pdfExport/build'),
         import('@/lib/pdfExport/assets'),
       ])
       // The team's look (Settings → Exports). A font or logo that cannot be loaded never blocks the export.
       const style = data.teamStyle
-      const [fonts, logo, brandMark] = await Promise.all([
+      const [fonts, logo, brandMark, guestPhotos] = await Promise.all([
         loadFontData(style.font),
         style.showLogo && data.logoPath ? loadLogo(supabase, data.logoPath) : Promise.resolve(null),
         loadBrandMark(),
+        sections.vips ? loadGuestPhotos(supabase, data.guests) : Promise.resolve(null),
       ])
-      const doc = buildProjectPdf(data, { sections, roomIds, style, fonts, logo, brandMark, t: tp, locale })
+      const doc = buildProjectPdf(data, { sections, roomIds, style, fonts, logo, brandMark, guestPhotos, t: tp, locale })
       doc.save(`venuria-${safeFilePart(data.projectTitle)}-${data.eventDate ?? 'plan'}.pdf`)
     } catch (e) {
       console.error('PDF export failed', e)

@@ -3,6 +3,7 @@ import { fontOption, normalizePdfStyle, type PdfFontKey } from './style'
 import type { ExportBranding } from './jpgLogo'
 import type { PdfFontData, PdfLogo } from './types'
 import type { Tr } from '@/i18n/types'
+import { GUEST_PHOTOS_BUCKET } from '@/lib/guests'
 
 /** Browser-only helpers: fetch the font files and the team logo that the PDF/JPG exports embed. */
 
@@ -181,4 +182,40 @@ export async function loadExportBrandingForProject(supabase: SupabaseClient, pro
     console.error('Could not load the team logo for the JPG.', e)
     return { team: null, brand }
   }
+}
+
+const PHOTO_SIDE = 320
+
+/**
+ * Photos of the guests on the VIPs & speeches page: downloaded from the private guest-photos bucket (RLS-checked),
+ * cropped to a centred square and re-encoded as JPEG. A photo that cannot be read is left out (the page shows initials).
+ */
+export async function loadGuestPhotos(supabase: SupabaseClient, guests: { id: string; photoPath: string | null; vip: boolean; speech: boolean }[]): Promise<Record<string, PdfLogo>> {
+  const wanted = guests.filter((g) => (g.vip || g.speech) && g.photoPath)
+  const out: Record<string, PdfLogo> = {}
+  await Promise.all(
+    wanted.map(async (g) => {
+      let url: string | null = null
+      try {
+        const { data, error } = await supabase.storage.from(GUEST_PHOTOS_BUCKET).download(g.photoPath!)
+        if (error || !data) return
+        url = URL.createObjectURL(data)
+        const img = await loadImage(url)
+        const side = Math.min(img.naturalWidth, img.naturalHeight)
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = Math.min(PHOTO_SIDE, side)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height)
+        out[g.id] = { dataUrl: canvas.toDataURL('image/jpeg', 0.85), format: 'JPEG', widthPx: canvas.width, heightPx: canvas.height }
+      } catch (e) {
+        console.error('Could not load a guest photo.', e)
+      } finally {
+        if (url) URL.revokeObjectURL(url)
+      }
+    }),
+  )
+  return out
 }
