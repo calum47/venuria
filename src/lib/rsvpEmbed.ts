@@ -1,15 +1,10 @@
 /**
- * Helpers for the RSVP page when it is shown inside an <iframe> on a planner's own website.
- *
- * A page from another domain cannot be measured by the page around it, so the RSVP page tells its
- * host how tall it is (and where to scroll to) with window.postMessage. The host page listens for
- * these messages and checks that they come from venuria.app. Nothing personal is ever sent: only
- * a number. Outside an iframe none of this does anything.
- *
- * Messages (all from the RSVP page to its parent):
- *   { type: 'venuria-rsvp-height', height }   the page's content height in px
- *   { type: 'venuria-rsvp-scroll', top }      scroll the host so this y offset (px, inside the frame) is in view
- * And one the other way (optional): { type: 'venuria-rsvp-ping' } makes the page send its height again.
+ * Helpers for the RSVP page inside an <iframe> on a planner's website. A cross-domain page can't be measured by its host,
+ * so the RSVP page sends the host its height (and a scroll target) via window.postMessage; the host should check the origin is venuria.app.
+ * Only numbers are sent. Messages to the parent:
+ *   { type: 'venuria-rsvp-height', height }  content height in px
+ *   { type: 'venuria-rsvp-scroll', top }     scroll the host so this y offset (px, in the frame) is visible
+ * Optional, from the parent: { type: 'venuria-rsvp-ping' } makes the page resend its height. Does nothing outside an iframe.
  */
 
 export const EMBED_HEIGHT_MESSAGE = 'venuria-rsvp-height'

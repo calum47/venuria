@@ -30,10 +30,8 @@ type GuestStore = {
   toggleGuestMode: () => void
   setGuestMode: (on: boolean) => void
 
-  // Assign a guest to a chair.
-  // Clears: (a) whoever was previously in that chair, and
-  //         (b) any other seat this guest already holds in the same room.
-  // Does NOT clear the guest's seat in other rooms — cross-room assignment is intentional.
+    // Assigns a guest to a chair, clearing whoever sat there and any other seat this guest holds in the same room.
+    // Seats in other rooms are kept on purpose.
   assignGuest: (assignment: SeatAssignment) => void
 
   // Unassign a guest from all their seats (used when deleting a guest)

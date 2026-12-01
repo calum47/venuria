@@ -32,11 +32,7 @@ type LayoutStore = {
 }
 
 
-/**
- * After removing objects, keep each surviving table's chair bookkeeping
- * (chairIds / chairCount) in step with the chairs that actually remain, so
- * deleting a single chair doesn't leave its table pointing at a ghost.
- */
+/** After removing objects, syncs each surviving table's chairIds/chairCount with the chairs that remain (no ghost chairs). */
 function syncChairBookkeeping(objects: LayoutObject[]): LayoutObject[] {
   const chairsByTable = new Map<string, string[]>()
   objects.forEach((o) => {

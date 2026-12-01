@@ -1,10 +1,6 @@
 /**
- * Content of the public RSVP page (migration 026). Pure helpers.
- *
- * Sections: cover photo, day-by-day, the big day (title, schedule, venue map link), area (text
- * and photos), hotels. A section is shown only when the planner has it switched
- * on AND it has something in it, so an empty section never leaves a heading
- * with nothing under it.
+ * Content of the public RSVP page. Pure helpers. Sections: cover photo, day-by-day, the big day (title, schedule, venue map link),
+ * area (text and photos), hotels. A section shows only when switched on AND non-empty, so no heading is left with nothing under it.
  */
 import type { Tr } from '@/i18n/types'
 import { pickText, type TranslationLang } from './rsvpTranslations'

@@ -21,10 +21,8 @@ export type Room = {
   venueId: string
   name: string
   type: 'indoor' | 'outdoor'
-  // Traced wall boundary in cm, ordered polygon points — the source of truth for
-  // room shape once the venue manager has traced it. Furniture must stay inside;
-  // the boundary line itself (the wall) is not placeable-on either. Empty until
-  // traced, in which case the editor falls back to the boundingBox rectangle.
+    // Traced wall boundary in cm (ordered polygon points): the room's shape once the venue manager traced it.
+    // Furniture stays inside and can't sit on the wall line. Empty until traced; the editor then uses the boundingBox rectangle.
   floorPolygon: Point2D[]
   // Cached/derived fallback — bounding rect of floorPolygon once traced, or the
   // legacy manually-set rectangle for rooms that haven't uploaded a plan yet.
@@ -43,20 +41,16 @@ export type Room = {
 }
 
 // ─── Restricted zones (obstacles) ────────────────────────────────────────────
-// Drawn by the venue manager on top of the uploaded floor plan to mark areas
-// furniture can never occupy — pillars/columns (circle or rect) or irregular
-// features like planters or built-in fixtures (freeform polygon).
+// Drawn by the venue manager to mark areas furniture can never occupy: pillars (circle/rect) or irregular fixtures (polygon).
 
 export type ObstacleShape =
   | { id: string; type: 'rect'; label?: string; center: Point2D; widthCm: number; depthCm: number; rotationDeg: number }
   | { id: string; type: 'circle'; label?: string; center: Point2D; radiusCm: number }
   | { id: string; type: 'polygon'; label?: string; points: Point2D[] }
 
-// ─── Zones (Phase 4b) ────────────────────────────────────────────────────────
-// A Planner-drawn, named, coloured area on a room's canvas for one project
-// (Dance Floor, Bar, Ceremony…). Reuses ObstacleShape on purpose: Auto-Arrange
-// treats every zone as an obstacle, so "keep tables off the dance floor" is
-// the same footprint check as a pillar.
+// ─── Zones ───────────────────────────────────────────────────────────────────
+// A planner-drawn, named, coloured area on a room's canvas for one project (Dance Floor, Bar…). Reuses ObstacleShape:
+// Auto-Arrange treats zones as obstacles, so "keep tables off the dance floor" is the same footprint check as a pillar.
 
 export type ProjectZone = {
   id: string

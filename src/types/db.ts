@@ -1,9 +1,6 @@
 // ─── Raw DB row shapes ─────────────────────────────────────────────────────────
-//
-// These represent the snake_case column names returned directly from Supabase.
-// They intentionally mirror the SQL schema rather than our camelCase domain
-// types in index.ts. Components that query Supabase receive these; the editor
-// page maps them to LayoutObject / Room / etc. before passing into stores.
+// snake_case rows as returned by Supabase, mirroring the SQL schema (unlike the camelCase domain types in index.ts).
+// The editor page maps them to LayoutObject / Room / etc. before they reach the stores.
 
 export type DbCatalogItem = {
   id: string
@@ -303,10 +300,7 @@ export type DbProjectPayment = {
 export type DbDocumentKind =
   | 'contract_draft' | 'signed_contract' | 'quote' | 'invoice' | 'insurance_permit' | 'receipt' | 'other'
 
-/**
- * project_documents (migration 015, versions in 021). The file lives in the private `project-documents` bucket.
- * A document is a group of rows sharing `version_group_id`; the highest `version` is the current one.
- */
+/** project_documents. The file lives in the private `project-documents` bucket. A document is a group of rows sharing `version_group_id`; the highest `version` is current. */
 export type DbProjectDocument = {
   id: string
   project_id: string

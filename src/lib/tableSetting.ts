@@ -1,14 +1,9 @@
 import type { LayoutObject, TableSettingItem } from '@/types'
 import type { DbCatalogItem } from '@/types/db'
 
-// Table settings (plates, cutlery, glasses, candles, flowers…).
-//
-// A table carries a snapshot of items. Each catalog item has a scope:
-//   per_seat  → quantity × chairs placed at the table
-//   per_table → quantity counted once
-// Applying a template copies its items onto the table; editing one table later
-// never touches the others, and editing a template never changes tables that
-// already used it.
+// Table settings (plates, cutlery, glasses, candles, flowers…): a table carries a snapshot of items.
+// Scope per catalog item: per_seat = quantity × chairs at the table; per_table = counted once.
+// Applying a template copies its items; later edits to a table or a template never affect other tables.
 
 /** Categories whose items can go on a table. Existing decorations opt in through their `scope`. */
 export const TABLE_SETTING_CATEGORY_ORDER = ['plates', 'cutlery', 'glassware', 'candles', 'flowers', 'decorations']
@@ -22,12 +17,7 @@ export const TABLE_SETTING_CATEGORY_LABELS: Record<string, string> = {
   decorations: 'Decorations',
 }
 
-/**
- * Tables that "Apply to all tables in this room" skips — the planner sets these
- * one by one. Sweetheart is the couple's table; the cocktail and tall tables are
- * standing tables, so per-seat items would multiply by zero or an unrelated
- * chair count.
- */
+/** Tables that "Apply to all tables in this room" skips (set one by one): Sweetheart is the couple's; cocktail and tall tables are standing, so per-seat items make no sense. */
 const INDIVIDUAL_ONLY_TABLES = ['Sweetheart Table', 'Round Cocktail Table', 'Round Tall Table']
 
 export function isIndividualOnlyTable(catalogItemName: string | undefined): boolean {
