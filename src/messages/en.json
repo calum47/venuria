@@ -1406,7 +1406,6 @@
     "materialPending": "{count} × {item} (waiting for {vendor} to confirm)",
     "materialPartial": "{count} × {item} (confirmed; {asked} were requested)",
     "materialConfirmed": "{count} × {item}",
-    "editDay": "Edit day",
     "showLabel": "Show:",
     "dayDateRequired": "Each day needs a date (guests see the day view on that date).",
     "dayMissingDate": "No date",
@@ -1414,7 +1413,13 @@
     "nextDay": "Next day (after midnight)",
     "nextDayHelp": "Tick for something after midnight that belongs to this day, e.g. a bus at 00:30 after the wedding. It stays on this day's timetable.",
     "nextDaySuggest": "{time} is early morning. If it is after midnight of this day (e.g. a bus after the party), tick \"+1 Next day\".",
-    "nextDayTooLate": "A block that starts the next day must start before 06:00."
+    "nextDayTooLate": "A block that starts the next day must start before 06:00.",
+    "guestsTick": "Wedding guests",
+    "guestsTickHelp": "Guests see this on the RSVP link on the day. Shown in the left column here.",
+    "guestsBadge": "Guests",
+    "guestOverlap": "\"{a}\" would overlap \"{b}\" ({range}), which guests also see. Items guests see cannot overlap.",
+    "editDayNamed": "Edit \"{day}\"",
+    "setDayDate": "Set a date for \"{day}\""
   },
   "Editor": {
     "loadingProject": "Loading project...",
@@ -2189,19 +2194,16 @@
     "mode_all": "Every event day",
     "mode_off": "Off",
     "modeHelp": "On those days the link shows the day view (schedule, that day's info, seat finder) instead of the form, even after \"Answer by\". Times use the venue's time zone ({tz}).",
-    "seatFinderFrom": "Seat finder opens at (wedding day)",
-    "seatFinderOff": "No seat finder",
+    "seatFinderFrom": "opens at",
     "seatFinderHelp": "Before {time} guests see \"check back at {time}\".",
-    "seatFinderNone": "No seat finder: pick a time to turn it on.",
     "itemsTitle": "Timetable items guests see",
     "itemsCount": "{count} ticked",
-    "itemsHelp": "Tick what guests should see on the day. A title written here is for guests only: the Timetable keeps its own.",
+    "itemsHelp": "The Timetable items ticked \"Wedding guests\". A title written here is for guests only: the Timetable keeps its own. Untick to remove one.",
     "openLive": "Open the live page",
     "previewDay": "Preview the day view at 16:00",
     "overlapRefused": "\"{a}\" overlaps \"{b}\" ({range}). Items guests see cannot overlap.",
     "overlapNow": "Overlaps another ticked item after a Timetable change.",
     "dayNoDate": "No date: set one in the Timetable",
-    "dayEmpty": "No items on this day.",
     "noTimetable": "No timetable yet: add days and items in the Timetable first.",
     "guestTitleAria": "Title for guests for {title}",
     "saveItems": "Save items",
@@ -2262,6 +2264,10 @@
     "liveNext": "Next",
     "liveDone": "Done",
     "liveMoved": "Moved",
-    "adjust": "Change time"
+    "adjust": "Change time",
+    "seatFinderToggle": "Seat finder",
+    "seatFinderOffHelp": "Off: guests do not see a seat finder.",
+    "dayNoGuestItems": "Nothing ticked for guests on this day yet: tick \"Wedding guests\" on items in the Timetable.",
+    "openTimetable": "Open the Timetable"
   }
 }

@@ -49,7 +49,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const t = useTranslations('Rsvp')
   const td = useTranslations('DayOf')
   const [dayOfMode, setDayOfMode] = useState<'off' | 'wedding' | 'all'>(initial?.day_of_mode ?? 'wedding')
-  const [seatFrom, setSeatFrom] = useState(initial?.seat_finder_from?.slice(0, 5) ?? '')
+  const [seatOn, setSeatOn] = useState(!!initial?.seat_finder_from)
+  const [seatTime, setSeatTime] = useState(initial?.seat_finder_from?.slice(0, 5) ?? '20:00')
+  const seatFrom = seatOn && seatTime ? seatTime : ''
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
   const tg = useTranslations('Guests')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
@@ -251,14 +253,20 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
               </div>
               <p className="text-xs text-gray-500">{td('modeHelp', { tz: timezone })}</p>
               {dayOfMode !== 'off' && (
-                <label className="block text-xs text-gray-600">
-                  {td('seatFinderFrom')}
-                  <span className="mt-1 flex items-center gap-2">
-                    <input type="time" value={seatFrom} onChange={(e) => setSeatFrom(e.target.value)} className={input} />
-                    {seatFrom && <button type="button" onClick={() => setSeatFrom('')} className={btn}>{td('seatFinderOff')}</button>}
-                  </span>
-                  <span className="mt-1 block text-[11px] text-gray-400">{seatFrom ? td('seatFinderHelp', { time: seatFrom }) : td('seatFinderNone')}</span>
-                </label>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" role="switch" aria-checked={seatOn} onClick={() => setSeatOn(!seatOn)} className={toggleCls(seatOn)}>
+                      {seatOn && '✓ '}{td('seatFinderToggle')}
+                    </button>
+                    {seatOn && (
+                      <label className="flex items-center gap-2 text-xs text-gray-600">
+                        {td('seatFinderFrom')}
+                        <input type="time" value={seatTime} onChange={(e) => setSeatTime(e.target.value)} className={input} />
+                      </label>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-400">{seatOn && seatTime ? td('seatFinderHelp', { time: seatTime }) : td('seatFinderOffHelp')}</p>
+                </div>
               )}
               {dayOfMode !== 'off' && (
                 <details className="text-xs text-gray-600">

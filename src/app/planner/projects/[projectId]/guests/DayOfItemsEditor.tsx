@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import type { DbProjectDay, DbTimetableBlock } from '@/types/db'
 import type { Locale } from '@/i18n/config'
@@ -17,8 +18,8 @@ function shortDate(iso: string, locale: Locale) {
 }
 
 /**
- * Which timetable items guests see on the RSVP link on the day, and how they are called there. Titles changed here are
- * for guests only: the timetable keeps its own. Two ticked items may not overlap.
+ * The timetable items guests see on the RSVP link on the day (ticked "Wedding guests" in the Timetable), and how they are
+ * called there. Titles changed here are for guests only: the Timetable keeps its own. Unticking here removes one.
  */
 export default function DayOfItemsEditor({
   projectId,
@@ -86,7 +87,8 @@ export default function DayOfItemsEditor({
     <div className="space-y-3">
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
       {sortedDays.map((day) => {
-        const dayBlocks = blocks.filter((b) => b.day_id === day.id).sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
+        // Only what was ticked for guests (as saved): an item unticked here stays listed until saved, so it can be ticked back.
+        const dayBlocks = blocks.filter((b) => b.day_id === day.id && (b.guest_visible || drafts[b.id])).sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
         // Ticked items that overlap after later timetable edits.
         const clashes = overlapping(dayBlocks.filter((b) => b.guest_visible))
         return (
@@ -97,7 +99,10 @@ export default function DayOfItemsEditor({
               {!day.day_date && <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-normal text-amber-800">{t('dayNoDate')}</span>}
             </p>
             {dayBlocks.length === 0 ? (
-              <p className="text-xs text-gray-400">{t('dayEmpty')}</p>
+              <p className="text-xs text-gray-400">
+                {t('dayNoGuestItems')}{' '}
+                <Link href={`/planner/projects/${projectId}/timetable`} className="text-brand-700 underline underline-offset-2">{t('openTimetable')}</Link>
+              </p>
             ) : (
               <ul className="space-y-1">
                 {dayBlocks.map((b) => {

@@ -1406,7 +1406,6 @@
     "materialPending": "{count} × {item} (pendiente de confirmar por {vendor})",
     "materialPartial": "{count} × {item} (confirmadas; se habían pedido {asked})",
     "materialConfirmed": "{count} × {item}",
-    "editDay": "Editar día",
     "showLabel": "Mostrar:",
     "dayDateRequired": "Cada día necesita una fecha (los invitados ven la vista del día en esa fecha).",
     "dayMissingDate": "Sin fecha",
@@ -1414,7 +1413,13 @@
     "nextDay": "Día siguiente (pasada la medianoche)",
     "nextDayHelp": "Márcalo para algo pasada la medianoche que pertenece a este día, p. ej. un autobús a las 00:30 después de la boda. Se queda en el cronograma de este día.",
     "nextDaySuggest": "{time} es de madrugada. Si es pasada la medianoche de este día (p. ej. un autobús tras la fiesta), marca «+1 Día siguiente».",
-    "nextDayTooLate": "Un bloque que empieza al día siguiente debe empezar antes de las 06:00."
+    "nextDayTooLate": "Un bloque que empieza al día siguiente debe empezar antes de las 06:00.",
+    "guestsTick": "Invitados de la boda",
+    "guestsTickHelp": "Los invitados lo ven en el enlace de confirmación el día del evento. Se muestra en la columna izquierda aquí.",
+    "guestsBadge": "Invitados",
+    "guestOverlap": "«{a}» se solaparía con «{b}» ({range}), que los invitados también ven. Los elementos que ven los invitados no pueden solaparse.",
+    "editDayNamed": "Editar «{day}»",
+    "setDayDate": "Poner fecha a «{day}»"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto...",
@@ -2189,19 +2194,16 @@
     "mode_all": "Todos los días del evento",
     "mode_off": "Desactivado",
     "modeHelp": "Esos días el enlace muestra la vista del día (programa, información del día, buscador de mesas) en lugar del formulario, aunque haya pasado la fecha límite. Las horas usan la zona horaria del lugar ({tz}).",
-    "seatFinderFrom": "El buscador de mesas se abre a las (día de la boda)",
-    "seatFinderOff": "Sin buscador de mesas",
+    "seatFinderFrom": "se abre a las",
     "seatFinderHelp": "Antes de las {time} los invitados ven «vuelve a mirar a las {time}».",
-    "seatFinderNone": "Sin buscador de mesas: elige una hora para activarlo.",
     "itemsTitle": "Elementos del cronograma que ven los invitados",
     "itemsCount": "{count} marcados",
-    "itemsHelp": "Marca lo que verán los invitados ese día. Un título escrito aquí es solo para los invitados: el cronograma mantiene el suyo.",
+    "itemsHelp": "Los elementos del cronograma marcados «Invitados de la boda». Un título escrito aquí es solo para los invitados: el cronograma mantiene el suyo. Desmárcalo para quitarlo.",
     "openLive": "Abrir la página en directo",
     "previewDay": "Vista previa del día a las 16:00",
     "overlapRefused": "«{a}» se solapa con «{b}» ({range}). Los elementos que ven los invitados no pueden solaparse.",
     "overlapNow": "Se solapa con otro elemento marcado tras un cambio en el cronograma.",
     "dayNoDate": "Sin fecha: ponla en el cronograma",
-    "dayEmpty": "No hay elementos este día.",
     "noTimetable": "Aún no hay cronograma: añade días y elementos en el cronograma primero.",
     "guestTitleAria": "Título para los invitados de {title}",
     "saveItems": "Guardar elementos",
@@ -2262,6 +2264,10 @@
     "liveNext": "Siguiente",
     "liveDone": "Hecho",
     "liveMoved": "Movido",
-    "adjust": "Cambiar hora"
+    "adjust": "Cambiar hora",
+    "seatFinderToggle": "Buscador de mesas",
+    "seatFinderOffHelp": "Desactivado: los invitados no ven el buscador de mesas.",
+    "dayNoGuestItems": "Aún no hay nada marcado para los invitados este día: marca «Invitados de la boda» en los elementos del cronograma.",
+    "openTimetable": "Abrir el cronograma"
   }
 }

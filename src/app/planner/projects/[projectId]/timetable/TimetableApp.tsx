@@ -86,7 +86,8 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     return readOnly && dayShifts.length > 0 ? applyShifts(own, dayShifts) : own
   }, [blocks, day?.id, readOnly, shifts])
   const vendorById = useMemo(() => new Map(vendors.map((v) => [v.id, v])), [vendors])
-  const columns = useMemo(() => layoutColumns(dayBlocks), [dayBlocks])
+  // Items guests see get the left-most column to themselves.
+  const columns = useMemo(() => layoutColumns(dayBlocks, (b) => b.guest_visible), [dayBlocks])
   const range = useMemo(() => visibleRange(dayBlocks), [dayBlocks])
   const heightPx = (range.to - range.from) * PX_PER_MIN
   const editingBlock = editing?.kind === 'block' ? blocks.find((b) => b.id === editing.id) ?? null : null
@@ -162,6 +163,9 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     if (activeDrag.delta === 0) return
     const next = activeDrag.mode === 'move' ? shiftBlock(b.start_min, b.end_min, activeDrag.delta) : resizeEnd(b.start_min, b.end_min, activeDrag.delta)
     if (next.start === b.start_min && next.end === b.end_min) return
+    // Items guests see may not overlap each other (the RSVP day view shows one at a time).
+    const clash = b.guest_visible ? guestClash(blocks, b.day_id, b.id, next.start, next.end) : null
+    if (clash) return setError(tr('guestOverlap', { a: b.title, b: clash.title, range: formatRange(clash.start_min, clash.end_min) }))
     const before = b
     setBlocks((prev) => prev.map((x) => (x.id === b.id ? { ...x, start_min: next.start, end_min: next.end } : x)))
     updateBlock(b.id, { start_min: next.start, end_min: next.end })
@@ -204,6 +208,25 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
             {d.label}{d.day_date ? ` · ${shortDay(d.day_date, locale)}` : <span className="ml-1 rounded bg-amber-100 px-1 text-[11px] text-amber-800">{tr('dayMissingDate')}</span>}
           </button>
         ))}
+        {!readOnly && day && (
+          <button
+            type="button"
+            aria-expanded={editDayId === day.id}
+            onClick={() => setEditDayId(editDayId === day.id ? null : day.id)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
+              editDayId === day.id
+                ? 'border-brand-300 bg-brand-50 text-brand-800'
+                : !day.day_date
+                  ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z" />
+            </svg>
+            {!day.day_date ? tr('setDayDate', { day: day.label }) : tr('editDayNamed', { day: day.label })}
+          </button>
+        )}
         {!readOnly && <button type="button" onClick={addDay} disabled={busy} className={btn}>{tr('addDay')}</button>}
         <span className="flex-1" />
         {!readOnly && <button type="button" onClick={() => setShowVendors(true)} className={btn}>{tr('vendorsCount', { count: vendors.length })}</button>}
@@ -230,16 +253,6 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
             )}
             <span className="flex-1" />
             {!readOnly && <p className="text-[11px] text-gray-400">{tr('gridHelp')}</p>}
-            {!readOnly && (
-              <button
-                type="button"
-                aria-expanded={editDayId === day.id}
-                onClick={() => setEditDayId(editDayId === day.id ? null : day.id)}
-                className="rounded-full px-2.5 py-1 text-xs text-gray-500 hover:text-gray-800"
-              >
-                {tr('editDay')}
-              </button>
-            )}
           </div>
 
           {!readOnly && <DayBar key={day.id} open={editDayId === day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
@@ -290,7 +303,10 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                       }}
                     >
                       <div className="px-2 py-1 text-xs leading-tight">
-                        <p className="truncate font-medium">{b.title}</p>
+                        <p className="truncate font-medium">
+                          {b.guest_visible && <span className="mr-1 rounded bg-white/80 px-1 text-[10px] font-medium uppercase tracking-wide text-brand-800" title={tr('guestsTickHelp')}>{tr('guestsBadge')}</span>}
+                          {b.title}
+                        </p>
                         <p className="truncate opacity-80">{formatRange(t.start, t.end)}{v ? ` · ${v.name}` : ''}</p>
                       </div>
                       <div
@@ -322,6 +338,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           initialStart={editing.kind === 'new' ? editing.start : undefined}
           initialEnd={editing.kind === 'new' ? editing.end : undefined}
           vendors={vendors}
+          blocks={blocks}
           setBlocks={setBlocks}
           onManageVendors={() => setShowVendors(true)}
           onClose={() => setEditing(null)}
@@ -404,6 +421,8 @@ function BlockPanel(p: {
   initialStart?: number
   initialEnd?: number
   vendors: DbTeamVendor[]
+  /** All blocks, to refuse a guest item that overlaps another one. */
+  blocks: DbTimetableBlock[]
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
   onManageVendors: () => void
   onClose: () => void
@@ -418,6 +437,7 @@ function BlockPanel(p: {
   const [vendorId, setVendorId] = useState(block?.vendor_id ?? '')
   const [person, setPerson] = useState(block?.person ?? '')
   const [notes, setNotes] = useState(block?.notes ?? '')
+  const [forGuests, setForGuests] = useState(block?.guest_visible ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -427,6 +447,8 @@ function BlockPanel(p: {
     if (!title.trim()) return setError(tr('blockNeedsTitle'))
     const t = resolveTimes(start, end, tr, nextDay)
     if (!t.ok) return setError(t.error)
+    const clash = forGuests ? guestClash(p.blocks, p.day.id, block?.id ?? null, t.start, t.end) : null
+    if (clash) return setError(tr('guestOverlap', { a: title.trim(), b: clash.title, range: formatRange(clash.start_min, clash.end_min) }))
     setBusy(true)
     try {
       const fields = {
@@ -436,6 +458,7 @@ function BlockPanel(p: {
         vendor_id: vendorId || null,
         person: person.trim() || null,
         notes: notes.trim() || null,
+        guest_visible: forGuests,
       }
       if (block) {
         const saved = await updateBlock(block.id, fields)
@@ -531,6 +554,14 @@ function BlockPanel(p: {
           <label className={label} htmlFor="tb-notes">{tr('notes')}</label>
           <textarea id="tb-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} rows={3} className={input + ' w-full'} />
         </div>
+
+        <label className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${forGuests ? 'border-brand-200 bg-brand-50' : 'border-gray-200'}`}>
+          <input type="checkbox" checked={forGuests} onChange={(e) => setForGuests(e.target.checked)} className="mt-0.5" />
+          <span>
+            <span className="font-medium text-gray-900">{tr('guestsTick')}</span>
+            <span className="block text-xs text-gray-500">{tr('guestsTickHelp')}</span>
+          </span>
+        </label>
 
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
@@ -715,4 +746,9 @@ function VendorForm(p: {
       </div>
     </div>
   )
+}
+
+/** Another item guests see on the same day that the given times would overlap, if any. */
+function guestClash(blocks: DbTimetableBlock[], dayId: string, selfId: string | null, start: number, end: number): DbTimetableBlock | null {
+  return blocks.find((o) => o.id !== selfId && o.day_id === dayId && o.guest_visible && o.start_min < end && start < o.end_min) ?? null
 }

@@ -95,35 +95,45 @@ export function resizeEnd(start: number, end: number, delta: number): { start: n
   return { start, end: e }
 }
 
-/** Lays overlapping blocks side by side: per block id, its column and how many columns its cluster needs. */
-export function layoutColumns<B extends BlockLike>(blocks: B[]): Map<string, { col: number; cols: number }> {
+/**
+ * Lays overlapping blocks side by side: per block id, its column and how many columns its cluster needs.
+ * `pinned` blocks (the ones guests see) get the left-most column to themselves wherever they are.
+ */
+export function layoutColumns<B extends BlockLike>(blocks: B[], pinned: (b: B) => boolean = () => false): Map<string, { col: number; cols: number }> {
   const sorted = [...blocks].sort((a, b) => a.start_min - b.start_min || b.end_min - a.end_min || a.id.localeCompare(b.id))
   const out = new Map<string, { col: number; cols: number }>()
-  let cluster: { id: string; col: number }[] = []
+
+  // Clusters: runs of blocks connected by overlaps.
+  const clusters: B[][] = []
   let clusterEnd = -1
-  let colEnds: number[] = []
-
-  const flush = () => {
-    const cols = colEnds.length
-    for (const c of cluster) out.set(c.id, { col: c.col, cols })
-    cluster = []
-    colEnds = []
-    clusterEnd = -1
-  }
-
   for (const b of sorted) {
-    if (cluster.length > 0 && b.start_min >= clusterEnd) flush()
-    let col = colEnds.findIndex((end) => end <= b.start_min)
-    if (col === -1) {
-      col = colEnds.length
-      colEnds.push(b.end_min)
-    } else {
-      colEnds[col] = b.end_min
+    if (clusters.length === 0 || b.start_min >= clusterEnd) {
+      clusters.push([])
+      clusterEnd = b.end_min
     }
-    cluster.push({ id: b.id, col })
+    clusters[clusters.length - 1].push(b)
     clusterEnd = Math.max(clusterEnd, b.end_min)
   }
-  flush()
+
+  for (const cluster of clusters) {
+    const guests = cluster.filter(pinned)
+    const order = [...guests, ...cluster.filter((b) => !pinned(b))]
+    const colItems: B[][] = []
+    const colOf = new Map<string, number>()
+    for (const b of order) {
+      // Where guests' items are, the first column is theirs alone: a lane that is easy to read down.
+      const from = guests.length > 0 && !pinned(b) ? 1 : 0
+      while (colItems.length < from) colItems.push([])
+      let col = colItems.findIndex((items, i) => i >= from && items.every((x) => x.end_min <= b.start_min || b.end_min <= x.start_min))
+      if (col === -1) {
+        col = colItems.length
+        colItems.push([])
+      }
+      colItems[col].push(b)
+      colOf.set(b.id, col)
+    }
+    for (const b of cluster) out.set(b.id, { col: colOf.get(b.id)!, cols: colItems.length })
+  }
   return out
 }
 

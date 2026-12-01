@@ -38,6 +38,8 @@ export type BlockInput = {
   vendor_id: string | null
   person: string | null
   notes: string | null
+  /** Migration 071: shown to guests on the RSVP link on the day. */
+  guest_visible?: boolean
 }
 
 export async function createBlock(projectId: string, dayId: string, input: BlockInput): Promise<DbTimetableBlock> {
