@@ -4,7 +4,7 @@ import { getVendorContext, type VendorContext } from '@/lib/supabase/vendorConte
 
 export type VendorProject = {
   ctx: VendorContext
-  project: { id: string; event_date: string | null; couple_names: string | null; venue_id: string; venueName: string | null }
+  project: { id: string; event_date: string | null; couple_names: string | null; venue_id: string; venueName: string | null; laneOrder: string[] }
 }
 
 /**
@@ -18,7 +18,7 @@ export async function loadVendorProject(supabase: SupabaseClient, projectId: str
   if (allowed !== true) notFound()
   const { data: project } = await supabase
     .from('projects')
-    .select('id, event_date, couple_names, venue_id, venues(name)')
+    .select('id, event_date, couple_names, venue_id, timetable_lane_order, venues(name)')
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
@@ -29,6 +29,7 @@ export async function loadVendorProject(supabase: SupabaseClient, projectId: str
       event_date: project.event_date,
       couple_names: project.couple_names,
       venue_id: project.venue_id,
+      laneOrder: (project.timetable_lane_order as string[] | null) ?? [],
       venueName: (project.venues as unknown as { name: string } | null)?.name ?? null,
     },
   }

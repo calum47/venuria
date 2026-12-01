@@ -107,3 +107,11 @@ export async function deleteVendor(id: string): Promise<void> {
   const { error } = await supabase.from('team_vendors').delete().eq('id', id)
   if (error) throw error
 }
+
+// ── Column order (migration 074) ────────────────────────────────────────────
+
+/** The vendor column order of a project's timetable, left to right (team vendor ids). */
+export async function saveLaneOrder(projectId: string, order: string[]): Promise<void> {
+  const { error } = await supabase.from('projects').update({ timetable_lane_order: order }).eq('id', projectId)
+  if (error) throw error
+}

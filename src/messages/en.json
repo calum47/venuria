@@ -1420,7 +1420,10 @@
     "guestOverlap": "\"{a}\" would overlap \"{b}\" ({range}), which guests also see. Items guests see cannot overlap.",
     "editDayNamed": "Edit \"{day}\"",
     "setDayDate": "Set a date for \"{day}\"",
-    "noVendorLane": "No vendor"
+    "noVendorLane": "No vendor",
+    "laneDragHelp": "Drag to reorder the columns, or use the arrows. Saved for this project.",
+    "laneLeft": "Move {name} left",
+    "laneRight": "Move {name} right"
   },
   "Editor": {
     "loadingProject": "Loading project...",

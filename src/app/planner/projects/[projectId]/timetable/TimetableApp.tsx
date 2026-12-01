@@ -17,6 +17,7 @@ import {
   updateDay,
   updateVendor,
   type VendorInput,
+  saveLaneOrder,
 } from '@/lib/supabase/timetableQueries'
 import {
   DRAG_SNAP_MIN,
@@ -44,6 +45,8 @@ type Props = {
   initialVendors: DbTeamVendor[]
   /** Live changes (migration 071), shown only in read-only views. */
   shifts?: DbTimetableShift[]
+  /** Migration 074: vendor column order for this project (team vendor ids, left to right). */
+  laneOrder?: string[]
 }
 
 const PX_PER_MIN = 1 // 60 px per hour
@@ -63,7 +66,7 @@ function errMsg(e: unknown, fallback: string): string {
 type Editing = { kind: 'block'; id: string } | { kind: 'new'; start: number; end: number } | null
 type Drag = { id: string; mode: 'move' | 'resize'; delta: number }
 
-export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, readOnly = false, shifts = [] }: Props) {
+export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, readOnly = false, shifts = [], laneOrder: initialLaneOrder = [] }: Props) {
   const tr = useTranslations('Timetable')
   const locale = useLocale() as Locale
   const [days, setDays] = useState<DbProjectDay[]>(initialDays)
@@ -89,7 +92,31 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
   }, [blocks, day?.id, readOnly, shifts])
   const vendorById = useMemo(() => new Map(vendors.map((v) => [v.id, v])), [vendors])
   // One column per kind: guests' items on the left, then each vendor, then blocks with no vendor.
-  const { lanes, placement } = useMemo(() => laneLayout(dayBlocks, vendors.map((v) => v.id)), [dayBlocks, vendors])
+  // Vendor columns in the planner's chosen order (per project); vendors never placed follow in legend order.
+  const [laneOrder, setLaneOrder] = useState<string[]>(initialLaneOrder)
+  const vendorOrder = useMemo(() => {
+    const known = new Set(vendors.map((v) => v.id))
+    const placed = laneOrder.filter((id) => known.has(id))
+    return [...placed, ...vendors.map((v) => v.id).filter((id) => !placed.includes(id))]
+  }, [laneOrder, vendors])
+  const { lanes, placement } = useMemo(() => laneLayout(dayBlocks, vendorOrder), [dayBlocks, vendorOrder])
+  const [dragLane, setDragLane] = useState<string | null>(null)
+  /** Puts vendor `id` where `target` is (before it when moving left, after it when moving right) and saves the order. */
+  const moveLane = (id: string, target: string) => {
+    if (id === target || readOnly) return
+    const from = vendorOrder.indexOf(id)
+    const to = vendorOrder.indexOf(target)
+    if (from < 0 || to < 0) return
+    const next = vendorOrder.filter((x) => x !== id)
+    next.splice(next.indexOf(target) + (from < to ? 1 : 0), 0, id)
+    const before = laneOrder
+    setLaneOrder(next)
+    void saveLaneOrder(projectId, next).catch((e) => {
+      setLaneOrder(before)
+      setError(errMsg(e, tr('somethingWrong')))
+    })
+  }
+  const vendorLanes = lanes.filter((l) => l.kind === 'vendor')
   const laneCount = Math.max(1, lanes.length)
   const range = useMemo(() => visibleRange(dayBlocks), [dayBlocks])
   const heightPx = (range.to - range.from) * PX_PER_MIN
@@ -270,14 +297,33 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                 <div className="w-16 shrink-0 border-r border-gray-100" />
                 {lanes.map((lane) => {
                   const v = lane.vendorId ? vendorById.get(lane.vendorId) : undefined
+                  const movable = lane.kind === 'vendor' && !readOnly
+                  const i = vendorLanes.findIndex((l) => l.key === lane.key)
+                  const left = movable && i > 0 ? vendorLanes[i - 1].vendorId : null
+                  const right = movable && i < vendorLanes.length - 1 ? vendorLanes[i + 1].vendorId : null
                   return (
-                    <div key={lane.key} className="flex min-w-0 flex-1 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0">
+                    <div
+                      key={lane.key}
+                      draggable={movable}
+                      onDragStart={movable ? (e) => { setDragLane(lane.vendorId); e.dataTransfer.effectAllowed = 'move' } : undefined}
+                      onDragEnd={() => setDragLane(null)}
+                      onDragOver={movable && dragLane && dragLane !== lane.vendorId ? (e) => e.preventDefault() : undefined}
+                      onDrop={movable ? (e) => { e.preventDefault(); if (dragLane && lane.vendorId) moveLane(dragLane, lane.vendorId); setDragLane(null) } : undefined}
+                      title={movable ? tr('laneDragHelp') : undefined}
+                      className={`group flex min-w-0 flex-1 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0 ${movable ? 'cursor-grab' : ''} ${dragLane && dragLane === lane.vendorId ? 'opacity-50' : ''} ${dragLane && movable && dragLane !== lane.vendorId ? 'bg-brand-50/60' : ''}`}
+                    >
                       {lane.kind === 'guests' ? (
                         <span className="rounded bg-brand-100 px-1 text-[10px] uppercase tracking-wide text-brand-800">{tr('guestsBadge')}</span>
                       ) : (
                         <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: v?.colour ?? NO_VENDOR_COLOUR }} />
                       )}
-                      <span className="truncate">{lane.kind === 'guests' ? tr('guestsTick') : lane.kind === 'none' ? tr('noVendorLane') : v?.name ?? '—'}</span>
+                      <span className="min-w-0 flex-1 truncate">{lane.kind === 'guests' ? tr('guestsTick') : lane.kind === 'none' ? tr('noVendorLane') : v?.name ?? '—'}</span>
+                      {movable && (
+                        <span className="flex shrink-0 gap-0.5 opacity-60 group-hover:opacity-100">
+                          <button type="button" disabled={!left} onClick={() => left && moveLane(lane.vendorId!, left)} aria-label={tr('laneLeft', { name: v?.name ?? '' })} className="rounded px-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:invisible">‹</button>
+                          <button type="button" disabled={!right} onClick={() => right && moveLane(lane.vendorId!, right)} aria-label={tr('laneRight', { name: v?.name ?? '' })} className="rounded px-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:invisible">›</button>
+                        </span>
+                      )}
                     </div>
                   )
                 })}
