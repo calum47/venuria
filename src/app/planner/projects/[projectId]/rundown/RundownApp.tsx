@@ -119,9 +119,23 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
         </p>
       </div>
 
+      {/* Printed / saved as PDF only: a title block in the same style as the project PDF. */}
       <header className="hidden print:block">
-        <h1 className="text-xl font-semibold">{t('printTitle', { title })}</h1>
-        {eventDate && <p className="text-sm">{formatDate(eventDate, locale)}</p>}
+        <div className="mb-3 h-1.5 w-full bg-brand-600 [print-color-adjust:exact]" />
+        <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-gray-500">{t('rundownTitle')}</p>
+        <h1 className="mt-1 text-3xl font-semibold text-gray-900">{title}</h1>
+        <p className="mt-1 text-sm text-gray-600">
+          {eventDate ? formatDate(eventDate, locale) : ''}
+          {filtered && (
+            <span>
+              {eventDate ? ' · ' : ''}
+              {t('printFor', { vendors: filterVendors.filter((v) => filter.has(v.id)).map((v) => v.name).join(', ') })}
+            </span>
+          )}
+        </p>
+        <div className="relative mt-3 h-px w-full bg-gray-200 [print-color-adjust:exact]">
+          <span className="absolute left-0 top-[-1px] h-[3px] w-12 bg-brand-600 [print-color-adjust:exact]" />
+        </div>
       </header>
 
       {shownDays.map((d) => {
@@ -129,13 +143,15 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
         if (rows.length === 0 && filtered) return null
         return (
           <section key={d.id} data-tour={d.id === shownDays[0]?.id ? 'rundown-list' : undefined} className="space-y-2 break-inside-avoid-page">
-            <h2 className="text-lg font-medium text-gray-900">
-              {d.label}{d.day_date ? ` · ${formatDate(d.day_date, locale)}` : ''}
+            <h2 className="text-lg font-medium text-gray-900 print:mt-5 print:flex print:items-baseline print:gap-2 print:border-b print:border-gray-300 print:pb-1 print:text-base print:font-semibold print:text-brand-700 print:[print-color-adjust:exact]">
+              {d.label}
+              {d.day_date && <span className="print:text-xs print:font-normal print:text-gray-500">{` · ${formatDate(d.day_date, locale)}`}</span>}
+              {rows.length > 0 && <span className="hidden print:ml-auto print:inline print:text-xs print:font-normal print:text-gray-500">{t('printItems', { count: rows.length })}</span>}
             </h2>
             {rows.length === 0 ? (
               <p className="text-sm text-gray-500">{t('noBlocksDay')}</p>
             ) : (
-              <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm print:rounded-none print:border-0 print:shadow-none">
+              <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm print:divide-gray-200 print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
                 {rows.map((r) => (
                   <RundownEntry key={r.block.id} row={r} vendor={r.block.vendor_id ? vendorById.get(r.block.vendor_id) : undefined} onPatch={patch} readOnly={readOnly} requested={r.block.vendor_id ? requested?.[r.block.vendor_id] : undefined} />
                 ))}
@@ -174,9 +190,12 @@ function RundownEntry({
   }
 
   return (
-    <li className="flex gap-4 px-4 py-2.5 text-sm break-inside-avoid">
-      <div className="w-32 shrink-0">
-        <p className="font-medium text-gray-900">{formatRange(b.start_min, b.end_min)}</p>
+    <li
+      className="flex gap-4 px-4 py-2.5 text-sm break-inside-avoid print:border-l-[3px] print:py-2 print:pl-3 print:pr-0 print:even:bg-gray-50 print:[print-color-adjust:exact]"
+      style={{ borderLeftColor: vendor?.colour ?? 'transparent' }}
+    >
+      <div className="w-32 shrink-0 print:w-28">
+        <p className="font-medium tabular-nums text-gray-900 print:text-[13px] print:font-semibold">{formatRange(b.start_min, b.end_min)}</p>
         {'moved' in b && typeof b.moved === 'number' && b.moved !== 0 && (
           <p className="text-[11px] font-medium text-brand-700">{b.moved > 0 ? '+' : ''}{b.moved} min</p>
         )}
@@ -187,7 +206,7 @@ function RundownEntry({
         {(row.vendorName || row.contact.length > 0 || row.instagram) && (
           <p className="text-gray-700">
             {row.vendorName && (
-              <span className="mr-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs" style={vendor ? { background: vendor.colour, color: readableText(vendor.colour) } : undefined}>
+              <span className="mr-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs print:[print-color-adjust:exact]" style={vendor ? { background: vendor.colour, color: readableText(vendor.colour) } : undefined}>
                 {row.vendorName}
               </span>
             )}

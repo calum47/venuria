@@ -159,3 +159,9 @@ input[type="range"] {
 @media (min-width: 3000px) {
   html { font-size: 125%; }
 }
+
+/* Printing (run-down list): A4 with even margins; the page's own padding is dropped in print. */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}

@@ -7,26 +7,28 @@ import type { PdfExportData, PdfSections } from '@/lib/pdfExport/types'
 import { safeFilePart } from '@/lib/pdfExport/text'
 import { supabase } from '@/lib/supabase/client'
 
-const SECTION_KEYS = ['plans', 'tableViews', 'items', 'seating', 'guests'] as const satisfies readonly (keyof PdfSections)[]
+const SECTION_KEYS = ['cover', 'plans', 'tableViews', 'items', 'seating', 'guests'] as const satisfies readonly (keyof PdfSections)[]
 
 export default function ExportPanel({ data }: { data: PdfExportData }) {
   const t = useTranslations('Export')
   const tp = useTranslations('Pdf')
   const locale = useLocale() as Locale
   const sectionText = {
+    cover: { label: t('secCover'), hint: t('secCoverHint') },
     plans: { label: t('secPlans'), hint: t('secPlansHint') },
     tableViews: { label: t('secTableViews'), hint: t('secTableViewsHint') },
     items: { label: t('secItems'), hint: t('secItemsHint') },
     seating: { label: t('secSeating'), hint: t('secSeatingHint') },
     guests: { label: t('secGuests'), hint: t('secGuestsHint') },
   }
-  const [sections, setSections] = useState<PdfSections>({ plans: true, tableViews: true, items: true, seating: true, guests: true })
+  const [sections, setSections] = useState<PdfSections>({ cover: true, plans: true, tableViews: true, items: true, seating: true, guests: true })
   const [roomIds, setRoomIds] = useState<string[]>(data.rooms.map((r) => r.id))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const needsRooms = sections.plans || sections.seating || sections.tableViews
-  const anySection = Object.values(sections).some(Boolean)
+  // The cover alone is not a document.
+  const anySection = SECTION_KEYS.some((k) => k !== 'cover' && sections[k])
   const canExport = anySection && (!needsRooms || roomIds.length > 0 || sections.items || sections.guests) && !busy
 
   async function run() {
@@ -70,7 +72,7 @@ export default function ExportPanel({ data }: { data: PdfExportData }) {
               aria-pressed={sections[key]}
               title={sectionText[key].hint}
               onClick={() => setSections({ ...sections, [key]: !sections[key] })}
-              className={pill(sections[key])}
+              className={pill(!!sections[key])}
             >
               {sections[key] && '✓ '}{sectionText[key].label}
             </button>

@@ -1429,7 +1429,6 @@
     "printSavePdf": "Print / save as PDF",
     "onlySelectedVendors": "Only the selected vendors are listed.",
     "switchesHelp": "Choose what each entry shows, then print or save as PDF.",
-    "printTitle": "Run-down — {title}",
     "noBlocksDay": "No blocks on this day.",
     "inCharge": "In charge: {person}",
     "materials": "Materials",
@@ -1533,7 +1532,9 @@
     "searchVendors": "Search vendors",
     "noVendorsMatch": "No vendor matches that search.",
     "customColour": "Other colour",
-    "contactSection": "Contact"
+    "contactSection": "Contact",
+    "printFor": "For: {vendors}",
+    "printItems": "{count, plural, one {# item} other {# items}}"
   },
   "Editor": {
     "loadingProject": "Loading project...",
@@ -1741,7 +1742,6 @@
     "unknownVenue": "Unknown venue",
     "unknownRental": "Unknown rental company",
     "unknownItem": "Unknown item",
-    "tablesChairs": "{tables, plural, one {# table} other {# tables}} · {chairs, plural, one {# chair} other {# chairs}}",
     "zones": "Zones",
     "sqm": "{area} sq m",
     "tableNotes": "Table notes",
@@ -1765,7 +1765,6 @@
     "noTables": "No tables in the selected rooms.",
     "notSeated": "Not seated yet ({count}, whole project)",
     "guestListTitle": "Guest list",
-    "guestSummary": "{total, plural, one {# guest} other {# guests}} · {vip} VIP · {speeches, plural, one {# speech} other {# speeches}} · {children, plural, one {# child} other {# children}} · {babies, plural, one {# baby} other {# babies}} · {dietary} with dietary needs",
     "colName": "Name",
     "colFamily": "Family",
     "colGroup": "Group",
@@ -1790,7 +1789,20 @@
     "tableViewsContinued": "{room} (cont.)",
     "chairFree": "free",
     "atTableNoChair": "At the table, no chair chosen",
-    "tableViewsEmpty": "No tables to show"
+    "tableViewsEmpty": "No tables to show",
+    "tocPlans": "Floor plans",
+    "tocTableViews": "Table close-ups",
+    "statTables": "Tables",
+    "statChairs": "Chairs",
+    "statSeated": "Seated",
+    "statGuests": "Guests",
+    "statSpeeches": "Speeches",
+    "statChildren": "Children",
+    "statBabies": "Babies",
+    "statDietary": "Dietary needs",
+    "statRooms": "Rooms",
+    "contents": "Contents",
+    "preparedBy": "Prepared by {team}"
   },
   "Export": {
     "secPlans": "Floor plans",
@@ -1809,7 +1821,9 @@
     "download": "Download PDF",
     "note": "The PDF is written in the language you are using the app in; characters outside Western European alphabets print as “?”. Style and logo follow Settings → Exports.",
     "secTableViews": "Table close-ups",
-    "secTableViewsHint": "Each table zoomed in, with who sits in which chair"
+    "secTableViewsHint": "Each table zoomed in, with who sits in which chair",
+    "secCover": "Cover page",
+    "secCoverHint": "Title, date, venue, key figures and a contents list with page numbers."
   },
   "Summary": {
     "notSignedIn": "Not signed in.",

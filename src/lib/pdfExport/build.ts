@@ -62,6 +62,58 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
     doc.addPage('a4', orientation)
   }
 
+  // Sections in order with the page they start on: for the contents list on the cover and the running header.
+  const starts: { label: string; page: number }[] = []
+  const beginSection = (label: string) => starts.push({ label, page: doc.getNumberOfPages() })
+  const sectionOfPage = (page: number) => {
+    let label = ''
+    for (const st of starts) if (st.page <= page) label = st.label
+    return label
+  }
+
+  /** The accent mixed with white: header row fill, stat boxes. */
+  const tint = (f: number): [number, number, number] => [0, 1, 2].map((i) => Math.round(255 - (255 - accent[i]) * f)) as [number, number, number]
+  const INK: [number, number, number] = [28, 28, 30]
+  const MUTED: [number, number, number] = [110, 110, 115]
+  const RULE: [number, number, number] = [225, 223, 220]
+  const AMBER: [number, number, number] = [166, 95, 0]
+
+  /** Shared look of every table: light accent header, zebra rows, hairlines between rows. */
+  const tableLook = (fontSize: number, padding: number) => ({
+    theme: 'plain' as const,
+    styles: { font: F, fontSize, cellPadding: padding, textColor: INK, lineColor: RULE, lineWidth: { bottom: 0.4 } },
+    headStyles: { font: F, fontStyle: 'bold' as const, textColor: accent, fillColor: tint(0.12), lineColor: accent, lineWidth: { bottom: 0.8 } },
+    alternateRowStyles: { fillColor: [249, 248, 246] as [number, number, number] },
+  })
+
+  /** A row of small boxes with a big figure and its label (cover, guest list). Returns the height used. */
+  const statRow = (items: { label: string; value: string }[], x: number, y: number, width: number) => {
+    const gap = 8
+    const bw = (width - gap * (items.length - 1)) / items.length
+    const bh = 40 * Math.max(1, k * 0.9)
+    items.forEach((it, i) => {
+      const bx = x + i * (bw + gap)
+      doc.setFillColor(...tint(0.07))
+      doc.roundedRect(bx, y, bw, bh, 4, 4, 'F')
+      doc.setFont(F, 'bold')
+      doc.setFontSize(B(15))
+      doc.setTextColor(...accent)
+      doc.text(it.value, bx + 9, y + bh * 0.5)
+      doc.setFont(F, 'normal')
+      doc.setFontSize(B(7.5))
+      doc.setTextColor(...MUTED)
+      doc.text((doc.splitTextToSize(it.label, bw - 14)[0] as string) ?? '', bx + 9, y + bh - 8)
+    })
+    return bh
+  }
+
+  // ── 0. Cover: title, date, venue, figures; the contents list is filled in at the end, once page numbers are known ──
+  const withCover = opts.sections.cover !== false
+  if (withCover) {
+    newPage('p')
+    beginSection('')
+  }
+
   const rooms = data.rooms.filter((r) => opts.roomIds.includes(r.id))
   const catalog = data.catalog
   const guestById = new Map(data.guests.map((g) => [g.id, g]))
@@ -86,8 +138,9 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
 
   // ── 1. Floor plans ─────────────────────────────────────────────────────────
   if (opts.sections.plans) {
-    for (const room of rooms) {
+    for (const [ri, room] of rooms.entries()) {
       newPage('l')
+      if (ri === 0) beginSection(t('tocPlans'))
       const objs = data.objects.filter((o) => o.roomId === room.id)
       const zones = data.zones.filter((z) => z.roomId === room.id)
       doc.setFont(F, 'bold')
@@ -99,26 +152,36 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
       const sideW = 842 - M - sideX
       drawPlan(doc, room, objs, catalog, zones, { x: M, y: TOP + 22 + TG, w: sideX - M - 16, h: 595 - TOP - 22 - 50 - TG }, F)
 
-      let y = TOP + 22 + TG
       const tables = tablesOfRoom(room.id, data.objects, catalog)
       const chairs = objs.filter((o) => o.isChairFor || catalog[o.catalogItemId]?.category === 'chairs').length
-      doc.setFont(F, 'normal')
-      doc.setFontSize(B(9))
-      doc.setTextColor(60, 60, 60)
-      doc.text(t('tablesChairs', { tables: tables.length, chairs }), sideX, y)
-      y += LH(18)
+      const seatedHere = data.assignments.filter((a) => objectById.get(a.layoutObjectId)?.roomId === room.id).length
+      // Side panel: a soft card behind the figures, legend and notes.
+      const panelTop = TOP + 18 + TG
+      doc.setFillColor(248, 247, 245)
+      doc.roundedRect(sideX - 10, panelTop, sideW + 20, 595 - 46 - panelTop, 6, 6, 'F')
+      let y = panelTop + 12
+      y += statRow(
+        [
+          { label: t('statTables'), value: String(tables.length) },
+          { label: t('statChairs'), value: String(chairs) },
+          { label: t('statSeated'), value: String(seatedHere) },
+        ],
+        sideX,
+        y,
+        sideW,
+      ) + LH(18)
 
       if (zones.length > 0) {
         doc.setFont(F, 'bold')
-        doc.setFontSize(B(9))
-        doc.setTextColor(20, 20, 20)
-        doc.text(t('zones'), sideX, y)
+        doc.setFontSize(B(7.5))
+        doc.setTextColor(...MUTED)
+        doc.text(t('zones').toUpperCase(), sideX, y)
         y += LH(12)
         doc.setFont(F, 'normal')
         for (const z of zones) {
           const [r, g, b] = hexRgb(z.color)
           doc.setFillColor(r, g, b)
-          doc.rect(sideX, y - 7, 9, 9, 'F')
+          doc.roundedRect(sideX, y - 7, 9, 9, 2, 2, 'F')
           doc.setTextColor(20, 20, 20)
           const area = t('sqm', { area: zoneAreaM2(z).toFixed(1) })
           doc.text(doc.splitTextToSize(pdfText(z.name), sideW - 60)[0] ?? '', sideX + 14, y)
@@ -134,9 +197,9 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
         .filter((n) => n.note)
       if (notes.length > 0) {
         doc.setFont(F, 'bold')
-        doc.setFontSize(B(9))
-        doc.setTextColor(20, 20, 20)
-        doc.text(t('tableNotes'), sideX, y)
+        doc.setFontSize(B(7.5))
+        doc.setTextColor(...MUTED)
+        doc.text(t('tableNotes').toUpperCase(), sideX, y)
         y += LH(12)
         let continued = false
         let cx = sideX
@@ -188,10 +251,11 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
     for (const room of rooms) {
       const tables = tablesOfRoom(room.id, data.objects, catalog)
       if (tables.length === 0) continue
-      any = true
       const perPage = COLS * ROWS
       for (let start = 0; start < tables.length; start += perPage) {
         newPage('l')
+        if (!any) beginSection(t('tocTableViews'))
+        any = true
         doc.setFont(F, 'bold')
         doc.setFontSize(T(15))
         doc.setTextColor(...accent)
@@ -200,9 +264,12 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
           const idx = start + j
           const cx = M + (j % COLS) * (cardW + gx)
           const cy = top + Math.floor(j / COLS) * (cardH + gy)
-          doc.setDrawColor(200, 200, 200)
-          doc.setLineWidth(0.5)
-          doc.roundedRect(cx, cy, cardW, cardH, 4, 4, 'S')
+          doc.setFillColor(252, 251, 250)
+          doc.setDrawColor(...RULE)
+          doc.setLineWidth(0.6)
+          doc.roundedRect(cx, cy, cardW, cardH, 6, 6, 'FD')
+          doc.setFillColor(...accent)
+          doc.rect(cx + 10, cy + 20, 18, 1.2, 'F')
           const heading = tableHeading(tb, idx, t)
           doc.setFont(F, 'bold')
           doc.setFontSize(T(11))
@@ -255,6 +322,7 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
     }
     if (!any) {
       newPage('l')
+      beginSection(t('tocTableViews'))
       doc.setFont(F, 'normal')
       doc.setFontSize(B(10))
       doc.setTextColor(60, 60, 60)
@@ -265,6 +333,7 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
   // ── 2. Itemised list ───────────────────────────────────────────────────────
   if (opts.sections.items) {
     newPage('p')
+    beginSection(t('itemsTitle'))
     doc.setFont(F, 'bold')
     doc.setFontSize(T(15))
     doc.setTextColor(...accent)
@@ -300,11 +369,17 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
                 : t('noRentalStock'))
             : '—',
         ]),
-        styles: { font: F, fontSize: B(9), cellPadding: PAD(4) },
-        headStyles: { fillColor: accent, font: F, fontStyle: 'bold' },
+        ...tableLook(B(9), PAD(4)),
         columnStyles: { 1: { halign: 'right', cellWidth: W(48) }, 2: { halign: 'right', cellWidth: W(62) } },
         didParseCell: (h) => {
-          if (h.section === 'body' && rows[h.row.index]?.shortfall > 0) h.cell.styles.fillColor = [255, 243, 214]
+          if (h.section === 'head' && (h.column.index === 1 || h.column.index === 2)) h.cell.styles.halign = 'right'
+          if (h.section === 'body' && rows[h.row.index]?.shortfall > 0) {
+            h.cell.styles.fillColor = [255, 246, 228]
+            if (h.column.index === 3) {
+              h.cell.styles.textColor = AMBER
+              h.cell.styles.fontStyle = 'bold'
+            }
+          }
         },
       })
     }
@@ -313,6 +388,7 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
   // ── 3. Seating chart ───────────────────────────────────────────────────────
   if (opts.sections.seating) {
     newPage('p')
+    beginSection(t('seatingTitle'))
     doc.setFont(F, 'bold')
     doc.setFontSize(T(15))
     doc.setTextColor(...accent)
@@ -341,8 +417,13 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
       }
       doc.setFont(F, 'bold')
       doc.setFontSize(T(11))
-      doc.setTextColor(...accent)
+      doc.setTextColor(...INK)
       doc.text(pdfText(room.name), M, y + 8)
+      const rw = doc.getTextWidth(pdfText(room.name))
+      doc.setFont(F, 'normal')
+      doc.setFontSize(B(8.5))
+      doc.setTextColor(...MUTED)
+      doc.text(`  ·  ${t('statTables')}: ${tables.length}`, M + rw, y + 8)
       autoTable(doc, {
         startY: y + 14,
         margin: { left: M, right: M, top: TOP, bottom: 40 },
@@ -357,9 +438,16 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
             pdfText(tb.tableNote),
           ]
         }),
-        styles: { font: F, fontSize: B(9), cellPadding: PAD(4), valign: 'top' },
-        headStyles: { fillColor: accent, font: F, fontStyle: 'bold' },
-        columnStyles: { 0: { cellWidth: W(80), fontStyle: 'bold' }, 1: { cellWidth: W(40), halign: 'right' }, 3: { cellWidth: W(110) } },
+        ...tableLook(B(9), PAD(4)),
+        columnStyles: { 0: { cellWidth: W(80), fontStyle: 'bold' }, 1: { cellWidth: W(40), halign: 'right' }, 3: { cellWidth: W(110), textColor: MUTED } },
+        didParseCell: (h) => {
+          if (h.section === 'head' && h.column.index === 1) h.cell.styles.halign = 'right'
+          // Seats: green when every chair has someone, amber when some are free.
+          if (h.section === 'body' && h.column.index === 1) {
+            const m = /^(\d+)\/(\d+)$/.exec(String(h.cell.raw))
+            if (m) h.cell.styles.textColor = m[1] === m[2] ? [21, 128, 61] : AMBER
+          }
+        },
       })
       y = finalY(doc) + 22
     }
@@ -375,27 +463,37 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
         doc.addPage('a4', 'p')
         y = TOP
       }
-      doc.setFont(F, 'bold')
-      doc.setFontSize(T(11))
-      doc.setTextColor(...accent)
-      doc.text(t('notSeated', { count: unseated.length }), M, y + 8)
       doc.setFont(F, 'normal')
       doc.setFontSize(B(9))
-      doc.setTextColor(60, 60, 60)
       const lines = doc.splitTextToSize(
         unseated
           .map((g) => pdfText(g.name))
           .sort((a, b) => a.localeCompare(b, INTL_TAG[locale]))
           .join(', '),
-        595 - 2 * M,
+        595 - 2 * M - 24,
       ) as string[]
-      let ly = y + 24
+      // A soft amber card when the whole list fits on this page; otherwise just the amber heading.
+      const boxH = 30 + lines.length * LH(11)
+      if (y + boxH < BOTTOM) {
+        doc.setFillColor(255, 248, 235)
+        doc.roundedRect(M, y - 4, 595 - 2 * M, boxH, 5, 5, 'F')
+        doc.setFillColor(...AMBER)
+        doc.rect(M, y - 4 + 5, 2.5, boxH - 10, 'F')
+      }
+      doc.setFont(F, 'bold')
+      doc.setFontSize(T(11))
+      doc.setTextColor(...AMBER)
+      doc.text(t('notSeated', { count: unseated.length }), M + 12, y + 10)
+      doc.setFont(F, 'normal')
+      doc.setFontSize(B(9))
+      doc.setTextColor(60, 60, 60)
+      let ly = y + 26
       for (const line of lines) {
         if (ly > BOTTOM) {
           doc.addPage('a4', 'p')
           ly = TOP
         }
-        doc.text(line, M, ly)
+        doc.text(line, M + 12, ly)
         ly += LH(11)
       }
     }
@@ -404,29 +502,28 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
   // ── 4. Guest list ──────────────────────────────────────────────────────────
   if (opts.sections.guests) {
     newPage('p')
+    beginSection(t('guestListTitle'))
     doc.setFont(F, 'bold')
     doc.setFontSize(T(15))
     doc.setTextColor(...accent)
     doc.text(t('guestListTitle'), M, TOP + 8)
     const g = data.guests
     const count = (f: (x: PdfGuest) => boolean) => g.filter(f).length
-    doc.setFont(F, 'normal')
-    doc.setFontSize(B(9))
-    doc.setTextColor(80, 80, 80)
-    doc.text(
-      t('guestSummary', {
-        total: g.length,
-        vip: count((x) => x.vip),
-        speeches: count((x) => x.speech),
-        children: count((x) => x.ageGroup === 'child' || x.ageGroup === 'teen'),
-        babies: count((x) => x.ageGroup === 'baby'),
-        dietary: count((x) => !!x.dietary?.trim()),
-      }),
+    const statsH = statRow(
+      [
+        { label: t('statGuests'), value: String(g.length) },
+        { label: t('vip'), value: String(count((x) => x.vip)) },
+        { label: t('statSpeeches'), value: String(count((x) => x.speech)) },
+        { label: t('statChildren'), value: String(count((x) => x.ageGroup === 'child' || x.ageGroup === 'teen')) },
+        { label: t('statBabies'), value: String(count((x) => x.ageGroup === 'baby')) },
+        { label: t('statDietary'), value: String(count((x) => !!x.dietary?.trim())) },
+      ],
       M,
-      TOP + 22 + TG,
+      TOP + 18 + TG,
+      595 - 2 * M,
     )
     autoTable(doc, {
-      startY: TOP + 34 + TG,
+      startY: TOP + 18 + TG + statsH + 12,
       margin: { left: M, right: M, top: TOP, bottom: 40 },
       head: [[t('colName'), t('colFamily'), t('colGroup'), t('colVip'), t('colDietary'), t('colNotes'), t('colTable')]],
       body: [...g]
@@ -440,13 +537,25 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
           pdfText(x.notes),
           tableNameForGuest(x),
         ]),
-      styles: { font: F, fontSize: B(8), cellPadding: PAD(3), valign: 'top' },
-      headStyles: { fillColor: accent, font: F, fontStyle: 'bold' },
-      columnStyles: { 3: { cellWidth: W(52) }, 2: { cellWidth: W(38) }, 6: { cellWidth: W(52) } },
+      ...tableLook(B(8), PAD(3)),
+      columnStyles: { 0: { fontStyle: 'bold' }, 3: { cellWidth: W(52) }, 2: { cellWidth: W(38) }, 6: { cellWidth: W(52) } },
       didParseCell: (h) => {
-        if (h.section === 'body' && h.column.index === 3 && h.cell.raw) h.cell.styles.fontStyle = 'bold'
+        if (h.section !== 'body') return
+        if (h.column.index === 3 && h.cell.raw) {
+          h.cell.styles.fontStyle = 'bold'
+          h.cell.styles.textColor = accent
+        }
+        if (h.column.index === 2 && h.cell.raw === AGE_LABEL.adult) h.cell.styles.textColor = MUTED
+        if (h.column.index === 4 && h.cell.raw) h.cell.styles.textColor = AMBER
+        if ((h.column.index === 1 || h.column.index === 5) && h.cell.raw) h.cell.styles.textColor = MUTED
       },
     })
+  }
+
+  // ── Cover contents (page numbers are known now) ──────────────────────────
+  if (withCover) {
+    doc.setPage(1)
+    drawCover()
   }
 
   // ── Running header / footer ────────────────────────────────────────────────
@@ -456,19 +565,35 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
     doc.setPage(p)
     const w = doc.internal.pageSize.getWidth()
     const h = doc.internal.pageSize.getHeight()
-    doc.setFont(F, 'bold')
-    doc.setFontSize(9)
-    doc.setTextColor(30, 30, 30)
-    doc.text(pdfText(data.projectTitle), M, 26)
-    doc.setFont(F, 'normal')
-    doc.setTextColor(100, 100, 100)
-    doc.text(`${pdfText(data.teamName)} · ${formatDateLong(data.eventDate, locale, t)}`, w - M, 26, { align: 'right' })
-    doc.setDrawColor(...accent)
-    doc.setLineWidth(0.75)
-    doc.line(M, 33, w - M, 33)
+    const isCover = withCover && p === 1
+
+    if (!isCover) {
+      // Header: wedding · section on the left, the date on the right, a hairline with a short accent bar.
+      const left = pdfText(data.projectTitle)
+      doc.setFont(F, 'bold')
+      doc.setFontSize(8.5)
+      doc.setTextColor(...INK)
+      doc.text(left, M, 24)
+      const section = sectionOfPage(p)
+      if (section) {
+        const lw = doc.getTextWidth(left)
+        doc.setFont(F, 'normal')
+        doc.setTextColor(...MUTED)
+        doc.text(`  ·  ${pdfText(section)}`, M + lw, 24)
+      }
+      doc.setFont(F, 'normal')
+      doc.setTextColor(...MUTED)
+      doc.text(formatDateLong(data.eventDate, locale, t), w - M, 24, { align: 'right' })
+      doc.setDrawColor(...RULE)
+      doc.setLineWidth(0.5)
+      doc.line(M, 32, w - M, 32)
+      doc.setFillColor(...accent)
+      doc.rect(M, 31, 36, 2, 'F')
+    }
 
     // Footer. The Venuria mark is fixed at the bottom right and cannot be turned off; the page
-    // number sits just left of it. The team logo takes the bottom left or centre (their choice).
+    // number sits just left of it. The team logo takes the bottom left or centre (their choice);
+    // when the left is free, the team name goes there.
     const brandH = BRAND_HEIGHT_PT
     let brandLeft: number
     if (opts.brandMark) {
@@ -484,13 +609,14 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
       brandLeft = w - M - tw
       doc.text('Venuria', brandLeft, h - 16)
     }
-    doc.setFont(F, 'normal')
-    doc.setFontSize(8)
-    doc.setTextColor(100, 100, 100)
-    doc.text(t('pageOf', { page: p, total }), brandLeft - 12, h - 20, { align: 'right' })
+    if (!isCover) {
+      doc.setFont(F, 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(...MUTED)
+      doc.text(t('pageOf', { page: p, total }), brandLeft - 12, h - 20, { align: 'right' })
+    }
 
-    const logoSlot = logo ? (style.logoPosition === 'bottom-left' ? 'left' : 'center') : null
-
+    const logoSlot = logo && !isCover ? (style.logoPosition === 'bottom-left' ? 'left' : 'center') : null
     if (logo && logoSlot) {
       const aspect = Math.min(logo.widthPx / logo.heightPx, LOGO_MAX_ASPECT)
       const lh = LOGO_HEIGHT_PT[style.logoSize]
@@ -498,6 +624,118 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
       const x = logoSlot === 'left' ? M : (w - lw) / 2
       doc.addImage(logo.dataUrl, logo.format, x, h - 10 - lh, lw, lh, undefined, 'FAST')
     }
+    if (!isCover && logoSlot !== 'left') {
+      doc.setFont(F, 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(...MUTED)
+      doc.text(pdfText(data.teamName), M, h - 20)
+    }
+  }
+
+  /** Page 1: logo, title, date and venue, the main figures, and the contents with page numbers. */
+  function drawCover() {
+    const w = 595
+    const cx = w / 2
+    doc.setFillColor(...accent)
+    doc.rect(0, 0, w, 6, 'F')
+    let y = 170
+    const coverLogo = opts.logo
+    if (coverLogo) {
+      const aspect = Math.min(coverLogo.widthPx / coverLogo.heightPx, LOGO_MAX_ASPECT)
+      const lh = 52
+      const lw = Math.min(lh * aspect, 260)
+      doc.addImage(coverLogo.dataUrl, coverLogo.format, cx - lw / 2, y - lh, lw, lh, undefined, 'FAST')
+      y += 40
+    } else {
+      doc.setFont(F, 'normal')
+      doc.setFontSize(9)
+      doc.setTextColor(...MUTED)
+      doc.text(pdfText(data.teamName).toUpperCase(), cx, y, { align: 'center', charSpace: 1.5 })
+      y += 40
+    }
+
+    // Title, up to three lines.
+    const titleSize = Math.max(26, T(15) * 2.2)
+    doc.setFont(F, 'bold')
+    doc.setFontSize(titleSize)
+    doc.setTextColor(...INK)
+    const titleLines = (doc.splitTextToSize(pdfText(data.projectTitle), w - 2 * M - 40) as string[]).slice(0, 3)
+    y += 60
+    for (const line of titleLines) {
+      doc.text(line, cx, y, { align: 'center' })
+      y += titleSize * 1.15
+    }
+    doc.setFillColor(...accent)
+    doc.rect(cx - 24, y - titleSize * 0.4, 48, 2, 'F')
+    y += 18
+
+    doc.setFont(F, 'normal')
+    doc.setFontSize(13)
+    doc.setTextColor(...INK)
+    doc.text(formatDateLong(data.eventDate, locale, t), cx, y, { align: 'center' })
+    y += 18
+    doc.setFontSize(10.5)
+    doc.setTextColor(...MUTED)
+    doc.text(pdfText(data.venueName), cx, y, { align: 'center' })
+    y += 40
+
+    // Figures.
+    const seated = new Set(data.assignments.map((a) => a.guestId)).size
+    const tableCount = rooms.reduce((n, r) => n + tablesOfRoom(r.id, data.objects, catalog).length, 0)
+    const figW = 360
+    statRow(
+      [
+        { label: t('statGuests'), value: String(data.guests.length) },
+        { label: t('statSeated'), value: String(seated) },
+        { label: t('statTables'), value: String(tableCount) },
+        { label: t('statRooms'), value: String(rooms.length) },
+      ],
+      cx - figW / 2,
+      y,
+      figW,
+    )
+    y += 90
+
+    // Contents.
+    const items = starts.filter((st) => st.label)
+    if (items.length > 0) {
+      const x0 = cx - 160
+      const x1 = cx + 160
+      doc.setFont(F, 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(...MUTED)
+      doc.text(t('contents').toUpperCase(), x0, y, { charSpace: 1.2 })
+      y += 8
+      doc.setDrawColor(...RULE)
+      doc.setLineWidth(0.5)
+      doc.line(x0, y, x1, y)
+      y += 18
+      for (const st of items) {
+        doc.setFont(F, 'normal')
+        doc.setFontSize(11)
+        doc.setTextColor(...INK)
+        doc.text(pdfText(st.label), x0, y)
+        doc.setFont(F, 'bold')
+        doc.setTextColor(...accent)
+        doc.text(String(st.page), x1, y, { align: 'right' })
+        // Dotted leader between the name and the page number.
+        const from = x0 + doc.getTextWidth(pdfText(st.label)) + 8
+        doc.setFont(F, 'normal')
+        const to = x1 - doc.getTextWidth(String(st.page)) - 8
+        if (to > from) {
+          doc.setDrawColor(200, 198, 195)
+          doc.setLineDashPattern([0.5, 2.5], 0)
+          doc.line(from, y - 1, to, y - 1)
+          doc.setLineDashPattern([], 0)
+        }
+        y += 22
+      }
+    }
+
+    doc.setFont(F, 'normal')
+    doc.setFontSize(8)
+    doc.setTextColor(...MUTED)
+    doc.text(t('preparedBy', { team: pdfText(data.teamName) }), cx, 842 - 56, { align: 'center' })
   }
 
   return doc

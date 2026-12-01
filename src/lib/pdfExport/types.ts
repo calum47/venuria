@@ -62,6 +62,8 @@ export type PdfExportData = {
 }
 
 export type PdfSections = {
+  /** First page: title, date, venue, figures and contents. Left out = on. */
+  cover?: boolean
   plans: boolean
   /** One card per table: its chairs numbered, with who sits where. */
   tableViews: boolean

@@ -101,9 +101,9 @@ export function drawPlan(
   }
 
   // Floor
-  doc.setLineWidth(0.8)
-  doc.setDrawColor(60, 60, 60)
-  doc.setFillColor(250, 250, 248)
+  doc.setLineWidth(1)
+  doc.setDrawColor(50, 50, 52)
+  doc.setFillColor(251, 250, 247)
   if (room.polygon.length >= 3) poly(room.polygon, 'FD')
   else doc.rect(tx(0), ty(0), room.widthCm * s, room.depthCm * s, 'FD')
 
@@ -178,16 +178,23 @@ export function drawPlan(
   doc.setTextColor(0, 0, 0)
   doc.setDrawColor(0, 0, 0)
 
-  // Scale bar (1 m or 5 m depending on size)
+  // Scale bar (1 m or 5 m depending on size): two black/white halves with end ticks, like a map.
   const barCm = b.w > 2500 ? 500 : 100
   const barPt = barCm * s
-  doc.setLineWidth(0.8)
-  doc.setDrawColor(0, 0, 0)
-  const barY = oy + b.h * s + 14
-  doc.line(box.x, barY, box.x + barPt, barY)
+  const barY = oy + b.h * s + 12
+  const half = barPt / 2
+  doc.setLineWidth(0.5)
+  doc.setDrawColor(40, 40, 40)
+  doc.setFillColor(40, 40, 40)
+  doc.rect(box.x, barY, half, 3, 'FD')
+  doc.setFillColor(255, 255, 255)
+  doc.rect(box.x + half, barY, half, 3, 'FD')
   doc.setFont(font, 'normal')
-  doc.setFontSize(7)
-  doc.text(`${barCm / 100} m`, box.x + barPt + 4, barY + 2.5)
+  doc.setFontSize(6.5)
+  doc.setTextColor(80, 80, 80)
+  doc.text('0', box.x, barY + 10, { align: 'center' })
+  doc.text(`${barCm / 100} m`, box.x + barPt, barY + 10, { align: 'center' })
+  doc.setTextColor(0, 0, 0)
 }
 
 /** Chairs of one table, numbered clockwise starting from the top (12 o'clock) so the numbers read naturally round the table. */

@@ -1429,7 +1429,6 @@
     "printSavePdf": "Imprimir / guardar como PDF",
     "onlySelectedVendors": "Solo se listan los proveedores seleccionados.",
     "switchesHelp": "Elige qué muestra cada entrada y luego imprime o guarda como PDF.",
-    "printTitle": "Guion del día: {title}",
     "noBlocksDay": "No hay bloques en este día.",
     "inCharge": "Responsable: {person}",
     "materials": "Materiales",
@@ -1533,7 +1532,9 @@
     "searchVendors": "Buscar proveedores",
     "noVendorsMatch": "Ningún proveedor coincide con la búsqueda.",
     "customColour": "Otro color",
-    "contactSection": "Contacto"
+    "contactSection": "Contacto",
+    "printFor": "Para: {vendors}",
+    "printItems": "{count, plural, one {# momento} other {# momentos}}"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto...",
@@ -1741,7 +1742,6 @@
     "unknownVenue": "Espacio desconocido",
     "unknownRental": "Empresa de alquiler desconocida",
     "unknownItem": "Artículo desconocido",
-    "tablesChairs": "{tables, plural, one {# mesa} other {# mesas}} · {chairs, plural, one {# silla} other {# sillas}}",
     "zones": "Zonas",
     "sqm": "{area} m²",
     "tableNotes": "Notas de las mesas",
@@ -1765,7 +1765,6 @@
     "noTables": "No hay mesas en las salas seleccionadas.",
     "notSeated": "Sin asiento todavía ({count}, todo el proyecto)",
     "guestListTitle": "Lista de invitados",
-    "guestSummary": "{total, plural, one {# invitado} other {# invitados}} · {vip} VIP · {speeches, plural, one {# discurso} other {# discursos}} · {children, plural, one {# niño} other {# niños}} · {babies, plural, one {# bebé} other {# bebés}} · {dietary} con necesidades dietéticas",
     "colName": "Nombre",
     "colFamily": "Familia",
     "colGroup": "Grupo",
@@ -1790,7 +1789,20 @@
     "tableViewsContinued": "{room} (cont.)",
     "chairFree": "libre",
     "atTableNoChair": "En la mesa, sin silla asignada",
-    "tableViewsEmpty": "No hay mesas que mostrar"
+    "tableViewsEmpty": "No hay mesas que mostrar",
+    "tocPlans": "Planos",
+    "tocTableViews": "Vista detallada de mesas",
+    "statTables": "Mesas",
+    "statChairs": "Sillas",
+    "statSeated": "Sentados",
+    "statGuests": "Invitados",
+    "statSpeeches": "Discursos",
+    "statChildren": "Niños",
+    "statBabies": "Bebés",
+    "statDietary": "Dietas especiales",
+    "statRooms": "Espacios",
+    "contents": "Contenido",
+    "preparedBy": "Preparado por {team}"
   },
   "Export": {
     "secPlans": "Planos",
@@ -1809,7 +1821,9 @@
     "download": "Descargar PDF",
     "note": "El PDF se genera en el idioma en el que usas la aplicación; los caracteres que no pertenezcan a los alfabetos de Europa occidental se imprimen como «?». El estilo y el logotipo siguen lo configurado en Ajustes → Exportaciones.",
     "secTableViews": "Vista detallada de mesas",
-    "secTableViewsHint": "Cada mesa ampliada, con quién se sienta en cada silla"
+    "secTableViewsHint": "Cada mesa ampliada, con quién se sienta en cada silla",
+    "secCover": "Portada",
+    "secCoverHint": "Título, fecha, lugar, cifras clave y un índice con números de página."
   },
   "Summary": {
     "notSignedIn": "No has iniciado sesión.",
