@@ -1,5 +1,5 @@
 /** Small outline icons for the project hub cards (24px grid, drawn for Venuria). */
-export type HubIconName = 'editor' | 'summary' | 'payments' | 'timetable' | 'rundown' | 'guests' | 'documents' | 'live'
+export type HubIconName = 'editor' | 'summary' | 'payments' | 'timetable' | 'rundown' | 'guests' | 'documents' | 'live' | 'budget'
 
 const PATHS: Record<HubIconName, React.ReactNode> = {
   documents: (
@@ -42,6 +42,12 @@ const PATHS: Record<HubIconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="12" r="2.5" />
       <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" />
+    </>
+  ),
+  budget: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v9l6.4 6.4" />
     </>
   ),
   guests: <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />,

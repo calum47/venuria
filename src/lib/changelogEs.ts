@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-budget': {
+    title: 'Página de presupuesto y categorías de proveedores',
+    items: [
+      'Nueva página Presupuesto en el panel del proyecto: indica el presupuesto total de la pareja y mira lo Pagado, lo Previsto (aún sin pagar) y lo Restante, calculado con los Pagos cada vez que la abres. Lo restante es solo una referencia; nada se bloquea si los pagos lo superan.',
+      'Un gráfico y una tabla muestran a dónde va el dinero por categoría de proveedor.',
+      'Tu equipo tiene una lista de categorías (empieza con nombres en inglés como Venue, Catering, Hotels…) que puedes renombrar, ampliar o recortar en la página Presupuesto. Da una categoría a cada proveedor en Cronograma → Proveedores o directamente desde Presupuesto.',
+      'El proveedor de cada pago sale ahora de tu lista de proveedores. Si escribes un nombre que no está, lo añades como proveedor nuevo (con su categoría) o eliges qué proveedor es. Los pagos antiguos con un proveedor fuera de la lista muestran «No está en proveedores · arreglar».',
+    ],
+  },
   '2026-12-01-seat-finder-labels': {
     title: 'Buscador de mesas: etiquetas de mesa',
     items: [

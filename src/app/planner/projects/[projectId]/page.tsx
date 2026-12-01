@@ -9,7 +9,7 @@ import { countdownLabel, formatDate } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
 import ProjectNameEditor from './ProjectNameEditor'
 import DeleteProjectSection from './DeleteProjectSection'
-import { paymentStatus } from '@/lib/payments'
+import { formatMoney, paymentStatus, sumAmounts } from '@/lib/payments'
 import { areaHint, summariseAreas } from '@/lib/hubAreas'
 import { capacityLine } from '@/lib/capacity'
 import type { DbProjectRoomSetting } from '@/types/db'
@@ -46,7 +46,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   const { data: project } = await supabase
     .from('projects')
-    .select('id, status, event_date, venue_id, planner_id, couple_names, venues(name)')
+    .select('id, status, event_date, venue_id, planner_id, couple_names, budget_total, venues(name)')
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
@@ -61,7 +61,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   const { data: payments } = await supabase
     .from('project_payments')
-    .select('due_date, paid_at')
+    .select('due_date, paid_at, amount')
     .eq('project_id', projectId)
 
   const { data: guestRows } = await supabase
@@ -125,6 +125,12 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           ? th('unpaidOf', { unpaid, total: all.length })
           : th('allPaid', { total: all.length })
 
+  const committed = sumAmounts(all.map((p) => Number(p.amount)))
+  const budgetHint =
+    project.budget_total === null || project.budget_total === undefined
+      ? th('budgetNotSet')
+      : th('budgetCommitted', { committed: formatMoney(committed, ctx.team.currency, locale), total: formatMoney(Number(project.budget_total), ctx.team.currency, locale) })
+
   return (
     <main className="px-4 sm:px-6 py-10">
       <div className="max-w-5xl mx-auto space-y-7">
@@ -146,6 +152,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           <HubTile href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
           <HubTile href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
           {!viewOnly && <HubTile href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} />}
+          {!viewOnly && <HubTile href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
           <HubTile href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
           <HubTile href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
           <HubTile href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} hintClass={needSeat > 0 ? 'text-amber-700' : 'text-gray-500'} />

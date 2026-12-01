@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-budget',
+    date: '2026-12-01',
+    title: 'Budget page and vendor categories',
+    roles: ['planner'],
+    items: [
+      'New Budget page on the project hub: set the couple\'s total budget and see Paid, Planned (not paid yet) and Remaining, worked out from Payments every time you open it. Remaining is only a reference; nothing is blocked if payments go over.',
+      'A chart and table show where the money goes by vendor category.',
+      'Your team has one category list (Venue, Catering, Hotels, Music & DJ…), which you can rename, add to or trim on the Budget page. Give each vendor a category in Timetable → Vendors, or straight from the Budget page.',
+      'Every payment\'s vendor now comes from your vendor list. If you type a name that is not on it, you add it as a new vendor (with its category) or pick the vendor it is. Older payments with an unlisted vendor show "Not in vendor list · fix".',
+    ],
+  },
+  {
     id: '2026-12-01-seat-finder-labels',
     date: '2026-12-01',
     title: 'Seat finder: table labels',
