@@ -45,15 +45,15 @@ export async function removeGuest(guestId: string): Promise<Done> {
 }
 
 export async function setLinkSent(guestId: string, sent: boolean): Promise<Done> {
-  return call('couple_set_link_sent', { p_guest: guestId, p_sent: sent }, ['/client/guests'])
+  return call('couple_set_link_sent', { p_guest: guestId, p_sent: sent }, ['/client/guests', '/client'])
 }
 
 export async function seatGuest(guestId: string, chairId: string): Promise<Done> {
-  return call('couple_seat_guest', { p_guest: guestId, p_chair: chairId }, [])
+  return call('couple_seat_guest', { p_guest: guestId, p_chair: chairId }, ['/client'])
 }
 
 export async function clearSeat(chairId: string): Promise<Done> {
-  return call('couple_clear_seat', { p_chair: chairId }, [])
+  return call('couple_clear_seat', { p_chair: chairId }, ['/client'])
 }
 
 /** The project's seats, for the seating page to refresh after a change. */
@@ -104,6 +104,7 @@ export async function registerProof(paymentId: string, path: string, size: numbe
     return { ok: false, error: t('somethingWrong') }
   }
   revalidatePath('/client/documents')
+  revalidatePath('/client')
   return { ok: true }
 }
 

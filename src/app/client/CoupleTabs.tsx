@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 const TABS = [
-  { href: '/client', key: 'tabSeating' },
+  { href: '/client', key: 'tabHome' },
+  { href: '/client/seating', key: 'tabSeating' },
   { href: '/client/guests', key: 'tabGuests' },
   { href: '/client/timetable', key: 'tabTimetable' },
   { href: '/client/budget', key: 'tabBudget' },
