@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
+import { initials } from '@/lib/guests'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import { DateField } from '@/components/DateField'
@@ -10,9 +11,10 @@ import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 import { TASK_STATUSES, dueState, sortTasks, type DbTaskUpdate, type TaskStatus, type TaskView } from '@/lib/tasks'
 import { addTaskUpdate, createTask, deleteTask, listTaskUpdates, markTaskSeen, setTaskCategories, updateTask } from '@/lib/supabase/taskQueries'
 
-const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
+const input = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
-const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
+const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50'
+const fieldLabel = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-gray-500'
 
 const STATUS_DOT: Record<TaskStatus, string> = {
   new: 'bg-gray-400',
@@ -79,6 +81,11 @@ export default function TaskBoard({ initialTasks, categories, vendors, people, m
   const locale = useLocale() as Locale
   const today = todayIso()
   const noOwner = (task: TaskView) => !task.assignee_id || !personName.has(task.assignee_id)
+  const openTask = tasks.find((x) => x.id === openId) ?? null
+  const closePanel = () => {
+    setOpenId(null)
+    setAdding(false)
+  }
 
   return (
     <div className="space-y-4">
@@ -96,99 +103,147 @@ export default function TaskBoard({ initialTasks, categories, vendors, people, m
             </button>
           ))}
         </div>
-        {projects.length > 0 && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className={btnPrimary}>{t('newTask')}</button>
+        {projects.length > 0 && (
+          <button type="button" onClick={() => { setOpenId(null); setAdding(true) }} className={btnPrimary}>{t('newTask')}</button>
         )}
       </div>
 
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && !openTask && !adding && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      {adding && (
-        <NewTaskForm
-          projects={projects}
-          people={lead ? people : people.filter((p) => p.id === me.id)}
-          me={me}
-          categories={categories}
-          vendors={vendors}
-          onCancel={() => setAdding(false)}
-          onCreated={(task) => {
-            setTasks((cur) => [task, ...cur])
-            setAdding(false)
-            setOpenId(task.id)
-          }}
-          setError={setError}
-        />
-      )}
-
-      {tasks.length === 0 && !adding ? (
-        <p className="rounded-2xl border border-gray-200 bg-white px-4 py-6 text-sm text-gray-500">{t('empty')}</p>
+      {tasks.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-4 py-12 text-center">
+          <p className="text-sm text-gray-500">{t('empty')}</p>
+          {projects.length > 0 && (
+            <button type="button" onClick={() => setAdding(true)} className="mt-3 text-sm font-medium text-brand-700 hover:underline">{t('newTask')}</button>
+          )}
+        </div>
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-2">
           {columns.map((col) => (
-            <section key={col.key} className="w-72 shrink-0 rounded-2xl border border-gray-200 bg-white">
-              <header className="flex items-center gap-2 border-b border-gray-100 px-3 py-2.5">
-                <span className={`h-2.5 w-2.5 rounded-full ${col.dot}`} aria-hidden />
-                <h3 className="flex-1 truncate text-sm font-medium text-gray-900">{col.title}</h3>
-                <span className="text-xs tabular-nums text-gray-500">{col.tasks.length}</span>
+            <section key={col.key} className="flex w-72 shrink-0 flex-col rounded-2xl bg-gray-100/70 p-2">
+              <header className="flex items-center gap-2 px-1.5 pb-2 pt-1">
+                <span className={`h-2 w-2 rounded-full ${col.dot}`} aria-hidden />
+                <h3 className="flex-1 truncate text-[13px] font-medium text-gray-800">{col.title}</h3>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] tabular-nums text-gray-500">{col.tasks.length}</span>
               </header>
-              <ul className="space-y-2 p-2">
-                {col.tasks.map((task) => (
-                  <li key={task.id} className="rounded-xl border border-gray-100 bg-white shadow-sm">
-                    <button type="button" onClick={() => setOpenId(openId === task.id ? null : task.id)} aria-expanded={openId === task.id} className="w-full space-y-1.5 px-3 py-2.5 text-left">
-                      {task.categoryIds.length > 0 && (
-                        <span className="flex flex-wrap gap-1">
-                          {task.categoryIds.map((c) => (
-                            <span key={c} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-700">{categoryName.get(c) ?? '—'}</span>
-                          ))}
-                        </span>
-                      )}
-                      <span className="block text-sm text-gray-900">{task.title}</span>
-                      {(task.due_date || (lead && noOwner(task))) && (
-                        <span className="flex flex-wrap gap-1">
-                          {lead && noOwner(task) && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] text-red-700">{t('needsOwner')}</span>}
-                          {task.due_date && (
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] ${dueState(task, today) === 'overdue' ? 'bg-red-50 text-red-700' : dueState(task, today) === 'today' ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'}`}>
-                              {dueState(task, today) === 'overdue' ? t('overdue') : dueState(task, today) === 'today' ? t('dueToday') : t('dueOn', { date: formatDateNoWeekday(task.due_date, locale) })}
+              <ul className="space-y-2">
+                {col.tasks.map((task) => {
+                  const due = task.due_date ? dueState(task, today) : null
+                  const owner = task.assignee_id ? personName.get(task.assignee_id) : undefined
+                  const done = task.status === 'done'
+                  return (
+                    <li key={task.id}>
+                      <button
+                        type="button"
+                        onClick={() => { setAdding(false); setOpenId(task.id) }}
+                        aria-haspopup="dialog"
+                        className={`w-full space-y-2 rounded-xl border bg-white p-3 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-brand-200 hover:shadow-sm ${openId === task.id ? 'border-brand-400 ring-2 ring-brand-100' : 'border-gray-200/80'}`}
+                      >
+                        {showProject && projectTitle.get(task.project_id) && (
+                          <span className="block truncate text-[11px] font-medium text-brand-700">{projectTitle.get(task.project_id)}</span>
+                        )}
+                        <span className={`block text-sm leading-snug ${done ? 'text-gray-400 line-through decoration-gray-300' : 'text-gray-900'}`}>{task.title}</span>
+                        {task.categoryIds.length > 0 && (
+                          <span className="flex flex-wrap gap-1">
+                            {task.categoryIds.map((c) => (
+                              <span key={c} className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-600">{categoryName.get(c) ?? '—'}</span>
+                            ))}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                          {group !== 'status' && (
+                            <span className="flex items-center gap-1">
+                              <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[task.status]}`} aria-hidden />
+                              {t(`status_${task.status}`)}
                             </span>
                           )}
+                          {task.vendor_id && vendorName.get(task.vendor_id) && <span className="min-w-0 truncate">{vendorName.get(task.vendor_id)}</span>}
+                          <span className="flex-1" />
+                          {due && !done && (
+                            <span className={`shrink-0 rounded-full px-1.5 py-0.5 ${due === 'overdue' ? 'bg-red-50 text-red-700' : due === 'today' ? 'bg-amber-50 text-amber-800' : 'text-gray-500'}`}>
+                              {due === 'overdue' ? t('overdue') : due === 'today' ? t('dueToday') : formatDateNoWeekday(task.due_date!, locale)}
+                            </span>
+                          )}
+                          {lead &&
+                            (noOwner(task) ? (
+                              <span className="shrink-0 rounded-full bg-red-50 px-1.5 py-0.5 text-red-700">{t('needsOwner')}</span>
+                            ) : (
+                              <span title={owner} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-medium text-brand-700">{initials(owner ?? '')}</span>
+                            ))}
                         </span>
-                      )}
-                      <span className="block text-[11px] text-gray-500">
-                        {[
-                          group !== 'status' ? t(`status_${task.status}`) : null,
-                          task.vendor_id ? vendorName.get(task.vendor_id) : null,
-                          lead && task.assignee_id ? personName.get(task.assignee_id) : null,
-                          showProject ? projectTitle.get(task.project_id) : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </button>
-                    {openId === task.id && (
-                      <TaskDetail
-                        task={task}
-                        lead={lead}
-                        me={me}
-                        people={people}
-                        categories={categories}
-                        vendors={vendors}
-                        projectHref={showProject ? `/planner/projects/${task.project_id}/tasks` : null}
-                        onChange={replace}
-                        onDeleted={() => {
-                          setTasks((cur) => cur.filter((x) => x.id !== task.id))
-                          setOpenId(null)
-                        }}
-                        setError={setError}
-                      />
-                    )}
-                  </li>
-                ))}
-                {col.tasks.length === 0 && <li className="px-2 py-3 text-xs text-gray-400">{t('columnEmpty')}</li>}
+                      </button>
+                    </li>
+                  )
+                })}
+                {col.tasks.length === 0 && <li className="rounded-xl border border-dashed border-gray-300 px-3 py-4 text-center text-xs text-gray-400">{t('columnEmpty')}</li>}
               </ul>
             </section>
           ))}
         </div>
       )}
+
+      {(openTask || adding) && (
+        <SidePanel title={adding ? t('newTaskTitle') : t('taskTitle')} onClose={closePanel} closeLabel={t('close')}>
+          {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {adding ? (
+            <NewTaskForm
+              projects={projects}
+              people={lead ? people : people.filter((p) => p.id === me.id)}
+              me={me}
+              categories={categories}
+              vendors={vendors}
+              onCancel={() => setAdding(false)}
+              onCreated={(task) => {
+                setTasks((cur) => [task, ...cur])
+                setAdding(false)
+                setOpenId(task.id)
+              }}
+              setError={setError}
+            />
+          ) : (
+            openTask && (
+              <TaskDetail
+                key={openTask.id}
+                task={openTask}
+                lead={lead}
+                me={me}
+                people={people}
+                categories={categories}
+                vendors={vendors}
+                projectLabel={showProject ? projectTitle.get(openTask.project_id) ?? null : null}
+                projectHref={showProject ? `/planner/projects/${openTask.project_id}/tasks` : null}
+                onChange={replace}
+                onDeleted={() => {
+                  setTasks((cur) => cur.filter((x) => x.id !== openTask.id))
+                  setOpenId(null)
+                }}
+                setError={setError}
+              />
+            )
+          )}
+        </SidePanel>
+      )}
+    </div>
+  )
+}
+
+/** Slides in from the right; covers the screen on phones. Esc or the backdrop closes it. */
+function SidePanel({ title, onClose, closeLabel, children }: { title: string; onClose: () => void; closeLabel: string; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={title}>
+      <button type="button" aria-label={closeLabel} onClick={onClose} className="absolute inset-0 cursor-default bg-gray-900/20" />
+      <aside className="absolute inset-y-0 right-0 flex w-full max-w-lg flex-col bg-white shadow-xl motion-safe:animate-[slideIn_.18s_ease-out]">
+        <header className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
+          <h2 className="text-lg text-gray-900">{title}</h2>
+          <button type="button" onClick={onClose} aria-label={closeLabel} className="rounded-lg px-2 py-1 text-lg leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-700">×</button>
+        </header>
+        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+      </aside>
     </div>
   )
 }
@@ -257,35 +312,47 @@ function NewTaskForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
-      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder={t('titlePlaceholder')} aria-label={t('title')} className={`${input} w-full !text-base`} autoFocus />
-      <div className="grid gap-2 sm:grid-cols-3">
+    <form onSubmit={submit} className="space-y-5">
+      <textarea value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} rows={2} placeholder={t('titlePlaceholder')} aria-label={t('title')} className="w-full resize-none border-0 border-b border-gray-200 bg-transparent px-0 pb-2 font-serif text-2xl text-gray-900 placeholder:text-gray-300 focus:border-brand-500 focus:outline-none focus:ring-0" autoFocus />
+      <div className="grid gap-4 sm:grid-cols-2">
         {projects.length > 1 && (
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label={t('project')} className={input}>
-            <option value="">{t('chooseProject')}</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
+          <label className="block sm:col-span-2">
+            <span className={fieldLabel}>{t('project')}</span>
+            <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className={`${input} w-full`}>
+              <option value="">{t('chooseProject')}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="block">
+          <span className={fieldLabel}>{t('assignee')}</span>
+          <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} disabled={people.length <= 1} className={`${input} w-full`}>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
-        )}
-        <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} disabled={people.length <= 1} aria-label={t('assignee')} className={input}>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
-        <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} aria-label={t('vendor')} className={input}>
-          <option value="">{t('noVendor')}</option>
-          {vendors.map((v) => (
-            <option key={v.id} value={v.id}>{v.name}</option>
-          ))}
-        </select>
+        </label>
+        <label className="block">
+          <span className={fieldLabel}>{t('vendor')}</span>
+          <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className={`${input} w-full`}>
+            <option value="">{t('noVendor')}</option>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>{v.name}</option>
+            ))}
+          </select>
+        </label>
+        <div>
+          <span className={fieldLabel}>{t('dueOptional')}</span>
+          <DateField value={dueDate} onChange={setDueDate} className={`${input} w-full`} />
+        </div>
       </div>
-      <label className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
-        {t('dueOptional')}
-        <span className="w-40"><DateField value={dueDate} onChange={setDueDate} className={input} /></span>
-      </label>
-      <CategoryChecks categories={categories} value={categoryIds} onChange={setCategoryIds} />
-      <div className="flex gap-2">
+      <div>
+        <span className={fieldLabel}>{t('categories')}</span>
+        <CategoryChecks categories={categories} value={categoryIds} onChange={setCategoryIds} />
+      </div>
+      <div className="flex gap-2 border-t border-gray-100 pt-4">
         <button type="submit" disabled={busy} className={btnPrimary}>{t('addTask')}</button>
         <button type="button" onClick={onCancel} disabled={busy} className={btn + ' !py-1.5 !text-sm'}>{t('cancel')}</button>
       </div>
@@ -300,6 +367,7 @@ function TaskDetail({
   people,
   categories,
   vendors,
+  projectLabel,
   projectHref,
   onChange,
   onDeleted,
@@ -311,6 +379,7 @@ function TaskDetail({
   people: { id: string; name: string }[]
   categories: DbTeamCategory[]
   vendors: DbTeamVendor[]
+  projectLabel: string | null
   projectHref: string | null
   onChange: (t: TaskView) => void
   onDeleted: () => void
@@ -360,61 +429,93 @@ function TaskDetail({
 
   const [due, setDue] = useState(task.due_date ?? '')
   const creator = people.find((p) => p.id === task.created_by)?.name
+  const saveTitle = () => {
+    const next = title.trim()
+    if (!next) return setTitle(task.title)
+    if (next !== task.title) void guard(async () => onChange(await updateTask(task.id, { title: next })))
+  }
 
   return (
-    <div className="space-y-3 border-t border-gray-100 px-3 py-3 text-sm">
-      <p className="text-[11px] text-gray-500">
-        {t('createdOn', { date: formatDateNoWeekday(task.created_at.slice(0, 10), locale) })}
-        {creator ? ` · ${t('createdBy', { name: creator })}` : ''}
-      </p>
-      <div className="flex gap-2">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} aria-label={t('title')} className={`${input} min-w-0 flex-1`} />
-        {title.trim() && title.trim() !== task.title && (
-          <button type="button" disabled={busy} onClick={() => guard(async () => onChange(await updateTask(task.id, { title: title.trim() })))} className={btn}>{t('save')}</button>
-        )}
+    <div className="space-y-6 text-sm">
+      <div className="space-y-1">
+        {projectLabel && <p className="text-xs font-medium text-brand-700">{projectLabel}</p>}
+        <textarea
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onBlur={saveTitle}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              e.currentTarget.blur()
+            }
+          }}
+          rows={2}
+          maxLength={200}
+          aria-label={t('title')}
+          className="w-full resize-none border-0 border-b border-transparent bg-transparent px-0 pb-1 font-serif text-2xl leading-snug text-gray-900 hover:border-gray-200 focus:border-brand-500 focus:outline-none focus:ring-0"
+        />
+        <p className="text-[11px] text-gray-500">
+          {t('createdOn', { date: formatDateNoWeekday(task.created_at.slice(0, 10), locale) })}
+          {creator ? ` · ${t('createdBy', { name: creator })}` : ''}
+        </p>
       </div>
-      <label className="block">
-        <span className="mb-0.5 block text-[11px] text-gray-500">{t('status')}</span>
-        <select value={task.status} disabled={busy} onChange={(e) => guard(async () => onChange(await updateTask(task.id, { status: e.target.value as TaskStatus })))} className={`${input} w-full`}>
+
+      <div>
+        <span className={fieldLabel}>{t('status')}</span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('status')}>
           {TASK_STATUSES.map((s) => (
-            <option key={s} value={s}>{t(`status_${s}`)}</option>
+            <button
+              key={s}
+              type="button"
+              disabled={busy}
+              aria-pressed={task.status === s}
+              onClick={() => task.status !== s && guard(async () => onChange(await updateTask(task.id, { status: s })))}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs disabled:opacity-60 ${task.status === s ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[s]}`} aria-hidden />
+              {t(`status_${s}`)}
+            </button>
           ))}
-        </select>
-      </label>
-      {lead && (
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {lead && (
+          <label className="block">
+            <span className={fieldLabel}>{t('assignee')}</span>
+            <select value={task.assignee_id && people.some((p) => p.id === task.assignee_id) ? task.assignee_id : ''} disabled={busy} onChange={(e) => e.target.value && guard(async () => onChange(await updateTask(task.id, { assignee_id: e.target.value })))} className={`${input} w-full`}>
+              {!(task.assignee_id && people.some((p) => p.id === task.assignee_id)) && <option value="">{t('chooseOwner')}</option>}
+              {people.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block">
-          <span className="mb-0.5 block text-[11px] text-gray-500">{t('assignee')}</span>
-          <select value={task.assignee_id && people.some((p) => p.id === task.assignee_id) ? task.assignee_id : ''} disabled={busy} onChange={(e) => e.target.value && guard(async () => onChange(await updateTask(task.id, { assignee_id: e.target.value })))} className={`${input} w-full`}>
-            {!(task.assignee_id && people.some((p) => p.id === task.assignee_id)) && <option value="">{t('chooseOwner')}</option>}
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>{p.name}</option>
+          <span className={fieldLabel}>{t('vendor')}</span>
+          <select value={task.vendor_id ?? ''} disabled={busy} onChange={(e) => guard(async () => onChange(await updateTask(task.id, { vendor_id: e.target.value || null })))} className={`${input} w-full`}>
+            <option value="">{t('noVendor')}</option>
+            {vendors.map((v) => (
+              <option key={v.id} value={v.id}>{v.name}</option>
             ))}
           </select>
         </label>
-      )}
-      <div>
-        <span className="mb-0.5 block text-[11px] text-gray-500">{t('dueOptional')}</span>
-        <div className="flex items-center gap-2">
-          <span className="w-40"><DateField value={due} onChange={setDue} className={input} /></span>
-          {due !== (task.due_date ?? '') && (due === '' || isIsoDate(due)) && (
-            <button type="button" disabled={busy} onClick={() => guard(async () => onChange(await updateTask(task.id, { due_date: due || null })))} className={btn}>{t('save')}</button>
-          )}
-          {task.due_date && (
-            <button type="button" disabled={busy} onClick={() => { setDue(''); void guard(async () => onChange(await updateTask(task.id, { due_date: null }))) }} className="text-xs text-gray-500 hover:text-gray-900">{t('clearDue')}</button>
-          )}
+        <div className={lead ? 'sm:col-span-2' : ''}>
+          <span className={fieldLabel}>{t('dueOptional')}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-40"><DateField value={due} onChange={setDue} className={`${input} w-full`} /></span>
+            {due !== (task.due_date ?? '') && (due === '' || isIsoDate(due)) && (
+              <button type="button" disabled={busy} onClick={() => guard(async () => onChange(await updateTask(task.id, { due_date: due || null })))} className={btn}>{t('save')}</button>
+            )}
+            {task.due_date && (
+              <button type="button" disabled={busy} onClick={() => { setDue(''); void guard(async () => onChange(await updateTask(task.id, { due_date: null }))) }} className="text-xs text-gray-500 hover:text-gray-900">{t('clearDue')}</button>
+            )}
+          </div>
         </div>
       </div>
-      <label className="block">
-        <span className="mb-0.5 block text-[11px] text-gray-500">{t('vendor')}</span>
-        <select value={task.vendor_id ?? ''} disabled={busy} onChange={(e) => guard(async () => onChange(await updateTask(task.id, { vendor_id: e.target.value || null })))} className={`${input} w-full`}>
-          <option value="">{t('noVendor')}</option>
-          {vendors.map((v) => (
-            <option key={v.id} value={v.id}>{v.name}</option>
-          ))}
-        </select>
-      </label>
+
       <div>
-        <span className="mb-1 block text-[11px] text-gray-500">{t('categories')}</span>
+        <span className={fieldLabel}>{t('categories')}</span>
         <CategoryChecks
           categories={categories}
           value={task.categoryIds}
@@ -427,24 +528,27 @@ function TaskDetail({
         />
       </div>
 
-      <div className="space-y-2">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{t('updates')}</p>
+      <section className="space-y-3 border-t border-gray-100 pt-5">
+        <h3 className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{t('updates')}</h3>
         {updates === null ? (
           <p className="text-xs text-gray-400">{t('loading')}</p>
         ) : updates.length === 0 ? (
           <p className="text-xs text-gray-400">{t('noUpdates')}</p>
         ) : (
-          <ol className="space-y-2">
+          <ol className="space-y-3">
             {updates.map((u) => (
-              <li key={u.id} className="rounded-lg bg-gray-50 px-2.5 py-2">
-                <p className="text-[11px] text-gray-500">{u.author_name} · {when(u.created_at)}</p>
-                <p className="whitespace-pre-line text-sm text-gray-800">{u.body}</p>
+              <li key={u.id} className="flex gap-2.5">
+                <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-medium text-brand-700">{initials(u.author_name ?? '')}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] text-gray-500"><span className="font-medium text-gray-800">{u.author_name}</span> · {when(u.created_at)}</p>
+                  <p className="mt-0.5 whitespace-pre-line rounded-lg rounded-tl-none bg-gray-50 px-3 py-2 text-sm text-gray-800">{u.body}</p>
+                </div>
               </li>
             ))}
           </ol>
         )}
         <form
-          className="space-y-1.5"
+          className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault()
             if (!note.trim()) return
@@ -456,11 +560,13 @@ function TaskDetail({
           }}
         >
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} placeholder={t('updatePlaceholder')} aria-label={t('addUpdate')} className={`${input} w-full`} />
-          <button type="submit" disabled={busy || !note.trim()} className={btn}>{t('addUpdate')}</button>
+          <div className="flex justify-end">
+            <button type="submit" disabled={busy || !note.trim()} className={btnPrimary + ' !py-1 !text-xs'}>{t('addUpdate')}</button>
+          </div>
         </form>
-      </div>
+      </section>
 
-      <div className="flex items-center gap-2 border-t border-gray-100 pt-2">
+      <div className="flex items-center gap-2 border-t border-gray-100 pt-4">
         {projectHref && <Link href={projectHref} className="text-xs text-brand-700 hover:underline">{t('openProject')}</Link>}
         <span className="flex-1" />
         {canDelete &&

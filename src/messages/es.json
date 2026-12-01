@@ -2422,7 +2422,10 @@
     "noticeUpdated": "{count, plural, one {# con novedades} other {# con novedades}}",
     "noticeDue": "{count, plural, one {# vence} other {# vencen}}",
     "noticeNeedsOwner": "{count, plural, one {# necesita responsable} other {# necesitan responsable}}",
-    "openMyTasks": "Abrir Mis tareas"
+    "openMyTasks": "Abrir Mis tareas",
+    "newTaskTitle": "Nueva tarea",
+    "taskTitle": "Tarea",
+    "close": "Cerrar"
   },
   "Diets": {
     "pageTitle": "Recuento de dietas",
