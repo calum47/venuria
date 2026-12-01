@@ -3,7 +3,16 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { clockLabel, scheduleProgress } from '@/lib/dayOf'
 
-export type DayScheduleItem = { id: string; start: number; end: number; title: string; moved: number; teamOnly?: boolean }
+export type DayScheduleItem = {
+  id: string
+  start: number
+  end: number
+  title: string
+  moved: number
+  teamOnly?: boolean
+  /** Transport (buses…): a small line beside the main item it overlaps; never the current item, struck through once it has left. */
+  side?: boolean
+}
 
 type Labels = { now: string; next: string; done: string; newTime: string }
 
@@ -41,7 +50,7 @@ export default function DaySchedule({
   }, [])
 
   const progress = scheduleProgress(
-    items.filter((i) => !i.teamOnly).map((i) => ({ id: i.id, start_min: i.start, end_min: i.end })),
+    items.filter((i) => !i.teamOnly && !i.side).map((i) => ({ id: i.id, start_min: i.start, end_min: i.end })),
     nowMin,
   )
   const t = (cls: string) => (animate ? cls : 'transition-none')
@@ -49,6 +58,24 @@ export default function DaySchedule({
   return (
     <ol className={dense ? 'space-y-1' : 'space-y-1.5'}>
       {items.map((item) => {
+        if (item.side) {
+          // A bus has left once its start has passed (the guest can no longer take it).
+          const gone = nowMin !== null && item.start <= nowMin
+          return (
+            <li key={item.id} className={`ml-[3.75rem] ${item.teamOnly ? 'opacity-60' : ''}`}>
+              <div className={`flex items-center gap-2 rounded-lg border border-dashed px-2.5 py-1 text-sm motion-reduce:transition-none ${t('transition-opacity duration-500')} ${gone ? 'border-gray-200 opacity-50' : 'border-brand-200 bg-white'}`}>
+                <BusIcon className={`h-3.5 w-3.5 shrink-0 ${gone ? 'text-gray-400' : 'text-brand-600'}`} />
+                <span className={`tabular-nums ${item.moved !== 0 ? 'font-medium text-brand-700' : gone ? 'text-gray-400' : 'text-gray-600'}`}>{clockLabel(item.start)}</span>
+                <span className={`min-w-0 flex-1 truncate ${gone ? 'text-gray-400 line-through' : 'text-gray-800'}`}>{item.title}</span>
+                {gone && <span className="sr-only"> · {labels.done}</span>}
+                {item.moved !== 0 && !gone && (
+                  <span className="shrink-0 rounded-full bg-brand-100 px-1.5 py-px text-[10px] font-medium uppercase tracking-wide text-brand-800">{labels.newTime}</span>
+                )}
+              </div>
+              {controls && <div className="mt-1 pl-1">{controls(item, { current: false, running: false, done: gone })}</div>}
+            </li>
+          )
+        }
         const done = progress.done.has(item.id)
         const current = progress.currentId === item.id
         const running = current && progress.running
@@ -102,5 +129,16 @@ export default function DaySchedule({
         )
       })}
     </ol>
+  )
+}
+
+function BusIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <rect x="4" y="3" width="16" height="15" rx="2.5" />
+      <path d="M4 11h16M8 21v-3M16 21v-3" />
+      <circle cx="8" cy="14.5" r="0.6" fill="currentColor" />
+      <circle cx="16" cy="14.5" r="0.6" fill="currentColor" />
+    </svg>
   )
 }

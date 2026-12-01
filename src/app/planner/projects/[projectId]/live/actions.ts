@@ -14,13 +14,13 @@ export type ShiftResult =
   | { ok: true; shift: DbTimetableShift }
   | { ok: false; reason: 'zero' | 'limit' | 'too_short' | 'overlap' | 'before_midnight' | 'not_running' | 'error'; clashWith?: string; message?: string }
 
-type BlockRow = { id: string; title: string; start_min: number; end_min: number; guest_visible: boolean; guest_title: string | null }
+type BlockRow = { id: string; title: string; start_min: number; end_min: number; guest_visible: boolean; guest_title: string | null; is_transport: boolean }
 
 async function dayContext(projectId: string, dayId: string) {
   const supabase = await createClient()
   const [dayRes, blocksRes, shiftsRes] = await Promise.all([
     supabase.from('project_days').select('id, day_date').eq('id', dayId).eq('project_id', projectId).maybeSingle(),
-    supabase.from('timetable_blocks').select('id, title, start_min, end_min, guest_visible, guest_title').eq('day_id', dayId),
+    supabase.from('timetable_blocks').select('id, title, start_min, end_min, guest_visible, guest_title, is_transport').eq('day_id', dayId),
     supabase.from('timetable_shifts').select('*').eq('day_id', dayId),
   ])
   if (!dayRes.data || blocksRes.error || shiftsRes.error) return null

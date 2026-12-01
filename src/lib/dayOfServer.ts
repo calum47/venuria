@@ -12,6 +12,8 @@ export type DayOfItem = {
   /** Minutes this item moved from the plan (0 = on time). */
   moved: number
   titles: Record<Lang, string>
+  /** Transport (buses…): shown beside the main item it overlaps, never as the current item (migration 081). */
+  side: boolean
 }
 
 export type DayOfPayload = {
@@ -37,6 +39,7 @@ type BlockRow = {
   guest_visible: boolean
   guest_title: string | null
   guest_translations: unknown
+  is_transport: boolean
 }
 
 /** The project's venue time zone (projects without a venue use Madrid). */
@@ -67,11 +70,11 @@ export async function loadDayOf(admin: SupabaseClient, cfg: Cfg, eventDate: stri
   let items: DayOfItem[] = []
   if (dayIds.length > 0) {
     const [blocksRes, shiftsRes] = await Promise.all([
-      admin.from('timetable_blocks').select('id, day_id, title, start_min, end_min, guest_visible, guest_title, guest_translations').in('day_id', dayIds),
-      admin.from('timetable_shifts').select('day_id, from_min, minutes, extend').in('day_id', dayIds),
+      admin.from('timetable_blocks').select('id, day_id, title, start_min, end_min, guest_visible, guest_title, guest_translations, is_transport').in('day_id', dayIds),
+      admin.from('timetable_shifts').select('day_id, from_min, minutes, extend, anchor_block_id').in('day_id', dayIds),
     ])
     const blocks = (blocksRes.data ?? []) as BlockRow[]
-    const shifts = (shiftsRes.data ?? []) as { day_id: string; from_min: number; minutes: number; extend: boolean }[]
+    const shifts = (shiftsRes.data ?? []) as { day_id: string; from_min: number; minutes: number; extend: boolean; anchor_block_id: string | null }[]
     // Shifts move every block of their own day; guests only ever see the ticked ones.
     for (const dayId of dayIds) {
       const shifted = applyShifts(blocks.filter((b) => b.day_id === dayId), shifts.filter((s) => s.day_id === dayId))
@@ -83,6 +86,7 @@ export async function loadDayOf(admin: SupabaseClient, cfg: Cfg, eventDate: stri
           start: b.start_min,
           end: b.end_min,
           moved: b.moved,
+          side: b.is_transport,
           titles: Object.fromEntries(LANGS.map((l) => [l, pickText(b.guest_translations, l, 'title', text)?.trim() || text])) as Record<Lang, string>,
         })
       }

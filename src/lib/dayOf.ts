@@ -106,17 +106,36 @@ export function activeDayOf(dates: string[], now: { date: string; min: number })
 
 // ── Live time changes ────────────────────────────────────────────────────────
 
-export type ShiftLike = { id?: string; from_min: number; minutes: number; extend: boolean }
-export type TimedBlock = { id: string; start_min: number; end_min: number }
+export type ShiftLike = { id?: string; from_min: number; minutes: number; extend: boolean; anchor_block_id?: string | null }
+export type TimedBlock = { id: string; start_min: number; end_min: number; is_transport?: boolean }
+
+/**
+ * Transport items (vendor category "Transport…", migration 081) live beside the main schedule: guests see them alongside
+ * the item they overlap (buses during the Party), and a live change to another item never moves them. A change made on a
+ * transport item moves only that item.
+ */
+const isTransport = (b: object) => (b as { is_transport?: boolean }).is_transport === true
 
 /**
  * Minutes a block moves. A change "from minute A" moves every block that starts at or after A; when it was made while the
  * anchor item was running (extend), the blocks starting exactly at A keep their start and only their end moves.
  */
-export function blockOffsets(block: { start_min: number }, shifts: ShiftLike[]): { start: number; end: number } {
+export function blockOffsets(
+  block: { id?: string; start_min: number; is_transport?: boolean },
+  shifts: ShiftLike[],
+  transportIds: ReadonlySet<string> = new Set(),
+): { start: number; end: number } {
   let start = 0
   let end = 0
   for (const s of shifts) {
+    const onTransport = !!s.anchor_block_id && transportIds.has(s.anchor_block_id)
+    if (block.is_transport || onTransport) {
+      // Only a change made on this very item moves it.
+      if (!block.id || s.anchor_block_id !== block.id) continue
+      end += s.minutes
+      if (!s.extend) start += s.minutes
+      continue
+    }
     if (s.from_min < block.start_min) {
       start += s.minutes
       end += s.minutes
@@ -134,15 +153,16 @@ export function blockOffsets(block: { start_min: number }, shifts: ShiftLike[]):
  * ceremony stays on time), the item before it is cut short to end when the next one starts.
  */
 export function applyShifts<B extends TimedBlock>(blocks: B[], shifts: ShiftLike[]): (B & { planned_start: number; planned_end: number; moved: number })[] {
+  const transportIds = new Set(blocks.filter(isTransport).map((b) => b.id))
   const out = blocks.map((b) => {
-    const o = blockOffsets(b, shifts)
+    const o = blockOffsets(b, shifts, transportIds)
     const start = b.start_min + o.start
     const end = Math.max(start + 1, b.end_min + o.end)
     return { ...b, start_min: start, end_min: end, planned_start: b.start_min, planned_end: b.end_min, moved: o.start }
   })
   if (shifts.length === 0) return out
   const guests = out
-    .filter((b) => (b as { guest_visible?: boolean }).guest_visible)
+    .filter((b) => (b as { guest_visible?: boolean }).guest_visible && !isTransport(b))
     .sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
   for (let i = 0; i < guests.length - 1; i++) {
     const cur = guests[i]
@@ -152,14 +172,14 @@ export function applyShifts<B extends TimedBlock>(blocks: B[], shifts: ShiftLike
   return out
 }
 
-/** Total change for a day, e.g. for "running +20 min". */
-export function netShift(shifts: ShiftLike[]): number {
-  return shifts.reduce((a, s) => a + s.minutes, 0)
+/** Total change for a day, e.g. for "running +20 min". Changes to transport items are left out (they move only themselves). */
+export function netShift(shifts: ShiftLike[], transportIds: ReadonlySet<string> = new Set()): number {
+  return shifts.filter((s) => !(s.anchor_block_id && transportIds.has(s.anchor_block_id))).reduce((a, s) => a + s.minutes, 0)
 }
 
-/** Guest items whose effective times overlap the one before. Ids of the later item of each clash. */
+/** Guest items whose effective times overlap the one before. Ids of the later item of each clash. Transport items may overlap. */
 export function overlapping(items: TimedBlock[]): Set<string> {
-  const sorted = [...items].sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
+  const sorted = [...items].filter((i) => !isTransport(i)).sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
   const out = new Set<string>()
   let lastEnd = -Infinity
   for (const it of sorted) {
@@ -192,9 +212,10 @@ export function checkShift<B extends TimedBlock & { guest_visible?: boolean; tit
   const current = applyShifts(blocks, shifts)
   const eff = current.find((b) => b.id === anchorId)!
   const extend = nowMin !== null && nowMin >= eff.start_min && nowMin < eff.end_min
-  const shift = { from_min: anchor.start_min, minutes: mins, extend }
+  const shift = { from_min: anchor.start_min, minutes: mins, extend, anchor_block_id: anchor.id }
   // One row may hold at most ±SHIFT_LIMIT_MIN, and so may the day's total from this item.
-  const total = shifts.filter((s) => s.from_min === anchor.start_min).reduce((a, s) => a + s.minutes, 0) + mins
+  const same = (s: ShiftLike) => (isTransport(anchor) ? s.anchor_block_id === anchor.id : s.from_min === anchor.start_min)
+  const total = shifts.filter(same).reduce((a, s) => a + s.minutes, 0) + mins
   if (Math.abs(mins) > SHIFT_LIMIT_MIN || Math.abs(total) > SHIFT_LIMIT_MIN) return { ok: false, reason: 'limit' }
 
   const next = applyShifts(blocks, [...shifts, shift])
@@ -203,7 +224,7 @@ export function checkShift<B extends TimedBlock & { guest_visible?: boolean; tit
   if (next.some((b) => b.start_min < 0)) return { ok: false, reason: 'before_midnight' }
 
   // Bringing an item forward may cut the guest item before it short, but never below MIN_ITEM_MIN, and never past its start.
-  const guests = (list: typeof current) => list.filter((b) => (b as { guest_visible?: boolean }).guest_visible)
+  const guests = (list: typeof current) => list.filter((b) => (b as { guest_visible?: boolean }).guest_visible && !isTransport(b))
   const beforeById = new Map(guests(current).map((b) => [b.id, b]))
   for (const b of guests(next)) {
     const was = beforeById.get(b.id)

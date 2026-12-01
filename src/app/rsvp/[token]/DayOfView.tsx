@@ -80,7 +80,7 @@ export default function DayOfView({ token, initialLang, coupleNames, venueName, 
     }
   }, [refresh])
 
-  const items = useMemo(() => payload.items.map((i) => ({ id: i.id, start: i.start, end: i.end, moved: i.moved, title: i.titles[lang] })), [payload.items, lang])
+  const items = useMemo(() => payload.items.map((i) => ({ id: i.id, start: i.start, end: i.end, moved: i.moved, title: i.titles[lang], side: i.side })), [payload.items, lang])
   const allDone = items.length > 0 && items.every((i) => i.end <= nowMin)
   const events = dayEvents[lang]
   const lines = payload.isWeddingDay && items.length === 0 ? fallbackLines[lang] : []

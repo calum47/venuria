@@ -2319,7 +2319,8 @@
     "seatsShowAll": "Ver los {count}",
     "seatsShowLess": "Ver menos",
     "seatsPickTable": "Toca una mesa en el plano o en la lista.",
-    "scheduleTitle": "Horario"
+    "scheduleTitle": "Horario",
+    "transportTag": "Transporte · puede solaparse"
   },
   "Budget": {
     "pageTitle": "Presupuesto",

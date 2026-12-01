@@ -52,9 +52,9 @@ export default function DayOfItemsEditor({
     setSaved(false)
     setError(null)
     const next = { ...draftOf(b), ...patch }
-    if (patch.visible) {
+    if (patch.visible && !b.is_transport) {
       // Ticking an item that overlaps one already ticked on the same day is refused, naming the other item.
-      const clash = blocks.find((o) => o.id !== b.id && o.day_id === b.day_id && draftOf(o).visible && o.start_min < b.end_min && b.start_min < o.end_min)
+      const clash = blocks.find((o) => o.id !== b.id && o.day_id === b.day_id && draftOf(o).visible && !o.is_transport && o.start_min < b.end_min && b.start_min < o.end_min)
       if (clash) {
         setError(t('overlapRefused', { a: b.title, b: clash.title, range: `${clockLabel(clash.start_min)}–${clockLabel(clash.end_min)}` }))
         return
@@ -113,6 +113,7 @@ export default function DayOfItemsEditor({
                         <input type="checkbox" checked={d.visible} disabled={readOnly} onChange={(e) => setDraft(b, { visible: e.target.checked })} />
                         <span className="w-28 shrink-0 tabular-nums text-xs text-gray-500">{clockLabel(b.start_min)}–{clockLabel(b.end_min)}{b.start_min >= 1440 ? ' +1' : ''}</span>
                         <span className="truncate">{b.title}</span>
+                        {b.is_transport && <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-[10px] text-gray-600">{t('transportTag')}</span>}
                       </label>
                       {d.visible && (
                         <input

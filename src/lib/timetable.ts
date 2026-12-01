@@ -256,3 +256,15 @@ export function rundownRows<B extends RundownBlock>(
       }
     })
 }
+
+/** Same rule as the database (migration 081): a category whose name starts with "transport", any letter case. */
+export function isTransportCategoryName(name: string | null | undefined): boolean {
+  return !!name && name.trim().toLowerCase().startsWith('transport')
+}
+
+/** Whether items of this vendor count as transport (for checks made before the block is saved). */
+export function isTransportVendor(vendorId: string | null | undefined, vendors: { id: string; category_id: string | null }[], categories: { id: string; name: string }[]): boolean {
+  if (!vendorId) return false
+  const catId = vendors.find((v) => v.id === vendorId)?.category_id
+  return !!catId && isTransportCategoryName(categories.find((c) => c.id === catId)?.name)
+}

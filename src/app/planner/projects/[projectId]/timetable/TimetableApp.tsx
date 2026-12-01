@@ -25,6 +25,7 @@ import {
   durationLabel,
   formatMin,
   formatRange,
+  isTransportVendor,
   laneLayout,
   parseTime,
   resizeEnd,
@@ -196,7 +197,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     const next = activeDrag.mode === 'move' ? shiftBlock(b.start_min, b.end_min, activeDrag.delta) : resizeEnd(b.start_min, b.end_min, activeDrag.delta)
     if (next.start === b.start_min && next.end === b.end_min) return
     // Items guests see may not overlap each other (the RSVP day view shows one at a time).
-    const clash = b.guest_visible ? guestClash(blocks, b.day_id, b.id, next.start, next.end) : null
+    const clash = b.guest_visible && !b.is_transport ? guestClash(blocks, b.day_id, b.id, next.start, next.end) : null
     if (clash) return setError(tr('guestOverlap', { a: b.title, b: clash.title, range: formatRange(clash.start_min, clash.end_min) }))
     const before = b
     setBlocks((prev) => prev.map((x) => (x.id === b.id ? { ...x, start_min: next.start, end_min: next.end } : x)))
@@ -416,6 +417,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           initialStart={editing.kind === 'new' ? editing.start : undefined}
           initialEnd={editing.kind === 'new' ? editing.end : undefined}
           vendors={vendors}
+          categories={categories ?? []}
           blocks={blocks}
           setBlocks={setBlocks}
           onManageVendors={() => setShowVendors(true)}
@@ -499,6 +501,8 @@ function BlockPanel(p: {
   initialStart?: number
   initialEnd?: number
   vendors: DbTeamVendor[]
+  /** To tell transport vendors (their items may overlap other guest items). */
+  categories: DbTeamCategory[]
   /** All blocks, to refuse a guest item that overlaps another one. */
   blocks: DbTimetableBlock[]
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
@@ -525,7 +529,7 @@ function BlockPanel(p: {
     if (!title.trim()) return setError(tr('blockNeedsTitle'))
     const t = resolveTimes(start, end, tr, nextDay)
     if (!t.ok) return setError(t.error)
-    const clash = forGuests ? guestClash(p.blocks, p.day.id, block?.id ?? null, t.start, t.end) : null
+    const clash = forGuests && !isTransportVendor(vendorId, p.vendors, p.categories) ? guestClash(p.blocks, p.day.id, block?.id ?? null, t.start, t.end) : null
     if (clash) return setError(tr('guestOverlap', { a: title.trim(), b: clash.title, range: formatRange(clash.start_min, clash.end_min) }))
     setBusy(true)
     try {
@@ -839,7 +843,7 @@ function VendorForm(p: {
   )
 }
 
-/** Another item guests see on the same day that the given times would overlap, if any. */
+/** Another item guests see on the same day that the given times would overlap, if any. Transport items may overlap. */
 function guestClash(blocks: DbTimetableBlock[], dayId: string, selfId: string | null, start: number, end: number): DbTimetableBlock | null {
-  return blocks.find((o) => o.id !== selfId && o.day_id === dayId && o.guest_visible && o.start_min < end && start < o.end_min) ?? null
+  return blocks.find((o) => o.id !== selfId && o.day_id === dayId && o.guest_visible && !o.is_transport && o.start_min < end && start < o.end_min) ?? null
 }

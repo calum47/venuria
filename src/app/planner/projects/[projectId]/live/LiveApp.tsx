@@ -97,9 +97,9 @@ export default function LiveApp(p: Props) {
   const items: DayScheduleItem[] = effective
     .filter((b) => b.guest_visible || showTeam)
     .sort((a, b) => a.start_min - b.start_min || a.end_min - b.end_min)
-    .map((b) => ({ id: b.id, start: b.start_min, end: b.end_min, moved: b.moved, title: b.guest_visible ? b.guest_title?.trim() || b.title : b.title, teamOnly: !b.guest_visible }))
+    .map((b) => ({ id: b.id, start: b.start_min, end: b.end_min, moved: b.moved, title: b.guest_visible ? b.guest_title?.trim() || b.title : b.title, teamOnly: !b.guest_visible, side: b.is_transport }))
   const checkBlocks = dayBlocks.map((b) => ({ ...b, title: b.guest_title?.trim() || b.title }))
-  const net = netShift(dayShifts)
+  const net = netShift(dayShifts, new Set(dayBlocks.filter((b) => b.is_transport).map((b) => b.id)))
 
   const reasonText = (r: Extract<ShiftResult, { ok: false }>) => {
     switch (r.reason) {

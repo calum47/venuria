@@ -492,6 +492,8 @@ export type DbTimetableBlock = {
   updated_at: string
   // Migration 071: what guests see on the day (set from the RSVP setup)
   guest_visible: boolean
+  /** Migration 081: the vendor's category starts with "Transport". May overlap other guest items; live delays of other items do not move it. */
+  is_transport: boolean
   /** Title for guests only; null = the block's own title. */
   guest_title: string | null
   /** Translations of the guest text, key 'title' (format of migration 055). */

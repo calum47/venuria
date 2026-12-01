@@ -2319,7 +2319,8 @@
     "seatsShowAll": "Show all {count}",
     "seatsShowLess": "Show fewer",
     "seatsPickTable": "Tap a table on the map or in the list.",
-    "scheduleTitle": "Schedule"
+    "scheduleTitle": "Schedule",
+    "transportTag": "Transport · may overlap"
   },
   "Budget": {
     "pageTitle": "Budget",
