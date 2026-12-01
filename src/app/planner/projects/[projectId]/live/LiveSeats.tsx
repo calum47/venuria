@@ -58,11 +58,22 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
     if (!error && data) setAssignments(data)
   }
 
+  // Two taps: first a seated guest (their seat or their name), then the seat they should go to (this table or another).
+  // Tapping the chosen guest's own seat again lets go of them.
   const pickChair = (chair: ChairView) => {
     setNote(null)
     if (!canEdit) return
-    if (!guest) return setNote({ ok: false, text: t('seatsPickGuest') })
-    if (chair.guestId === guest.id) return
+    if (!guest) {
+      if (!chair.guestId) return setNote({ ok: false, text: t('seatsPickGuest') })
+      setGuestId(chair.guestId)
+      setPending(null)
+      return
+    }
+    if (chair.guestId === guest.id) {
+      setGuestId(null)
+      setPending(null)
+      return
+    }
     const label = table ? nameOfTable(table) : ''
     const kind = !chair.guestId ? 'move' : guestSeat ? 'swap' : 'replace'
     setPending({ chair, tableLabel: label, kind, other: chair.guestName })
@@ -77,6 +88,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
       await reload()
       setNote({ ok: true, text: t('doneMoved', { guest: guest.name, table: pending.tableLabel, n: pending.chair.n }) })
       setPending(null)
+      setGuestId(null)
     } catch (e) {
       setNote({ ok: false, text: e instanceof Error ? e.message : t('somethingWrong') })
     } finally {
@@ -129,6 +141,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
                   ))}
                 </div>
               )}
+              {!guest && <p className="text-xs text-gray-500">{t('seatsHowTo')}</p>}
               {guest && (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm">
                   <span className="font-medium text-gray-900">{guest.name}</span>
@@ -151,7 +164,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
 
           {table && (
             <div className="space-y-3">
-              {guest && canEdit && <p className="text-xs text-gray-500">{t('seatsPickChair', { guest: guest.name })}</p>}
+              {guest && canEdit && !pending && <p className="text-xs font-medium text-brand-800">{t('seatsPickChair', { guest: guest.name })}</p>}
               <TableDrawing table={table} label={table.label ?? String(table.number)} eyebrow={table.label ? undefined : t('tableN', { n: '' }).trim()} mineId={guestSeat?.chairId ?? null} selectedId={pending?.chair.id ?? null} onPick={pickChair} ariaLabel={nameOfTable(table)} />
               <ul className="grid gap-1 sm:grid-cols-2">
                 {table.chairs.map((c) => (

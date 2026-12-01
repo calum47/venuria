@@ -2247,8 +2247,8 @@
     "seatsNoMatch": "Ningún invitado con ese nombre.",
     "seatsCurrent": "Ahora en {table}, silla {n}",
     "seatsNone": "Sin sitio en esta sala",
-    "seatsPickChair": "Toca una silla para mover a {guest} allí.",
-    "seatsPickGuest": "Elige primero un invitado y luego una silla.",
+    "seatsPickChair": "Moviendo a {guest}: ahora toca la silla a la que debe ir (elige otra mesa arriba si hace falta). Vuelve a tocar su silla para cancelar.",
+    "seatsPickGuest": "Esa silla está libre. Primero toca la silla o el nombre de un invitado, o busca un nombre arriba.",
     "confirmMove": "¿Mover a {guest} a {table}, silla {n}?",
     "confirmSwap": "¿Intercambiar a {guest} y {other}?",
     "confirmReplace": "{other} se quedará sin sitio. ¿Sentar a {guest} allí?",
@@ -2273,6 +2273,7 @@
     "seatFinderOffHelp": "Desactivado: los invitados no ven el buscador de mesas.",
     "dayNoGuestItems": "Aún no hay nada marcado para los invitados este día: marca «Invitados de la boda» en los elementos del cronograma.",
     "openTimetable": "Abrir el cronograma",
-    "backOnTime": "Volver a la hora"
+    "backOnTime": "Volver a la hora",
+    "seatsHowTo": "Para mover a alguien: toca su silla o su nombre (o búscalo arriba) y luego la silla a la que debe ir, en esta mesa u otra. Si la silla está ocupada, se intercambian."
   }
 }

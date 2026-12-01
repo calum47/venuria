@@ -2247,8 +2247,8 @@
     "seatsNoMatch": "No guest with that name.",
     "seatsCurrent": "Now at {table}, seat {n}",
     "seatsNone": "No seat in this room",
-    "seatsPickChair": "Tap a chair to move {guest} there.",
-    "seatsPickGuest": "Pick a guest first, then a chair.",
+    "seatsPickChair": "Moving {guest}: now tap the seat they should go to (pick another table above if needed). Tap their own seat again to cancel.",
+    "seatsPickGuest": "That seat is empty. First tap a guest's seat or name, or search a name above.",
     "confirmMove": "Move {guest} to {table}, seat {n}?",
     "confirmSwap": "Swap {guest} and {other}?",
     "confirmReplace": "{other} will be left without a seat. Seat {guest} there?",
@@ -2273,6 +2273,7 @@
     "seatFinderOffHelp": "Off: guests do not see a seat finder.",
     "dayNoGuestItems": "Nothing ticked for guests on this day yet: tick \"Wedding guests\" on items in the Timetable.",
     "openTimetable": "Open the Timetable",
-    "backOnTime": "Back on time"
+    "backOnTime": "Back on time",
+    "seatsHowTo": "To move someone: tap their seat or name (or search above), then tap the seat they should go to, on this table or another one. Taking a seat that is in use swaps the two."
   }
 }
