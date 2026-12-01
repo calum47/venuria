@@ -197,36 +197,40 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
 
       {/* Day switcher */}
       <div className="flex flex-wrap items-center gap-2">
-        {sortedDays.map((d) => (
-          <button
-            key={d.id}
-            type="button"
-            onClick={() => { setActiveDayId(d.id); setEditing(null); setEditDayId(null) }}
-            aria-pressed={d.id === day?.id}
-            className={`rounded-full border px-3 py-1 text-sm ${d.id === day?.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
-          >
-            {d.label}{d.day_date ? ` · ${shortDay(d.day_date, locale)}` : <span className="ml-1 rounded bg-amber-100 px-1 text-[11px] text-amber-800">{tr('dayMissingDate')}</span>}
-          </button>
-        ))}
-        {!readOnly && day && (
-          <button
-            type="button"
-            aria-expanded={editDayId === day.id}
-            onClick={() => setEditDayId(editDayId === day.id ? null : day.id)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-              editDayId === day.id
-                ? 'border-brand-300 bg-brand-50 text-brand-800'
-                : !day.day_date
-                  ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-              <path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z" />
-            </svg>
-            {!day.day_date ? tr('setDayDate', { day: day.label }) : tr('editDayNamed', { day: day.label })}
-          </button>
-        )}
+        {sortedDays.map((d) => {
+          const active = d.id === day?.id
+          const editOpen = editDayId === d.id
+          return (
+            <span
+              key={d.id}
+              className={`inline-flex items-center rounded-full border text-sm ${active ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
+            >
+              <button
+                type="button"
+                onClick={() => { setActiveDayId(d.id); setEditing(null); setEditDayId(null) }}
+                aria-pressed={active}
+                className={`py-1 pl-3 ${active && !readOnly ? 'pr-1.5' : 'pr-3'}`}
+              >
+                {d.label}{d.day_date ? ` · ${shortDay(d.day_date, locale)}` : <span className="ml-1 rounded bg-amber-100 px-1 text-[11px] text-amber-800">{tr('dayMissingDate')}</span>}
+              </button>
+              {/* Edit the selected day (name, date, delete): a pencil inside its own chip. */}
+              {active && !readOnly && (
+                <button
+                  type="button"
+                  aria-expanded={editOpen}
+                  aria-label={d.day_date ? tr('editDayNamed', { day: d.label }) : tr('setDayDate', { day: d.label })}
+                  title={d.day_date ? tr('editDayNamed', { day: d.label }) : tr('setDayDate', { day: d.label })}
+                  onClick={() => setEditDayId(editOpen ? null : d.id)}
+                  className={`mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full ${editOpen ? 'bg-white text-brand-700' : !d.day_date ? 'bg-amber-200 text-amber-900 hover:bg-amber-100' : 'text-white/90 hover:bg-white/20'}`}
+                >
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M11 2.5l2.5 2.5L6 12.5H3.5V10z" />
+                  </svg>
+                </button>
+              )}
+            </span>
+          )
+        })}
         {!readOnly && <button type="button" onClick={addDay} disabled={busy} className={btn}>{tr('addDay')}</button>}
         <span className="flex-1" />
         {!readOnly && <button type="button" onClick={() => setShowVendors(true)} className={btn}>{tr('vendorsCount', { count: vendors.length })}</button>}
