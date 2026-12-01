@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-tasks': {
+    title: 'Tareas para tu equipo',
+    items: [
+      'Cada proyecto tiene una página de Tareas (nueva tarjeta en el panel del proyecto), y «Mis tareas» en el menú muestra todo lo que tienes asignado en todos los proyectos.',
+      'Cada tarea está asignada a una persona. Los miembros ven y crean solo sus propias tareas; los Managers y Leads ven todas y pueden asignarlas a cualquiera.',
+      'Etiqueta una tarea con un proveedor y con categorías de la lista de tu equipo, y agrupa el tablero por estado, categoría o proveedor. Estados: Nueva, En curso, Esperando al proveedor, Esperando a la pareja, Hecha.',
+      'Las novedades de una tarea se guardan con quién las escribió y cuándo, y no se pueden editar ni borrar después.',
+    ],
+  },
   '2026-12-01-budget': {
     title: 'Página de presupuesto y categorías de proveedores',
     items: [

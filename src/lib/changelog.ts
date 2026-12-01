@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-tasks',
+    date: '2026-12-01',
+    title: 'Tasks for your team',
+    roles: ['planner'],
+    items: [
+      'Each project has a Tasks page (new tile on the project hub), and "My tasks" in the menu shows everything assigned to you across projects.',
+      'A task is always assigned to one person. Members see and create only their own tasks; Managers and Leads see every task and can assign them to anyone.',
+      'Tag a task with a vendor and with categories from your team list, and group the board by status, category or vendor. Statuses: New, In progress, Waiting on vendor, Waiting on couple, Done.',
+      'Updates on a task are kept with who wrote them and when, and cannot be edited or deleted afterwards.',
+    ],
+  },
+  {
     id: '2026-12-01-budget',
     date: '2026-12-01',
     title: 'Budget page and vendor categories',

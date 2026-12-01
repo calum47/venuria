@@ -80,7 +80,8 @@
     "switchToVendor": "Switch to your Vendor account — {name}",
     "plannerVendor": "Planner ⇄ Vendor",
     "menu": "Menu",
-    "vendorProjects": "Vendor projects"
+    "vendorProjects": "Vendor projects",
+    "myTasks": "My tasks"
   },
   "Bell": {
     "ariaNew": "Notifications, {count} new",
@@ -334,7 +335,10 @@
     "liveDayHint": "On the day · move times and seats",
     "budget": "Budget",
     "budgetNotSet": "No total budget set yet",
-    "budgetCommitted": "{committed} of {total} committed"
+    "budgetCommitted": "{committed} of {total} committed",
+    "tasks": "Tasks",
+    "tasksNone": "No tasks yet",
+    "tasksOpen": "{open} open of {total}"
   },
   "Areas": {
     "nothingPlaced": "Nothing placed yet",
@@ -2342,5 +2346,48 @@
     "deleteKeepsVendors": "Its vendors stay, with no category",
     "newCategory": "New category",
     "addCategory": "Add"
+  },
+  "Tasks": {
+    "pageTitle": "Tasks",
+    "myTasks": "My tasks",
+    "myTasksSubtitle": "Everything assigned to you, across your projects.",
+    "subtitleMember": "The tasks assigned to you on this project.",
+    "subtitleLead": "Every task on this project, whoever it is assigned to.",
+    "loadError": "Could not load the tasks: {message}",
+    "somethingWrong": "Something went wrong.",
+    "groupBy": "Group by",
+    "by_status": "By status",
+    "by_category": "By category",
+    "by_vendor": "By vendor",
+    "status": "Status",
+    "status_new": "New",
+    "status_in_progress": "In progress",
+    "status_waiting_vendor": "Waiting on vendor",
+    "status_waiting_couple": "Waiting on couple",
+    "status_done": "Done",
+    "noCategory": "No category",
+    "noVendor": "No vendor",
+    "newTask": "+ New task",
+    "addTask": "Add task",
+    "cancel": "Cancel",
+    "save": "Save",
+    "empty": "No tasks here yet.",
+    "columnEmpty": "Nothing here",
+    "title": "Task",
+    "titlePlaceholder": "e.g. Find a tattoo artist for the wedding",
+    "project": "Project",
+    "chooseProject": "Choose the project",
+    "needTitleProject": "Write the task and choose its project.",
+    "assignee": "Assigned to",
+    "vendor": "Vendor",
+    "categories": "Categories",
+    "updates": "Updates",
+    "noUpdates": "No updates yet.",
+    "loading": "Loading…",
+    "updatePlaceholder": "Write an update (it is kept with your name and the time)",
+    "addUpdate": "Add update",
+    "openProject": "Open the project's tasks",
+    "delete": "Delete",
+    "keep": "Keep"
   }
 }

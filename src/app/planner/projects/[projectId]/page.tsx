@@ -125,6 +125,10 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           ? th('unpaidOf', { unpaid, total: all.length })
           : th('allPaid', { total: all.length })
 
+  const { data: taskRows } = await supabase.from('project_tasks').select('status').eq('project_id', projectId)
+  const openTasks = (taskRows ?? []).filter((x) => x.status !== 'done').length
+  const tasksHint = (taskRows ?? []).length === 0 ? th('tasksNone') : th('tasksOpen', { open: openTasks, total: (taskRows ?? []).length })
+
   const committed = sumAmounts(all.map((p) => Number(p.amount)))
   const budgetHint =
     project.budget_total === null || project.budget_total === undefined
@@ -152,6 +156,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           <HubTile href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
           <HubTile href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
           {!viewOnly && <HubTile href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} />}
+          <HubTile href={`/planner/projects/${projectId}/tasks`} icon="tasks" title={th('tasks')} hint={tasksHint} />
           {!viewOnly && <HubTile href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
           <HubTile href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
           <HubTile href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />

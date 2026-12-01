@@ -80,7 +80,8 @@
     "switchToVendor": "Cambiar a tu cuenta de proveedor — {name}",
     "plannerVendor": "Planificación ⇄ Proveedor",
     "menu": "Menú",
-    "vendorProjects": "Proyectos de proveedor"
+    "vendorProjects": "Proyectos de proveedor",
+    "myTasks": "Mis tareas"
   },
   "Bell": {
     "ariaNew": "Notificaciones, {count} nuevas",
@@ -334,7 +335,10 @@
     "liveDayHint": "El mismo día · mover horas y mesas",
     "budget": "Presupuesto",
     "budgetNotSet": "Aún no hay presupuesto total",
-    "budgetCommitted": "{committed} de {total} comprometido"
+    "budgetCommitted": "{committed} de {total} comprometido",
+    "tasks": "Tareas",
+    "tasksNone": "Aún no hay tareas",
+    "tasksOpen": "{open} abiertas de {total}"
   },
   "Areas": {
     "nothingPlaced": "Todavía no hay nada colocado",
@@ -2342,5 +2346,48 @@
     "deleteKeepsVendors": "Sus proveedores se mantienen, sin categoría",
     "newCategory": "Categoría nueva",
     "addCategory": "Añadir"
+  },
+  "Tasks": {
+    "pageTitle": "Tareas",
+    "myTasks": "Mis tareas",
+    "myTasksSubtitle": "Todo lo que tienes asignado, en todos tus proyectos.",
+    "subtitleMember": "Las tareas que tienes asignadas en este proyecto.",
+    "subtitleLead": "Todas las tareas de este proyecto, sea quien sea el responsable.",
+    "loadError": "No se pudieron cargar las tareas: {message}",
+    "somethingWrong": "Algo ha fallado.",
+    "groupBy": "Agrupar por",
+    "by_status": "Por estado",
+    "by_category": "Por categoría",
+    "by_vendor": "Por proveedor",
+    "status": "Estado",
+    "status_new": "Nueva",
+    "status_in_progress": "En curso",
+    "status_waiting_vendor": "Esperando al proveedor",
+    "status_waiting_couple": "Esperando a la pareja",
+    "status_done": "Hecha",
+    "noCategory": "Sin categoría",
+    "noVendor": "Sin proveedor",
+    "newTask": "+ Nueva tarea",
+    "addTask": "Añadir tarea",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "empty": "Aún no hay tareas aquí.",
+    "columnEmpty": "Nada aquí",
+    "title": "Tarea",
+    "titlePlaceholder": "p. ej. Buscar un tatuador para la boda",
+    "project": "Proyecto",
+    "chooseProject": "Elige el proyecto",
+    "needTitleProject": "Escribe la tarea y elige su proyecto.",
+    "assignee": "Asignada a",
+    "vendor": "Proveedor",
+    "categories": "Categorías",
+    "updates": "Novedades",
+    "noUpdates": "Aún no hay novedades.",
+    "loading": "Cargando…",
+    "updatePlaceholder": "Escribe una novedad (se guarda con tu nombre y la hora)",
+    "addUpdate": "Añadir novedad",
+    "openProject": "Abrir las tareas del proyecto",
+    "delete": "Borrar",
+    "keep": "Mantener"
   }
 }
