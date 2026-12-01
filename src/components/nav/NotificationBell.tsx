@@ -70,14 +70,14 @@ export default function NotificationBell() {
         setBell((b) => ({
           ...b,
           payments: b.payments.map((p) => ({ ...p, seenToday: true })),
-          unseen: b.reviews.length + b.vendorDocs.length + b.vendorNotes.length,
+          unseen: b.reviews.length + b.vendorDocs.length + b.vendorNotes.length + (b.coupleProofs?.length ?? 0),
         }))
         markPaymentsSeen(unseen).catch(() => {})
       }
     }
   }
 
-  const total = bell.reviews.length + bell.payments.length + bell.vendorDocs.length + bell.vendorNotes.length
+  const total = bell.reviews.length + bell.payments.length + bell.vendorDocs.length + bell.vendorNotes.length + (bell.coupleProofs?.length ?? 0)
 
   return (
     <div ref={rootRef} className="relative">
@@ -118,6 +118,18 @@ export default function NotificationBell() {
                       <Link href={`/planner/projects/${n.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
                         <span className="block truncate font-medium text-gray-900">{t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })}</span>
                         <span className="block text-xs text-gray-500">{n.title} · {n.projectLabel}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </BellSection>
+              )}
+              {(bell.coupleProofs?.length ?? 0) > 0 && (
+                <BellSection title={t('coupleGroup')}>
+                  {bell.coupleProofs!.map((p) => (
+                    <li key={p.paymentId}>
+                      <Link href={`/planner/projects/${p.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
+                        <span className="block truncate font-medium text-gray-900">{t('coupleProof', { vendor: p.vendorName, label: p.label })}</span>
+                        <span className="block text-xs text-gray-500">{p.projectLabel}</span>
                       </Link>
                     </li>
                   ))}

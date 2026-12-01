@@ -9,12 +9,13 @@ import { REMEMBER_COOKIE, REMEMBER_COOKIE_MAX_AGE } from '@/lib/supabase/remembe
 import { Rings } from '@/components/brand/Rings'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import { reconcileLanguageAtSignIn } from '@/lib/languageSync'
+import { loginEmail } from '@/lib/couple'
 
 export function LoginForm() {
   const t = useTranslations('Login')
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => searchParams.get('username') ?? '')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -31,8 +32,9 @@ export function LoginForm() {
       ? `${REMEMBER_COOKIE}=1; Path=/; Max-Age=${REMEMBER_COOKIE_MAX_AGE}; SameSite=Lax`
       : `${REMEMBER_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
 
+    // Couples sign in with a username; everyone else with their email (see lib/couple).
     const { data, error: signInError } = await supabase.auth.signInWithPassword({
-      email,
+      email: loginEmail(email),
       password,
     })
 
@@ -80,9 +82,12 @@ export function LoginForm() {
         )}
 
         <div className="space-y-1">
-          <label className="text-xs text-gray-500">{t('email')}</label>
+          <label className="text-xs text-gray-500">{t('emailOrUsername')}</label>
           <input
-            type="email"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}

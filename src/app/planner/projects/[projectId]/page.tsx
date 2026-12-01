@@ -14,6 +14,7 @@ import { areaHint, summariseAreas } from '@/lib/hubAreas'
 import { capacityLine } from '@/lib/capacity'
 import type { DbProjectRoomSetting } from '@/types/db'
 import ProjectOrders from './ProjectOrders'
+import CoupleAccessCard from './CoupleAccessCard'
 import ProjectVendors, { type VendorThread } from './ProjectVendors'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
@@ -129,6 +130,12 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
   const openTasks = (taskRows ?? []).filter((x) => x.status !== 'done').length
   const tasksHint = (taskRows ?? []).length === 0 ? th('tasksNone') : th('tasksOpen', { open: openTasks, total: (taskRows ?? []).length })
 
+  const { data: coupleRow } = viewOnly
+    ? { data: null }
+    : await supabase.from('couple_accounts').select('username, password_set_at, invite_expires_at').eq('project_id', projectId).maybeSingle()
+  // A suggestion for the couple's username: their names without spaces + the wedding date (ddmmyy).
+  const usernameSuggestion = `${(project.couple_names ?? '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '')}${project.event_date ? project.event_date.slice(8, 10) + project.event_date.slice(5, 7) + project.event_date.slice(2, 4) : ''}`.slice(0, 40)
+
   const committed = sumAmounts(all.map((p) => Number(p.amount)))
   const budgetHint =
     project.budget_total === null || project.budget_total === undefined
@@ -199,6 +206,14 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
             options={(vendorOptions ?? []) as { id: string; name: string }[]}
             addedIds={(vendorRows ?? []).map((r) => r.rental_company_id as string)}
             threads={(vendorThreadRows ?? []) as VendorThread[]}
+          />
+        )}
+
+        {!viewOnly && (
+          <CoupleAccessCard
+            projectId={projectId}
+            suggestion={usernameSuggestion}
+            account={coupleRow ? { username: coupleRow.username as string, passwordSet: !!coupleRow.password_set_at, linkValidUntil: (coupleRow.invite_expires_at as string | null) ?? null } : null}
           />
         )}
 

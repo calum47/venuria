@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-couple-access',
+    date: '2026-12-01',
+    title: 'Couple access: a login for the couple',
+    roles: ['planner'],
+    items: [
+      'On the project hub, "Couple access" creates one joint login for the couple, for that project only, with a username you choose (e.g. ChloeLuke210527). You get a link to send them; they set their own password there. The same card gives a new link if they forget it, or removes their access.',
+      'The couple sees the 2D plan and seats guests (they cannot move tables or chairs), adds and removes guests before the RSVP goes out (not someone who has already answered) and ticks who they sent the link to. They read the timetable (times, titles and vendor names only) and the budget.',
+      'In Payments & documents, tick "Couple sees it" on a payment or document to show it to them (of a document with versions, they see the latest shared one). They can upload proof of a payment: you get a bell notification and mark it paid once the vendor confirms.',
+      'Their changes appear in the project activity as "Couple (username)". Deleting the project removes their login.',
+    ],
+  },
+  {
     id: '2026-12-01-diet-count',
     date: '2026-12-01',
     title: 'Diet count for the caterer',
@@ -825,7 +837,8 @@ export function unseenEntries(role: AuthRole, lastSeenId: string | null | undefi
  * — so it is an allow-list, not a deny-list. Skipping does not mark anything as
  * seen, so the notes still show on the next signed-in page.
  */
-const WHATS_NEW_PREFIXES = ['/planner', '/venue', '/rental', '/admin', '/client', '/editor']
+// Not in the couple's area (/client): release notes are written for the team, not for couples.
+const WHATS_NEW_PREFIXES = ['/planner', '/venue', '/rental', '/admin', '/editor']
 
 export function whatsNewAllowedOn(pathname: string | null): boolean {
   if (!pathname) return false

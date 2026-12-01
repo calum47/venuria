@@ -12,6 +12,7 @@ import {
   getDocumentUrl,
   updateDocumentGroup,
   uploadProjectDocument,
+  setVisibleToCouple,
 } from '@/lib/supabase/paymentQueries'
 import { ATTACHMENT_ACCEPT, PROJECT_DOC_KINDS, checkAttachment, formatBytes } from '@/lib/payments'
 import {
@@ -238,6 +239,9 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
           {d.rental_company_id && !d.shared_with_vendor && (
             <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-[11px] text-gray-500">{t('privateBadge')}</span>
           )}
+          {d.visible_to_couple && (
+            <span className="shrink-0 rounded-full bg-brand-50 px-1.5 py-px text-[11px] text-brand-800">{t('coupleBadge')}</span>
+          )}
           <span className="ml-auto hidden shrink-0 whitespace-nowrap text-xs text-gray-400 sm:inline">
             {t(`docKind_${d.kind}`)} · {formatBytes(d.size_bytes)} · {day(d)}
           </span>
@@ -251,6 +255,17 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             </button>
           )}
           <RowMenu label={t('moreActions')}>
+            <MenuItem
+              onClick={() =>
+                run(d.id, async () => {
+                  await setVisibleToCouple('project_documents', d.id, !d.visible_to_couple)
+                  setDocuments((cur) => cur.map((x) => (x.id === d.id ? { ...x, visible_to_couple: !d.visible_to_couple } : x)))
+                })
+              }
+              disabled={isBusy}
+            >
+              {d.visible_to_couple ? t('hideFromCouple') : t('showToCouple')}
+            </MenuItem>
             <MenuItem
               onClick={() => { setEditingId(g.id); setUpdatingId(null); setRemovingId(null) }}
               disabled={isBusy}

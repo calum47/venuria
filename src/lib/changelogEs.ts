@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-couple-access': {
+    title: 'Acceso de la pareja: un usuario para la pareja',
+    items: [
+      'En el panel del proyecto, «Acceso de la pareja» crea un acceso conjunto para la pareja, solo para ese proyecto, con el nombre de usuario que elijas (p. ej. ChloeLuke210527). Recibes un enlace para enviarles y allí crean su propia contraseña. La misma tarjeta da un enlace nuevo si la olvidan, o les quita el acceso.',
+      'La pareja ve el plano 2D y sienta invitados (no puede mover mesas ni sillas), añade y quita invitados antes de enviar la confirmación (no a alguien que ya respondió) y marca a quién ha enviado el enlace. Consulta el cronograma (solo horas, títulos y nombres de proveedores) y el presupuesto.',
+      'En Pagos y documentos, marca «La pareja lo ve» en un pago o documento para mostrárselo (de un documento con versiones ve la última compartida). Pueden subir el justificante de un pago: recibes un aviso en la campana y lo marcas como pagado cuando el proveedor lo confirme.',
+      'Sus cambios aparecen en la actividad del proyecto como «Couple (usuario)». Al borrar el proyecto se borra su acceso.',
+    ],
+  },
   '2026-12-01-diet-count': {
     title: 'Recuento de dietas para el catering',
     items: [

@@ -15,6 +15,7 @@ import {
   registerDocument,
   removeStagedPdf,
   setPaymentPaid,
+  setVisibleToCouple,
   updatePayment,
   type PaymentInput,
 } from '@/lib/supabase/paymentQueries'
@@ -360,7 +361,23 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         {t(`docKind_${doc.kind}`)}
         {doc.vendor_name ? ` · ${doc.vendor_name}` : ''} · {formatBytes(doc.size_bytes)} · {formatDate(doc.created_at.slice(0, 10), locale)}
       </span>
-      <button onClick={() => removeDocument(doc)} disabled={busy === doc.id} className="ml-auto text-gray-400 hover:text-red-600" aria-label={t('removeLabel', { label: doc.label })}>
+      {doc.uploaded_by_couple && <span className="rounded-full bg-brand-50 px-1.5 py-px text-[11px] text-brand-800">{t('fromCouple')}</span>}
+      <label className="ml-auto flex items-center gap-1 text-[11px] text-gray-500">
+        <input
+          type="checkbox"
+          checked={!!doc.visible_to_couple}
+          disabled={busy === doc.id}
+          onChange={(e) => {
+            const on = e.target.checked
+            void run(doc.id, async () => {
+              await setVisibleToCouple('project_documents', doc.id, on)
+              setDocuments((cur) => cur.map((d) => (d.id === doc.id ? { ...d, visible_to_couple: on } : d)))
+            })
+          }}
+        />
+        {t('visibleToCouple')}
+      </label>
+      <button onClick={() => removeDocument(doc)} disabled={busy === doc.id} className="text-gray-400 hover:text-red-600" aria-label={t('removeLabel', { label: doc.label })}>
         {t('remove')}
       </button>
     </li>
@@ -399,6 +416,9 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
               <p className="w-28 text-xs text-gray-500">{t('dueOn', { date: formatDateNoWeekday(p.due_date, locale) })}</p>
               <StatusPill status={st} />
             </div>
+            {p.couple_proof_at && !p.paid_at && (
+              <p className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">{t('coupleProofWaiting')}</p>
+            )}
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {p.paid_at ? (
@@ -414,6 +434,21 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
                 <button onClick={() => { setPayingId(p.id); setPayDate(todayIso()) }} className={btn}>{t('markPaid')}</button>
               )}
               <button onClick={() => { setEditingId(p.id); setShowAdd(false) }} className={btn}>{t('edit')}</button>
+              <label className="flex items-center gap-1 text-xs text-gray-600" title={t('visibleToCoupleHint')}>
+                <input
+                  type="checkbox"
+                  checked={!!p.visible_to_couple}
+                  disabled={busy === p.id}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    void run(p.id, async () => {
+                      await setVisibleToCouple('project_payments', p.id, on)
+                      replacePayment({ ...p, visible_to_couple: on })
+                    })
+                  }}
+                />
+                {t('visibleToCouple')}
+              </label>
               <button onClick={() => setAttachingFor(attachingFor === p.id ? null : p.id)} className={btn}>{t('attachReceipt')}</button>
               {confirmDeleteId === p.id ? (
                 <span className="flex items-center gap-2 text-xs text-gray-600">

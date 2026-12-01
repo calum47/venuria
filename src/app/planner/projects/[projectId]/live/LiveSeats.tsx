@@ -5,21 +5,32 @@ import { useTranslations } from 'next-intl'
 import { supabase } from '@/lib/supabase/client'
 import { normalizeName } from '@/lib/rsvp'
 import { buildSeatIndex, tableName, type ChairView, type RawCatalog, type RawObject, type RawRoom } from '@/lib/seatFinder'
-import { TableDrawing } from '@/components/rsvp/TableDrawing'
+import { RoomMiniMap, TableDrawing } from '@/components/rsvp/TableDrawing'
 
 const chipCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`
 const btn = 'rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const input = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand-500 focus:outline-none'
 
 type Guest = { id: string; name: string; rsvp_status: string | null }
+type Assignment = { guest_id: string; layout_object_id: string }
+
+/** How seats are read and changed. Default: the planner's own session (RLS). The couple's area passes server actions. */
+export type SeatApi = {
+  move: (guestId: string, chairId: string) => Promise<void>
+  unseat: (guestId: string, chairId: string) => Promise<void>
+  reload: () => Promise<Assignment[] | null>
+}
 type Pending = { chair: ChairView; tableLabel: string; kind: 'move' | 'swap' | 'replace'; other: string | null }
 
 /**
  * Seat changes on the day: pick a guest, pick a table, tap a chair. Taking a chair that is in use swaps the two guests
  * (or leaves the other without a seat when the guest had none in that room). Same seats as the 2D editor and the PDF.
  */
-export default function LiveSeats({ projectId, canEdit, guests, initialAssignments, objects, catalog, rooms }: {
+export default function LiveSeats({ projectId, canEdit, guests, initialAssignments, objects, catalog, rooms, api, showMap = false }: {
   projectId: string
+  api?: SeatApi
+  /** Show the room from above beside the table (the couple's seating page). */
+  showMap?: boolean
   canEdit: boolean
   guests: Guest[]
   initialAssignments: { guest_id: string; layout_object_id: string }[]
@@ -53,9 +64,24 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
     return guests.filter((g) => normalizeName(g.name).includes(q)).slice(0, 8)
   }, [query, guests])
 
+  const plannerApi: SeatApi = {
+    move: async (g, chair) => {
+      const { error } = await supabase.rpc('planner_move_guest_seat', { p_guest: g, p_chair: chair })
+      if (error) throw error
+    },
+    unseat: async (g, chair) => {
+      const { error } = await supabase.from('seat_assignments').delete().eq('guest_id', g).eq('layout_object_id', chair)
+      if (error) throw error
+    },
+    reload: async () => {
+      const { data, error } = await supabase.from('seat_assignments').select('guest_id, layout_object_id').eq('project_id', projectId)
+      return error ? null : data
+    },
+  }
+  const seatApi = api ?? plannerApi
   const reload = async () => {
-    const { data, error } = await supabase.from('seat_assignments').select('guest_id, layout_object_id').eq('project_id', projectId)
-    if (!error && data) setAssignments(data)
+    const data = await seatApi.reload()
+    if (data) setAssignments(data)
   }
 
   // Two taps: first a seated guest (their seat or their name), then the seat they should go to (this table or another).
@@ -83,8 +109,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
     if (!pending || !guest) return
     setBusy(true)
     try {
-      const { error } = await supabase.rpc('planner_move_guest_seat', { p_guest: guest.id, p_chair: pending.chair.id })
-      if (error) throw error
+      await seatApi.move(guest.id, pending.chair.id)
       await reload()
       setNote({ ok: true, text: t('doneMoved', { guest: guest.name, table: pending.tableLabel, n: pending.chair.n }) })
       setPending(null)
@@ -100,8 +125,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
     if (!guest || !guestSeat) return
     setBusy(true)
     try {
-      const { error } = await supabase.from('seat_assignments').delete().eq('guest_id', guest.id).eq('layout_object_id', guestSeat.chairId)
-      if (error) throw error
+      await seatApi.unseat(guest.id, guestSeat.chairId)
       await reload()
       setNote({ ok: true, text: t('doneRemoved', { guest: guest.name }) })
     } catch (e) {
@@ -152,6 +176,10 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
                 </div>
               )}
             </div>
+          )}
+
+          {showMap && roomId && index.maps.get(roomId) && (
+            <RoomMiniMap map={index.maps.get(roomId)!} highlightId={tableId ?? ''} ariaLabel={rooms.find((r) => r.id === roomId)?.name ?? ''} />
           )}
 
           <div className="flex flex-wrap gap-1.5" aria-label={t('tableNames')}>

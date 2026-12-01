@@ -86,6 +86,12 @@ export async function linkPaymentsToVendor(projectId: string, vendorNames: strin
   return (data ?? []) as DbProjectPayment[]
 }
 
+/** Migration 078: whether the couple sees this payment / document in their area. */
+export async function setVisibleToCouple(table: 'project_payments' | 'project_documents', id: string, visible: boolean): Promise<void> {
+  const { error } = await supabase.from(table).update({ visible_to_couple: visible }).eq('id', id)
+  if (error) throw error
+}
+
 /** paidAt = 'YYYY-MM-DD' marks it paid on that day; null marks it unpaid again. */
 export async function setPaymentPaid(id: string, paidAt: string | null): Promise<DbProjectPayment> {
   const { data, error } = await supabase

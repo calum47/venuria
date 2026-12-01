@@ -53,10 +53,21 @@ export async function deleteProject(formData: FormData): Promise<{ error?: strin
   const title = projectTitle(project.couple_names, (project.venues as unknown as { name: string } | null)?.name ?? '')
   if (!typed || typed !== title.trim().toLowerCase()) return { error: t('theNameYouTypedDoes') }
 
+  // The couple's login (migration 078) is an auth user: the cascade removes its row, not the login itself.
+  const { data: couple } = await supabase.from('couple_accounts').select('user_id').eq('project_id', projectId).maybeSingle()
+
   const { data: deleted, error } = await supabase.from('projects').delete().eq('id', projectId).select('id')
   if (error) return { error: error.message }
   if (!deleted || deleted.length === 0) {
     return { error: t('onlyThePlannerWhoCreated') }
+  }
+
+  if (couple?.user_id) {
+    try {
+      await createAdminClient().auth.admin.deleteUser(couple.user_id as string)
+    } catch {
+      console.error('[projects/delete] could not remove the couple login', couple.user_id)
+    }
   }
 
   // The row is gone; now remove the files. A failure here must not undo or hide the delete.

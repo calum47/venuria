@@ -47,18 +47,26 @@ export async function getBell(): Promise<BellData> {
       supabase.from('thread_seen').select('thread_id, seen_at').eq('user_id', ctx.userId).limit(2000),
       supabase.from('project_vendor_threads').select('id, project_id, title, rental_company_id').limit(1000),
     ])
+    // Proofs of payment from the couple (migration 078), only on projects this person can edit.
+    const { data: proofRows } = await supabase
+      .from('project_payments')
+      .select('id, project_id, vendor_name, label')
+      .is('paid_at', null)
+      .not('couple_proof_at', 'is', null)
+      .limit(200)
     if (payRes.error || reviewRes.error) return { ...EMPTY_BELL, currency: ctx.team.currency }
 
     const payments = payRes.data ?? []
     // RSVP reviews are a to-do: only for projects this person can edit. Members who can merely view a Public
     // project can read its guests but cannot act on them, so they are not notified.
-    const reviewProjects = [...new Set((reviewRes.data ?? []).map((g) => g.project_id as string))]
+    const reviewProjects = [...new Set([...(reviewRes.data ?? []).map((g) => g.project_id as string), ...(proofRows ?? []).map((p) => p.project_id as string)])]
     const editable = new Set(
       (await Promise.all(reviewProjects.map(async (id) => ((await getProjectAccess(supabase, id)) === 'edit' ? id : null)))).filter(
         (id): id is string => id !== null,
       ),
     )
     const reviewGuests = (reviewRes.data ?? []).filter((g) => editable.has(g.project_id as string))
+    const proofs = (proofRows ?? []).filter((p) => editable.has(p.project_id as string))
     const opened = new Set((openedRes.data ?? []).map((r) => r.document_id as string))
     const docsWaiting = docRes.error
       ? []
@@ -77,6 +85,7 @@ export async function getBell(): Promise<BellData> {
       ...new Set([
         ...payments.map((p) => p.project_id),
         ...reviewGuests.map((g) => g.project_id),
+        ...proofs.map((p) => p.project_id as string),
         ...docsWaiting.map((d) => d.project_id as string),
         ...notesWaiting.map(([id]) => threadById.get(id)!.project_id as string),
       ]),
@@ -142,7 +151,14 @@ export async function getBell(): Promise<BellData> {
       seen,
       projectLabel: label,
     })
-    return { ...base, vendorDocs, vendorNotes, unseen: base.unseen + vendorDocs.length + vendorNotes.length }
+    const coupleProofs = proofs.map((p) => ({
+      paymentId: p.id as string,
+      projectId: p.project_id as string,
+      projectLabel: label(p.project_id as string),
+      vendorName: p.vendor_name as string,
+      label: p.label as string,
+    }))
+    return { ...base, vendorDocs, vendorNotes, coupleProofs, unseen: base.unseen + vendorDocs.length + vendorNotes.length + coupleProofs.length }
   } catch {
     return EMPTY_BELL
   }

@@ -57,6 +57,8 @@ export type BellData = {
   payments: PaymentNotification[]
   vendorDocs: VendorDocNotification[]
   vendorNotes: VendorNoteNotification[]
+  /** Migration 078: the couple uploaded proof of payment on an unpaid payment; stays until the planner marks it paid. */
+  coupleProofs?: { paymentId: string; projectId: string; projectLabel: string; vendorName: string; label: string }[]
   /** Badge number: reviews still open + payment reminders not yet seen today + vendor documents and replies. */
   unseen: number
 }

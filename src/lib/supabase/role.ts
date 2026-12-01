@@ -3,13 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export type AuthRole = 'admin' | 'venue' | 'rental' | 'planner' | 'client' | null
 
 /**
- * Finds a login's role by checking admins, venue_managers, planners, rental_managers, clients (in that order; the first
+ * Finds a login's role by checking admins, venue_managers, planners, rental_managers, couple_accounts (in that order; the first
  * match wins, so an admin linked elsewhere opens as admin). Works with the browser or a request-scoped server client;
  * relies on RLS letting a user read their own row in each table.
  */
 export async function resolveUserRoles(supabase: SupabaseClient, userId: string): Promise<AuthRole[]> {
-  const has = async (table: string) => {
-    const { data } = await supabase.from(table).select('id').eq('user_id', userId).maybeSingle()
+  const has = async (table: string, key = 'id') => {
+    const { data } = await supabase.from(table).select(key).eq('user_id', userId).maybeSingle()
     return !!data
   }
   const [admin, venue, planner, rental, client] = await Promise.all([
@@ -17,7 +17,8 @@ export async function resolveUserRoles(supabase: SupabaseClient, userId: string)
     has('venue_managers'),
     has('planners'),
     has('rental_managers'),
-    has('clients'),
+    // A couple's joint login (migration 078); 'client' is the couple role.
+    has('couple_accounts', 'user_id'),
   ])
   const roles: AuthRole[] = []
   if (admin) roles.push('admin')

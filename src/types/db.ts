@@ -305,6 +305,9 @@ export type DbProjectPayment = {
   created_by: string | null
   created_at: string
   updated_at: string
+  // Migration 078: shown in the couple's area; when the couple last uploaded proof of payment.
+  visible_to_couple?: boolean
+  couple_proof_at?: string | null
 }
 
 export type DbDocumentKind =
@@ -329,6 +332,9 @@ export type DbProjectDocument = {
   rental_company_id: string | null
   shared_with_vendor: boolean
   uploaded_by_vendor: boolean
+  // Migration 078
+  visible_to_couple?: boolean
+  uploaded_by_couple?: boolean
   status: 'pending' | 'accepted' | 'changes_requested' | null
   decided_by: string | null
   decided_at: string | null
