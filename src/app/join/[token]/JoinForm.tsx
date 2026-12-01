@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { acceptInvite } from './actions'
 import { passwordProblem } from '@/lib/passwordPolicy'
 import { useTranslations } from 'next-intl'
+import { PasswordChecklist, PasswordField, authButton, authInput, authLabel } from '@/components/auth/PasswordField'
 
 export default function JoinForm({ token, teamName, roleLabel }: { token: string; teamName: string; roleLabel: string }) {
   const t = useTranslations('Join')
@@ -25,34 +26,26 @@ export default function JoinForm({ token, teamName, roleLabel }: { token: string
     })
   }
 
-  const input = 'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-500/25'
-
   return (
-    <form action={submit} className="w-full max-w-sm space-y-4 bg-white p-8 rounded-xl shadow-sm border border-gray-100">
+    <form action={submit} className="space-y-5">
       <input type="hidden" name="token" value={token} />
       <div>
-        <h1 className="text-xl font-semibold text-gray-900">{t('title', { team: teamName })}</h1>
-        <p className="text-xs text-gray-400 mt-1">{t('invitedAs', { role: roleLabel })}</p>
+        <h1 className="font-serif text-3xl font-semibold text-gray-900">{t('title', { team: teamName })}</h1>
+        <p className="mt-1 text-sm text-gray-500">{t('invitedAs', { role: roleLabel })}</p>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{t('yourName')}</label>
-        <input name="name" required minLength={2} autoComplete="name" className={input} />
+      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      <div>
+        <label htmlFor="join-name" className={authLabel}>{t('yourName')}</label>
+        <input id="join-name" name="name" required minLength={2} autoComplete="name" className={authInput} />
       </div>
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{tc('email')}</label>
-        <input type="email" name="email" required autoComplete="email" className={input} />
+      <div>
+        <label htmlFor="join-email" className={authLabel}>{tc('email')}</label>
+        <input id="join-email" type="email" name="email" required autoComplete="email" className={authInput} />
       </div>
-      <div className="space-y-1">
-        <label className="text-xs text-gray-500">{tc('password')}</label>
-        <input type="password" name="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
-      </div>
-      <div className="space-y-1">
-        <p className="text-xs text-gray-400">{tp('hint')}</p>
-        <label className="text-xs text-gray-500">{t('confirmPassword')}</label>
-        <input type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={input} />
-      </div>
-      <button type="submit" disabled={isPending} className="w-full bg-brand-600 text-white rounded-lg py-2 text-sm font-medium hover:bg-brand-700 transition-colors disabled:opacity-50">
+      <PasswordField label={tc('password')} name="password" value={password} onChange={setPassword} autoComplete="new-password" />
+      <PasswordField label={t('confirmPassword')} value={confirm} onChange={setConfirm} autoComplete="new-password" />
+      <PasswordChecklist password={password} repeat={confirm} />
+      <button type="submit" disabled={isPending} className={authButton}>
         {isPending ? t('creatingYourAccount') : t('joinTeam')}
       </button>
     </form>

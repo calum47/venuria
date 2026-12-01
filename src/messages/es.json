@@ -7,7 +7,7 @@
   },
   "Login": {
     "subtitle": "Inicia sesión para planificar tus eventos",
-    "accountsNote": "Solo cuentas de Administración, Espacio, Alquiler y Planificación.",
+    "accountsNote": "Planners, proveedores, espacios y parejas.",
     "errorBadCredentials": "Correo electrónico o contraseña incorrectos.",
     "errorNoProfile": "Esta cuenta todavía no está vinculada a un perfil de Administración, Espacio, Alquiler o Planificación.",
     "unauthorized": "No tienes acceso a esa área.",
@@ -18,7 +18,10 @@
     "signsOutOnClose": "Se cierra la sesión al cerrar el navegador",
     "signingIn": "Iniciando sesión…",
     "signIn": "Iniciar sesión",
-    "emailOrUsername": "Email o nombre de usuario"
+    "emailOrUsername": "Email o nombre de usuario",
+    "welcome": "Hola de nuevo",
+    "tagline": "Planifica el espacio, los invitados y el día, en equipo.",
+    "usernameHint": "Parejas: usad el nombre de usuario que os dio vuestro planner."
   },
   "Common": {
     "signOut": "Cerrar sesión",
@@ -62,7 +65,14 @@
     "minLength": "tener al menos {n} caracteres",
     "upper": "contener una letra mayúscula",
     "digit": "contener un número",
-    "special": "contener un carácter especial (por ejemplo ! @ # $ % &)"
+    "special": "contener un carácter especial (por ejemplo ! @ # $ % &)",
+    "show": "Ver",
+    "hide": "Ocultar",
+    "checkLength": "8+ caracteres",
+    "checkUpper": "Una mayúscula",
+    "checkDigit": "Un número",
+    "checkSpecial": "Un carácter especial",
+    "checkMatch": "Las dos coinciden"
   },
   "CoupleNames": {
     "required": "Introduce los nombres de la pareja.",
@@ -429,7 +439,8 @@
     "title": "Unirse a {team}",
     "invitedAs": "Te han invitado como {role}. Crea tu acceso para empezar.",
     "askNew": "Pide uno nuevo al gerente de tu equipo.",
-    "alreadySignedIn": "Ya has iniciado sesión como <b>{email}</b>. Los enlaces de invitación crean una cuenta nueva: cierra la sesión primero si esta invitación es para otro acceso."
+    "alreadySignedIn": "Ya has iniciado sesión como <b>{email}</b>. Los enlaces de invitación crean una cuenta nueva: cierra la sesión primero si esta invitación es para otro acceso.",
+    "tagline": "Planifica el espacio, los invitados y el día, en equipo."
   },
   "Admin": {
     "venueManager": "responsable de espacio",
@@ -2551,7 +2562,11 @@
     "saving": "Guardando…",
     "linkInvalid": "Este enlace ha caducado o ya se usó. Pide uno nuevo a vuestro planner.",
     "passwordWeak": "Esa contraseña es demasiado fácil. Elige otra.",
-    "saveFailed": "No se pudo guardar la contraseña. Inténtalo de nuevo."
+    "saveFailed": "No se pudo guardar la contraseña. Inténtalo de nuevo.",
+    "title": "Elegid vuestra contraseña",
+    "tagline": "Vuestra boda, en un solo lugar.",
+    "usernameHint": "Entraréis con este nombre de usuario.",
+    "linkInvalidTitle": "Este enlace no funciona"
   },
   "CoupleArea": {
     "menu": "Vuestra boda",

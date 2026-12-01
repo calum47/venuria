@@ -7,7 +7,7 @@
   },
   "Login": {
     "subtitle": "Sign in to plan your events",
-    "accountsNote": "Admin, Venue, Rental, and Planner accounts only.",
+    "accountsNote": "Planners, vendors, venues and couples.",
     "errorBadCredentials": "Incorrect email or password.",
     "errorNoProfile": "This account isn’t linked to an Admin, Venue, Rental, or Planner profile yet.",
     "unauthorized": "You don’t have access to that area.",
@@ -18,7 +18,10 @@
     "signsOutOnClose": "Signs out when the browser closes",
     "signingIn": "Signing in...",
     "signIn": "Sign in",
-    "emailOrUsername": "Email or username"
+    "emailOrUsername": "Email or username",
+    "welcome": "Welcome back",
+    "tagline": "Plan the floor, the guests and the day, together.",
+    "usernameHint": "Couples: use the username your planner gave you."
   },
   "Common": {
     "signOut": "Sign out",
@@ -62,7 +65,14 @@
     "minLength": "be at least {n} characters long",
     "upper": "contain an upper-case letter",
     "digit": "contain a number",
-    "special": "contain a special character (for example ! @ # $ % &)"
+    "special": "contain a special character (for example ! @ # $ % &)",
+    "show": "Show",
+    "hide": "Hide",
+    "checkLength": "8+ characters",
+    "checkUpper": "An upper-case letter",
+    "checkDigit": "A number",
+    "checkSpecial": "A special character",
+    "checkMatch": "Both passwords match"
   },
   "CoupleNames": {
     "required": "Enter the couple’s names.",
@@ -429,7 +439,8 @@
     "title": "Join {team}",
     "invitedAs": "You’ve been invited as {role}. Set up your login to get started.",
     "askNew": "Ask your team manager for a new one.",
-    "alreadySignedIn": "You’re already signed in as <b>{email}</b>. Invite links create a new account — sign out first if this invite is for a different login."
+    "alreadySignedIn": "You’re already signed in as <b>{email}</b>. Invite links create a new account — sign out first if this invite is for a different login.",
+    "tagline": "Plan the floor, the guests and the day, together."
   },
   "Admin": {
     "venueManager": "venue manager",
@@ -2551,7 +2562,11 @@
     "saving": "Saving…",
     "linkInvalid": "This link has expired or was already used. Ask your planner for a new one.",
     "passwordWeak": "That password is too easy to guess. Choose another.",
-    "saveFailed": "The password could not be saved. Try again."
+    "saveFailed": "The password could not be saved. Try again.",
+    "title": "Set your password",
+    "tagline": "Your wedding, in one place.",
+    "usernameHint": "You'll sign in with this username.",
+    "linkInvalidTitle": "This link doesn't work"
   },
   "CoupleArea": {
     "menu": "Your wedding",

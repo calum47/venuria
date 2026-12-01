@@ -19,3 +19,13 @@ export function passwordProblem(password: string, t: Tr): string | null {
   if (missing.length === 0) return null
   return t('problem', { list: missing.join(', ') })
 }
+
+/** Each rule on its own, for a live checklist under a new-password field. Same rules as passwordProblem. */
+export function passwordChecks(password: string): { length: boolean; upper: boolean; digit: boolean; special: boolean } {
+  return {
+    length: password.length >= PASSWORD_MIN_LENGTH,
+    upper: /\p{Lu}/u.test(password),
+    digit: /\d/.test(password),
+    special: SPECIAL.test(password),
+  }
+}

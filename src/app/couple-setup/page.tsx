@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { Rings } from '@/components/brand/Rings'
+import AuthShell from '@/components/auth/AuthShell'
 import { findCoupleByToken } from './actions'
 import SetPasswordForm from './SetPasswordForm'
 
@@ -11,18 +11,15 @@ export default async function CoupleSetupPage({ searchParams }: { searchParams: 
   const account = value ? await findCoupleByToken(value) : null
 
   return (
-    <main className="flex min-h-screen w-full items-center justify-center bg-gradient-to-b from-brand-50 via-gray-50 to-gray-50 px-4 py-10">
-      <div className="w-full max-w-sm space-y-4 rounded-2xl border border-brand-100 bg-white p-8 shadow-md">
-        <div className="text-center">
-          <Rings className="mx-auto h-6 w-9 text-brand-500" />
-          <h1 className="mt-3 font-serif text-3xl font-semibold text-gray-900">Venuria</h1>
+    <AuthShell tagline={t('tagline')}>
+      {account ? (
+        <SetPasswordForm token={value} username={account.username} />
+      ) : (
+        <div className="space-y-2 text-center">
+          <h1 className="font-serif text-3xl font-semibold text-gray-900">{t('linkInvalidTitle')}</h1>
+          <p className="text-sm text-gray-600">{t('linkInvalid')}</p>
         </div>
-        {account ? (
-          <SetPasswordForm token={value} username={account.username} />
-        ) : (
-          <p className="text-center text-sm text-gray-600">{t('linkInvalid')}</p>
-        )}
-      </div>
-    </main>
+      )}
+    </AuthShell>
   )
 }
