@@ -1382,7 +1382,8 @@
     "more": "Más",
     "filesN": "{count, plural, one {# archivo} other {# archivos}}",
     "editPayment": "Editar pago",
-    "attachReceiptFor": "Adjuntar justificante · {label}"
+    "attachReceiptFor": "Adjuntar justificante · {label}",
+    "editDocument": "Editar documento"
   },
   "Timetable": {
     "startInvalid": "La hora de inicio no es una hora válida (prueba con 18:30).",

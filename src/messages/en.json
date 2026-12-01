@@ -1382,7 +1382,8 @@
     "more": "More",
     "filesN": "{count, plural, one {# file} other {# files}}",
     "editPayment": "Edit payment",
-    "attachReceiptFor": "Attach a receipt · {label}"
+    "attachReceiptFor": "Attach a receipt · {label}",
+    "editDocument": "Edit document"
   },
   "Timetable": {
     "startInvalid": "Start time is not a time (try 18:30).",

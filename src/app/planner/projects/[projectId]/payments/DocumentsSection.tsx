@@ -30,6 +30,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import { Labelled, UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import SidePanel from '@/components/ui/SidePanel'
+import { EyeToggle, FileIcon } from '@/components/ui/icons'
 
 type Props = {
   teamId: string
@@ -224,8 +225,11 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
       !!onImportPayments && !!d.rental_company_id && d.storage_path.toLowerCase().endsWith('.pdf') &&
       (d.kind === 'quote' || d.kind === 'contract_draft' || d.kind === 'invoice')
     return (
-      <li key={g.id} className={`py-1.5 ${needsAnswer ? '-mx-2 rounded-md bg-amber-50/70 px-2' : ''}`}>
-        <div className="flex items-center gap-2 text-sm">
+      <li key={g.id} className={`py-2 ${needsAnswer ? '-mx-2 rounded-xl bg-amber-50/70 px-2' : ''}`}>
+        <div className="flex items-start gap-2.5 text-sm">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50"><FileIcon className="h-4 w-4 text-brand-600" /></span>
+          <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <button onClick={() => openDocument(d)} disabled={isBusy} className="min-w-0 truncate text-left font-medium text-gray-900 hover:text-brand-600 hover:underline">
             {d.label}
           </button>
@@ -240,33 +244,33 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
           {d.rental_company_id && !d.shared_with_vendor && (
             <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-[11px] text-gray-500">{t('privateBadge')}</span>
           )}
-          {d.visible_to_couple && (
-            <span className="shrink-0 rounded-full bg-brand-50 px-1.5 py-px text-[11px] text-brand-800">{t('coupleBadge')}</span>
-          )}
-          <span className="ml-auto hidden shrink-0 whitespace-nowrap text-xs text-gray-400 sm:inline">
+          </div>
+          <p className="text-xs text-gray-500">
             {t(`docKind_${d.kind}`)} · {formatBytes(d.size_bytes)} · {day(d)}
-          </span>
+          </p>
+          </div>
           {needsAnswer && answeringId !== d.id && (
             <button
               onClick={() => { setAnsweringId(d.id); setAnswerNote('') }}
               disabled={isBusy}
-              className="ml-auto shrink-0 rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-50 sm:ml-0"
+              className="shrink-0 rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-50"
             >
               {t('answer')}
             </button>
           )}
+          <EyeToggle
+            on={!!d.visible_to_couple}
+            disabled={isBusy}
+            labelOn={t('hideFromCouple')}
+            labelOff={t('showToCouple')}
+            onClick={() =>
+              void run(d.id, async () => {
+                await setVisibleToCouple('project_documents', d.id, !d.visible_to_couple)
+                setDocuments((cur) => cur.map((x) => (x.id === d.id ? { ...x, visible_to_couple: !d.visible_to_couple } : x)))
+              })
+            }
+          />
           <RowMenu label={t('moreActions')}>
-            <MenuItem
-              onClick={() =>
-                run(d.id, async () => {
-                  await setVisibleToCouple('project_documents', d.id, !d.visible_to_couple)
-                  setDocuments((cur) => cur.map((x) => (x.id === d.id ? { ...x, visible_to_couple: !d.visible_to_couple } : x)))
-                })
-              }
-              disabled={isBusy}
-            >
-              {d.visible_to_couple ? t('hideFromCouple') : t('showToCouple')}
-            </MenuItem>
             <MenuItem
               onClick={() => { setEditingId(g.id); setUpdatingId(null); setRemovingId(null) }}
               disabled={isBusy}
@@ -305,10 +309,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
           </RowMenu>
         </div>
 
-        <p className="text-xs text-gray-400 sm:hidden">
-          {t(`docKind_${d.kind}`)} · {formatBytes(d.size_bytes)} · {day(d)}
-        </p>
-
+        <div className="pl-[2.6rem]">
         {removingId === g.id && hasHistory && (
           <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-gray-700">
             <span>{t('removeWhat')}</span>
@@ -345,12 +346,14 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
         )}
 
         {editingId === g.id && (
-          <EditForm
-            group={g}
-            busy={busy === g.id}
-            onSave={(v) => saveEdit(g, v)}
-            onCancel={() => setEditingId(null)}
-          />
+          <SidePanel title={t('editDocument')} onClose={() => setEditingId(null)} closeLabel={t('cancel')} locked={busy === g.id}>
+            <EditForm
+              group={g}
+              busy={busy === g.id}
+              onSave={(v) => saveEdit(g, v)}
+              onCancel={() => setEditingId(null)}
+            />
+          </SidePanel>
         )}
 
         {updatingId === g.id && (
@@ -411,6 +414,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             )}
           </div>
         )}
+        </div>
       </li>
     )
   }
@@ -419,8 +423,11 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
 
   return (
     <section className="rounded-2xl border border-gray-200 bg-white">
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
         <h2 className="mr-auto text-2xl text-gray-900">{t('docsTitle')}</h2>
+        <button onClick={() => setAdding(true)} className={`${btnPrimary} rounded-full !px-3.5 !py-1.5`} title={t('docsHelp')}>+ {t('addDocument')}</button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pt-2">
         {groups.length > 0 && (
           <>
             <input
@@ -429,7 +436,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('searchDocsPlaceholder')}
               aria-label={t('searchDocs')}
-              className={`${pill} w-full sm:w-40`}
+              className={`${pill} min-w-48 flex-1 !py-1.5 !text-sm focus:border-brand-400 focus:outline-none`}
             />
             {(vendorOpts.vendors.length > 0 || vendorOpts.hasNoVendor) && (
               <details className="relative">
@@ -464,7 +471,6 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             </select>
           </>
         )}
-        <button onClick={() => setAdding(true)} className={`${btnPrimary} rounded-full !px-3 !py-1 !text-xs`} title={t('docsHelp')}>+ {t('addDocument')}</button>
       </div>
       {filtering && (
         <div className="flex items-center gap-3 px-4 pb-2 text-xs text-gray-500">
@@ -621,8 +627,8 @@ function EditForm({
   }
 
   return (
-    <form onSubmit={submit} className="mt-2 space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
-      <div className="grid gap-2 sm:grid-cols-3">
+    <form onSubmit={submit} className="space-y-3">
+      <div className="grid gap-3">
         <Labelled label={t('name')}>
           <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('namePlaceholder')} className={`${input} w-full`} maxLength={150} />
         </Labelled>
@@ -700,7 +706,17 @@ function ThreadsPanel({
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const router = useRouter()
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  // Threads waiting for the planner (vendor wrote last, or a proposal awaits an answer) start open.
+  const [open, setOpen] = useState<ReadonlySet<string>>(() =>
+    new Set(
+      threads
+        .filter((th) => {
+          const mine = notes.filter((n) => n.thread_id === th.id)
+          return mine[mine.length - 1]?.side === 'vendor' || documents.some((d) => d.thread_id === th.id && d.status === 'pending')
+        })
+        .map((th) => th.id),
+    ),
+  )
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [attaching, setAttaching] = useState<{ threadId: string; done: number; total: number } | null>(null)
   const attachInput = useRef<HTMLInputElement>(null)
@@ -782,6 +798,8 @@ function ThreadsPanel({
           const docs = documents.filter((d) => d.thread_id === th.id)
           const waiting = last?.side === 'vendor' || docs.some((d) => d.status === 'pending')
           const isOpen = open.has(th.id)
+          // The newest document with an answer state, for the closed line.
+          const latest = [...docs].filter((d) => d.status).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
           const panel = `thread-${th.id}`
           return (
             <li key={th.id} className={`py-2 ${waiting ? '-mx-2 rounded-md bg-amber-50/50 px-2' : ''}`}>
@@ -800,44 +818,53 @@ function ThreadsPanel({
                   <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">{th.quantity} ×</span>
                 )}
                 <span className="min-w-0 flex-1 font-medium text-gray-900">{th.title}</span>
-                {waiting && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">{t('waitingForYou')}</span>}
+                {waiting ? (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">{t('waitingForYou')}</span>
+                ) : latest?.status ? (
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${decisionBadge[latest.status]}`}>
+                    {latest.status === 'pending' ? t('decisionPending') : latest.status === 'accepted' ? t('decisionAccepted') : t('decisionChanges')}
+                  </span>
+                ) : null}
                 <span className="basis-full pl-5 text-xs text-gray-500 sm:basis-auto sm:pl-0">
                   {nameOf.get(th.rental_company_id)} · {t('threadDocs', { count: docs.length })} · {t('notesCount', { count: mine.length })}
                 </span>
               </button>
-              {threadDocs(th.id).length > 0 && <ul className="mt-1 divide-y divide-gray-50 pl-5">{threadDocs(th.id).map((g) => renderGroup(g))}</ul>}
-              <div className="flex items-center gap-2 pl-5 text-xs">
-                <button
-                  type="button"
-                  disabled={attaching !== null}
-                  title={t('attachHint')}
-                  onClick={() => { attachFor.current = th; attachInput.current?.click() }}
-                  className="py-0.5 text-gray-400 hover:text-gray-800 hover:underline disabled:opacity-50"
-                >
-                  + {t('attachShort')}
-                </button>
-                <span className="text-gray-400" aria-live="polite">
-                  {attaching?.threadId === th.id ? t('attachingProgress', { done: attaching.done, total: attaching.total }) : ''}
-                </span>
-              </div>
               {isOpen && (
-                <div id={panel} className="mt-2 space-y-2">
+                <div id={panel} className="mt-2 space-y-3 pl-5">
+                  {threadDocs(th.id).length > 0 && <ul className="divide-y divide-gray-100">{threadDocs(th.id).map((g) => renderGroup(g))}</ul>}
+                  <div className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      disabled={attaching !== null}
+                      title={t('attachHint')}
+                      onClick={() => { attachFor.current = th; attachInput.current?.click() }}
+                      className={btn + ' !rounded-full'}
+                    >
+                      + {t('attachShort')}
+                    </button>
+                    <span className="text-gray-400" aria-live="polite">
+                      {attaching?.threadId === th.id ? t('attachingProgress', { done: attaching.done, total: attaching.total }) : ''}
+                    </span>
+                  </div>
                   {mine.length === 0 ? (
                     <p className="text-xs text-gray-400">{t('noNotes')}</p>
                   ) : (
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-2">
                       {mine.map((n) => {
                         const doc = n.document_id ? labelOf.get(n.document_id) ?? t('aDocument') : null
                         const when = new Date(n.created_at).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
                         return (
-                          <li key={n.id} className={`rounded-lg px-2.5 py-1.5 text-sm ${n.side === 'planner' ? 'bg-brand-50 text-gray-900' : 'bg-gray-100 text-gray-900'}`}>
-                            <p className="text-[11px] text-gray-500">
+                          // Chat layout: the vendor on the left, the planner's team on the right.
+                          <li key={n.id} className={`flex ${n.side === 'planner' ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm text-gray-900 ${n.side === 'planner' ? 'rounded-br-md bg-brand-50' : 'rounded-bl-md bg-gray-100'}`}>
+                            <p className={`text-[10px] text-gray-500 ${n.side === 'planner' ? 'text-right' : ''}`}>
                               {n.author_name} · {when}
                             </p>
                             {n.kind === 'decision' && doc && (
                               <p className="text-xs font-medium text-gray-700">{t(n.decision === 'accepted' ? 'decisionLineAccepted' : 'decisionLineChanges', { doc })}</p>
                             )}
                             {n.body && <p className="whitespace-pre-wrap">{n.body}</p>}
+                          </div>
                           </li>
                         )
                       })}
