@@ -222,7 +222,7 @@ function SeatFinder({ token, lang, nowMin, from, simulateAt }: { token: string; 
                 {/* The table and the room side by side on wider screens, one above the other on a phone. */}
                 <div className={`grid items-start gap-4 ${showMap ? 'md:grid-cols-2' : ''}`}>
                   <figure className="space-y-2 rounded-2xl border border-gray-100 bg-white p-4">
-                    <TableDrawing table={s.table} label={tName} mineId={s.mineChairId} selectedId={selected} onPick={pick} ariaLabel={`${tName}, ${result.displayName}`} />
+                    <TableDrawing table={s.table} label={s.table.label ?? String(s.table.number)} eyebrow={s.table.label ? undefined : t.seatTable.replace('{n}', '').trim()} youLabel={t.seatYou.charAt(0).toUpperCase() + t.seatYou.slice(1)} mineId={s.mineChairId} selectedId={selected} onPick={pick} ariaLabel={`${tName}, ${result.displayName}`} />
                     <figcaption className="min-h-5 text-center text-sm text-gray-700" aria-live="polite">
                       {picked ? (
                         <>

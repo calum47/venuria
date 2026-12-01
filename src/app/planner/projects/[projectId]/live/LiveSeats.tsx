@@ -152,7 +152,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
           {table && (
             <div className="space-y-3">
               {guest && canEdit && <p className="text-xs text-gray-500">{t('seatsPickChair', { guest: guest.name })}</p>}
-              <TableDrawing table={table} label={nameOfTable(table)} mineId={guestSeat?.chairId ?? null} selectedId={pending?.chair.id ?? null} onPick={pickChair} ariaLabel={nameOfTable(table)} />
+              <TableDrawing table={table} label={table.label ?? String(table.number)} eyebrow={table.label ? undefined : t('tableN', { n: '' }).trim()} mineId={guestSeat?.chairId ?? null} selectedId={pending?.chair.id ?? null} onPick={pickChair} ariaLabel={nameOfTable(table)} />
               <ul className="grid gap-1 sm:grid-cols-2">
                 {table.chairs.map((c) => (
                   <li key={c.id}>
