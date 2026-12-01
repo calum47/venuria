@@ -149,7 +149,7 @@ export function TableDrawing({
   )
 }
 
-/** The room with every table; the guest's table is filled and pulses gently. */
+/** The room with every table, each showing its number (never its label); the guest's table is filled and pulses gently. */
 export function RoomMiniMap({ map, highlightId, ariaLabel }: { map: RoomMap; highlightId: string; ariaLabel: string }) {
   const pad = Math.max(map.bounds.w, map.bounds.h) * 0.04
   const vb = `${map.bounds.minX - pad} ${map.bounds.minY - pad} ${map.bounds.w + pad * 2} ${map.bounds.h + pad * 2}`
@@ -170,7 +170,7 @@ export function RoomMiniMap({ map, highlightId, ariaLabel }: { map: RoomMap; hig
             )}
             <Shape s={t.shape} className={mine ? 'fill-brand-600 stroke-brand-800' : 'fill-white stroke-gray-300'} />
             <text x={t.shape.x} y={t.shape.y} textAnchor="middle" dominantBaseline="central" className={mine ? 'fill-white font-semibold' : 'fill-gray-500'} style={{ fontSize: mine ? font * 1.15 : font }}>
-              {t.label ? (t.label.length > 4 ? t.label.slice(0, 4) : t.label) : t.number}
+              {t.number}
             </text>
           </g>
         )

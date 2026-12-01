@@ -29,6 +29,8 @@ export type TableView = {
   roomName: string
   /** The planner's own name for the table, or null → "Table {number}". */
   label: string | null
+  /** Another table in the project has the same label, so the number is shown too: "Familia (8)". */
+  labelRepeated: boolean
   number: number
   shape: ShapeRect
   chairs: ChairView[]
@@ -38,7 +40,7 @@ export type RoomMap = {
   roomId: string
   polygon: Point2D[]
   bounds: { minX: number; minY: number; w: number; h: number }
-  tables: { id: string; label: string | null; number: number; shape: ShapeRect }[]
+  tables: { id: string; label: string | null; labelRepeated: boolean; number: number; shape: ShapeRect }[]
 }
 
 export type SeatIndex = {
@@ -99,7 +101,7 @@ export function buildSeatIndex(
     roomTables.forEach((table, i) => {
       const label = table.tableLabel?.trim() || null
       const shape = shapeOf(table, catalog, 100)
-      mapTables.push({ id: table.id, label, number: i + 1, shape })
+      mapTables.push({ id: table.id, label, labelRepeated: false, number: i + 1, shape })
       const chairs = chairsClockwise(table, objects)
       if (chairs.length === 0) return
       const view: TableView = {
@@ -107,6 +109,7 @@ export function buildSeatIndex(
         roomId,
         roomName: room?.name ?? '',
         label,
+        labelRepeated: false,
         number: i + 1,
         shape,
         chairs: chairs.map((c, k) => {
@@ -133,10 +136,18 @@ export function buildSeatIndex(
       })
     }
   }
+  // A label used on more than one table (any room, ignoring case) gets its number shown as well.
+  const key = (l: string | null) => l?.toLocaleLowerCase() ?? null
+  const uses = new Map<string, number>()
+  for (const m of maps.values()) for (const t of m.tables) { const k = key(t.label); if (k) uses.set(k, (uses.get(k) ?? 0) + 1) }
+  const repeated = (l: string | null) => { const k = key(l); return !!k && (uses.get(k) ?? 0) > 1 }
+  for (const m of maps.values()) for (const t of m.tables) t.labelRepeated = repeated(t.label)
+  for (const t of tables) t.labelRepeated = repeated(t.label)
   return { tables, seatsOf, maps }
 }
 
-/** A table as guests and planners read it: the planner's name, or "Table 3". */
-export function tableName(t: { label: string | null; number: number }, tableWord: string): string {
-  return t.label ?? tableWord.replace('{n}', String(t.number))
+/** A table as guests and planners read it: the planner's name, "Familia (8)" when that name is used twice, or "Table 3". */
+export function tableName(t: { label: string | null; labelRepeated?: boolean; number: number }, tableWord: string): string {
+  if (!t.label) return tableWord.replace('{n}', String(t.number))
+  return t.labelRepeated ? `${t.label} (${t.number})` : t.label
 }

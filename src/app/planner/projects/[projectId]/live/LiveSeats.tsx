@@ -43,7 +43,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
   const table = tables.find((x) => x.id === tableId) ?? null
   const guest = guests.find((g) => g.id === guestId) ?? null
   const tWord = t('tableN', { n: '{n}' })
-  const nameOfTable = (x: { label: string | null; number: number }) => tableName(x, tWord)
+  const nameOfTable = (x: { label: string | null; labelRepeated?: boolean; number: number }) => tableName(x, tWord)
   const seatOf = (gid: string) => (index.seatsOf.get(gid) ?? []).map((s) => ({ ...s, table: index.tables.find((x) => x.id === s.tableId)! })).find((s) => s.table.roomId === roomId) ?? null
   const guestSeat = guest ? seatOf(guest.id) : null
 

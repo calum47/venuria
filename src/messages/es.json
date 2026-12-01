@@ -1523,6 +1523,7 @@
     "selected": "Seleccionado",
     "tableLabelAria": "Etiqueta de la mesa",
     "tableLabelPlaceholder": "Etiqueta, p. ej. Mesa 1, Novios…",
+    "tableLabelRepeated": "Otra mesa ya tiene esta etiqueta. Los invitados verán el número de mesa al lado.",
     "rotationSeating": "Rotación y asientos",
     "chairsHint": "{count, plural, one {# silla} other {# sillas}}",
     "rotation": "Rotación",

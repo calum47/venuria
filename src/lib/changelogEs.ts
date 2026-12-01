@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-01-seat-finder-labels': {
+    title: 'Buscador de mesas: etiquetas de mesa',
+    items: [
+      'Los invitados que buscan su sitio ven la etiqueta de la mesa (por ejemplo «Olivo»); una mesa sin etiqueta sigue apareciendo como «Mesa 8». El mapa de la sala de al lado siempre muestra los números de mesa.',
+      'Si dos mesas tienen la misma etiqueta, los invitados ven también el número, como «Familia (8)», y el editor te avisa cuando escribes una etiqueta que ya tiene otra mesa de la sala.',
+    ],
+  },
   '2026-12-01-rsvp-day-of': {
     title: 'El enlace de confirmación el mismo día: programa en directo, buscador de mesas y una página en directo para ti',
     items: [

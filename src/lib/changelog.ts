@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-seat-finder-labels',
+    date: '2026-12-01',
+    title: 'Seat finder: table labels',
+    roles: ['planner'],
+    items: [
+      'Guests looking for their seat see the table\'s label (for example "Olivo"); a table without a label still shows as "Table 8". The room map beside it always shows table numbers.',
+      'If two tables share a label, guests see the number as well, like "Familia (8)", and the editor warns you when you type a label another table in the room already has.',
+    ],
+  },
+  {
     id: '2026-12-01-rsvp-day-of',
     date: '2026-12-01',
     title: 'The RSVP link on the day: live schedule, seat finder and a live page for you',

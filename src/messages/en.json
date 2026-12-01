@@ -1523,6 +1523,7 @@
     "selected": "Selected",
     "tableLabelAria": "Table label",
     "tableLabelPlaceholder": "Label — e.g. Table 1, Bride & Groom…",
+    "tableLabelRepeated": "Another table already has this label. Guests will see the table number next to it.",
     "rotationSeating": "Rotation and seating",
     "chairsHint": "{count, plural, one {# chair} other {# chairs}}",
     "rotation": "Rotation",

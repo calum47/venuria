@@ -189,6 +189,12 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
   const showSeating   = isTable && (currentChairCount > 0 || canAddChairs)
   const currentRotation = ((Math.round(object.rotationDeg) % 360) + 360) % 360
 
+  // Another table in this room already uses this label (ignoring case): guests would see "Familia (8)".
+  const labelKey = object.tableLabel?.trim().toLocaleLowerCase()
+  const labelRepeated = isTable && !!labelKey && layoutObjects.some(
+    (o) => o.id !== object.id && !o.isChairFor && o.tableLabel?.trim().toLocaleLowerCase() === labelKey,
+  )
+
   return (
     <div className="w-72 h-full bg-white border-l border-gray-200 flex flex-col">
 
@@ -213,6 +219,9 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
             className="w-full min-w-0 text-sm border border-gray-200 rounded-lg px-2 py-1.5
                        focus:outline-none focus:border-blue-400"
           />
+        )}
+        {labelRepeated && (
+          <p className="text-xs text-amber-700">{t('tableLabelRepeated')}</p>
         )}
       </div>
 
