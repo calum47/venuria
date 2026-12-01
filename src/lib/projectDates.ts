@@ -1,9 +1,4 @@
-/**
- * Project date helpers (Phase 9). Pure, no timezone library: every value here
- * is a calendar date ('YYYY-MM-DD'), which is what the DB columns hold, and
- * all maths is done at UTC midnight so a date never shifts by a day
- * depending on the browser's zone.
- */
+/** Project date helpers. Values are 'YYYY-MM-DD' and maths is at UTC midnight, so a date never shifts with the browser's zone. Pure. */
 
 import type { Tr } from '@/i18n/types'
 import { INTL_TAG, type Locale } from '@/i18n/config'

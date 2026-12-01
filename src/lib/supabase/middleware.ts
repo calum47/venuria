@@ -2,11 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { REMEMBER_COOKIE, rememberAwareOptions } from './rememberMe'
 
-/**
- * Refreshes the Supabase auth session for the current request and returns
- * a response with updated cookies, plus a server client and the current
- * user (if any) so the caller can make routing decisions.
- */
+/** Refreshes the auth session for this request. Returns the response with updated cookies, a server client and the user. */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 

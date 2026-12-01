@@ -1,11 +1,7 @@
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
-/**
- * jsPDF's built-in fonts only cover WinAnsi (Latin-1 plus a few symbols).
- * Accented ES/FR text is fine; anything else (Cyrillic, CJK, emoji…) would
- * come out as garbage, so replace it with '?' rather than corrupting a line.
- */
+/** jsPDF's fonts cover only WinAnsi (accented ES/FR is fine). Anything else is replaced by '?' instead of corrupting the line. */
 const EXTRA_OK = new Set(['€', '‘', '’', '“', '”', '–', '—', '•', '…', '™', 'Œ', 'œ', 'Š', 'š', 'Ž', 'ž', 'Ÿ', 'Ÿ'])
 
 export function pdfText(s: string | null | undefined): string {

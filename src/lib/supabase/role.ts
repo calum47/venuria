@@ -3,17 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export type AuthRole = 'admin' | 'venue' | 'rental' | 'planner' | 'client' | null
 
 /**
- * Determines which role(s) a logged-in user has by checking the admins,
- * venue_managers, planners, rental_managers and clients tables for a
- * matching user_id. The first match in that order is the role the login opens as
- * (an admin who is also linked elsewhere resolves as admin; a planner who is also
- * a Vendor opens as the planner).
- *
- * Works with either the browser client (login page) or a request-scoped
- * server client (middleware) — both are plain SupabaseClient instances.
- * Relies on the RLS policies from 002_auth_roles.sql / 003_client_project_rls.sql
- * / rental_company_role_and_stock.sql, which let a user read their own row
- * in each of these tables.
+ * Finds a login's role by checking admins, venue_managers, planners, rental_managers, clients (in that order; the first
+ * match wins, so an admin linked elsewhere opens as admin). Works with the browser or a request-scoped server client;
+ * relies on RLS letting a user read their own row in each table.
  */
 export async function resolveUserRoles(supabase: SupabaseClient, userId: string): Promise<AuthRole[]> {
   const has = async (table: string) => {

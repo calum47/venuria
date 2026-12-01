@@ -6,11 +6,7 @@ import type { TableSettingItem } from '@/types'
 // Table-setting templates (migration 033). Browser client; RLS scopes everything
 // to the signed-in planner's team, so every team member sees the same templates.
 
-/**
- * Catalog items a table setting can use: shared master rows (no venue/rental owner,
- * same as tables and chairs) that carry a scope. The editor's main catalog query only
- * loads tables and chairs, so these never reach the canvas panel.
- */
+/** Catalog items a table setting can use: shared master rows that carry a scope. The editor's main query loads only tables and chairs. */
 export async function getTableSettingCatalogItems(): Promise<DbCatalogItem[]> {
   const { data, error } = await supabase
     .from('catalog_items')

@@ -19,13 +19,7 @@ export async function getRoomsForVenue(venueId: string) {
   return data
 }
 
-/**
- * Uploads a floor-plan PNG for a room to the `floor-plans` bucket, scoped under
- * `{venueId}/{roomId}/...` to match the venue_manage_own_floor_plans storage
- * policy. Overwrites any previous plan for this room (upsert). Does not touch
- * calibration or the traced boundary — a new upload always resets those, since
- * the old cm_per_px ratio and polygon were calibrated against the old image.
- */
+/** Uploads a room's floor-plan PNG to `floor-plans/{venueId}/{roomId}/` (upsert). Resets calibration and the traced boundary, which belonged to the old image. */
 export async function uploadRoomFloorPlan(
   venueId: string,
   roomId: string,
@@ -65,11 +59,7 @@ export async function updateRoomCalibration(roomId: string, cmPerPx: number) {
   if (error) throw error
 }
 
-/**
- * Saves the traced wall boundary. Also refreshes bounding_box_width/depth_cm as
- * a cached fallback (bounding rect of the polygon), so any code that still reads
- * those columns directly for a quick estimate keeps working.
- */
+/** Saves the traced wall boundary and refreshes the cached bounding_box_width/depth_cm for code that still reads them. */
 export async function updateRoomBoundary(roomId: string, floorPolygon: Point2D[]) {
   const { widthCm, depthCm } = polygonBoundingBox(floorPolygon)
   const { error } = await supabase
@@ -93,13 +83,7 @@ export function newObstacleId() {
   return generateId()
 }
 
-/**
- * Venue Manager creates a room in their own venue. Client-side insert is fine
- * here (no server action needed) — the venue_manage_own_rooms RLS policy
- * already scopes this to venue_id = current_venue_id(), so a non-manager or
- * a room targeting someone else's venue is rejected at the database level
- * regardless of what the client sends.
- */
+/** Venue Manager creates a room. Client-side is safe: the venue_manage_own_rooms RLS policy limits it to their own venue. */
 export async function createRoom(venueId: string, name: string, type: 'indoor' | 'outdoor') {
   const { data, error } = await supabase
     .from('rooms')
@@ -110,14 +94,9 @@ export async function createRoom(venueId: string, name: string, type: 'indoor' |
   return data
 }
 
-// ─── Catalog stock (tables/chairs, per venue or rental company) ────────────────
-//
-// catalog_items rows with venue_id/rental_company_id both null are the master
-// list (name + dimensions, standardized across every venue/rental company —
-// see the 6 Aug catalog list). catalog_item_stock tracks how many of each
-// master item a specific venue or rental company owns; it's informational for
-// now (not enforced as a hard placement limit), meant to eventually power a
-// "you need N more from a rental company" project summary.
+// ─── Catalog stock ───────────────────────────────────────────────────────────
+// catalog_items with no venue and no rental company are the shared master list (names + sizes).
+// catalog_item_stock counts how many each venue or rental company owns; informational, not a placement limit.
 
 export async function getMasterCatalogItems(categories: string[]) {
   const { data, error } = await supabase
@@ -159,14 +138,7 @@ export async function upsertStockQuantity(
 
 // ─── Catalog ──────────────────────────────────────────────────────────────────
 
-/**
- * Items available to place in a venue's editor: the shared master tables/
- * chairs list (venue_id/rental_company_id both null — standardized across
- * every venue, see the 6 Aug catalog + stock work) plus anything actually
- * scoped to this specific venue (decorations, once those get relinked —
- * currently none, since they're still orphaned from the venue deletion
- * incident, a separate known gap).
- */
+/** Items placeable in a venue's editor: the shared master list plus anything scoped to this venue. */
 export async function getCatalogItems(venueId: string) {
   const [masterResult, venueResult] = await Promise.all([
     supabase
@@ -270,15 +242,8 @@ export async function getLayoutObjects(projectId: string, roomId: string): Promi
 }
 
 /**
- * Every placed object across every room of a project — used by the project summary's
- * stock-shortfall calc, which cares about total usage, not per-room breakdowns.
- *
- * Accepts an optional Supabase client so this can be called from Server Components
- * (which must use the cookie-aware server client from `server.ts`) as well as from
- * client components (which use the default browser client). Passing the wrong client
- * doesn't error — it just silently returns zero rows once RLS is scoped, because the
- * request has no authenticated session attached. Always pass the server client explicitly
- * when calling this from a Server Component.
+ * Every placed object across a project's rooms (for the stock-shortfall calc).
+ * Pass the server client from a Server Component: the default browser client has no session there and RLS silently returns zero rows.
  */
 export async function getAllLayoutObjectsForProject(
   projectId: string,
@@ -292,10 +257,7 @@ export async function getAllLayoutObjectsForProject(
   return (data as DbLayoutObject[]).map(mapDbObject)
 }
 
-/**
- * Upsert the full list of layout objects for a project+room.
- * Any DB rows not in the current list are deleted (they were removed by the user).
- */
+/** Upserts the project+room's layout objects; DB rows missing from the list are deleted. */
 export async function saveLayoutObjects(
   projectId: string,
   roomId: string,
@@ -376,14 +338,7 @@ export async function bulkAddGuests(projectId: string, names: string[]) {
 
 // ─── Seat Assignments ─────────────────────────────────────────────────────────
 
-/**
- * Fetch all seat assignments for a project.
- *
- * Avoids a Supabase join (which requires an explicit FK in the schema) by
- * fetching layout_objects separately and building a lookup map locally.
- * This gives us room_id per assignment so the store can enforce
- * one seat per guest per room.
- */
+/** All seat assignments of a project. layout_objects are fetched separately (no FK join) to get each assignment's room, so the store can enforce one seat per guest per room. */
 export async function getSeatAssignments(projectId: string) {
   const { data: assignments, error: assignError } = await supabase
     .from('seat_assignments')
@@ -410,14 +365,7 @@ export async function getSeatAssignments(projectId: string) {
   }))
 }
 
-/**
- * Assign a guest to a chair.
- *
- * Enforces at DB level:
- *   1. Only one guest per chair — clears the previous occupant of this chair.
- *   2. Only one seat per guest per room — clears any other chair this guest
- *      already holds in the same room (leaving other-room assignments intact).
- */
+/** Assigns a guest to a chair: clears the chair's previous occupant and the guest's other chair in the same room. */
 export async function assignSeat(
   projectId: string,
   guestId: string,
@@ -471,11 +419,8 @@ export async function unassignChair(layoutObjectId: string) {
     .eq('layout_object_id', layoutObjectId)
   if (error) throw error
 }
-// ─── Project activity ─────────────────────────────────────────────────────────
-//
-// project_activity is written only by database triggers (see migration 008);
-// client code just reads it. project_visits is the per-user "when did I last
-// open this project" stamp the modal diffs against.
+// ─── Project activity ────────────────────────────────────────────────────────
+// project_activity is written only by database triggers; project_visits is each user's "last opened" stamp.
 
 
 /** When this user last opened the project, or null if never. */
@@ -505,11 +450,7 @@ export async function touchProjectVisit(projectId: string): Promise<void> {
   if (error) throw error
 }
 
-/**
- * Activity on a project since `sinceIso`, by OTHER users only — the reader
- * doesn't need to be told what they did themselves. Rows with a null actor
- * (service-role writes) are included as "system" changes.
- */
+/** Activity since `sinceIso` by OTHER users. Rows with no actor (service-role writes) show as "system". */
 export async function getProjectActivitySince(
   projectId: string,
   sinceIso: string,
@@ -528,10 +469,8 @@ export async function getProjectActivitySince(
   return (data ?? []) as DbProjectActivity[]
 }
 
-// ─── Project zones (Phase 4b) ─────────────────────────────────────────────────
-//
-// Zones are small and edited one at a time, so every mutation persists
-// immediately — no debounced full-replace like layout_objects.
+// ─── Project zones ───────────────────────────────────────────────────────────
+// Zones are edited one at a time, so every change saves immediately (no debounced full replace).
 
 export async function getProjectZones(projectId: string, roomId: string): Promise<ProjectZone[]> {
   const { data, error } = await supabase

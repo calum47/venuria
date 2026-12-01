@@ -1,10 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-/**
- * Who the signed-in user is as a vendor: the rental company they manage and its admin switches
- * (Admin → Vendor access). Null when the login manages no company, or the Vendor tag is switched off.
- * `isPlanner` = the same login is also a planner (then "back" goes to the planner side).
- */
+/** The signed-in user as a vendor: the company they manage and its admin switches. Null if none or the Vendor tag is off. `isPlanner`: same login is also a planner. */
 export type VendorContext = {
   userId: string
   companyId: string

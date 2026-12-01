@@ -26,20 +26,14 @@ export async function deleteStockGroup(id: string): Promise<void> {
 
 // ─── Items ───────────────────────────────────────────────────────────────────
 
-/**
- * Read through stock_items_for_me() (migration 036), not the table: Members have no direct
- * access to the table, and for them the function returns cost_price and sell_price as 0.
- */
+/** Reads via stock_items_for_me(): Members have no table access and see cost and sell price as 0. */
 export async function getStockItems(): Promise<DbStockItem[]> {
   const { data, error } = await supabase.rpc('stock_items_for_me').order('name')
   if (error) throw error
   return data as DbStockItem[]
 }
 
-/**
- * Per-product sales totals worked out by the database (migration 039), so they cover every sale and not
- * only the latest 200 the page loads. `profit` is 0 for anyone who is not a manager or lead.
- */
+/** Per-product sales totals from the database, covering every sale (not just the latest 200). `profit` is 0 unless manager or lead. */
 export type StockItemTotals = { item_id: string; units_sold: number; units_out: number; profit: number }
 
 export async function getStockItemTotals(): Promise<StockItemTotals[]> {

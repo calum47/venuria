@@ -1,11 +1,6 @@
 /**
- * Bell notifications (planner nav). Pure helpers: no Supabase, no React.
- *
- * Nothing here is stored as a "notification". The list is derived on every
- * load from the data the planner can already see, so it cannot go stale:
- *   - RSVP guests waiting for review (guests.rsvp_needs_review)
- *   - unpaid payments due within PAYMENT_LEAD_DAYS days, or overdue, shown
- *     every day until they are paid
+ * Bell notifications. Pure. Nothing is stored: the list is derived on each load from data the planner can see:
+ * RSVP guests waiting for review, and unpaid payments due within PAYMENT_LEAD_DAYS or overdue.
  */
 import { daysUntil } from '@/lib/projectDates'
 import type { Tr } from '@/i18n/types'
@@ -70,11 +65,7 @@ export const EMPTY_BELL: BellData = { currency: 'EUR', reviews: [], payments: []
 
 type DocRow = { id: string; version_group_id: string; version: number; kind: string; status: string | null }
 
-/**
- * Vendor-uploaded documents that still need this planner: the LATEST version of each document, not yet
- * opened by this user, and (for proposals and contract drafts) not yet answered. Opening it, downloading
- * it or answering it removes it from the bell.
- */
+/** Vendor documents that still need this planner: the latest version, not yet opened, and (proposals, contract drafts) not yet answered. */
 export function pendingVendorDocs<T extends DocRow>(rows: T[], opened: ReadonlySet<string>): T[] {
   const latest = new Map<string, number>()
   for (const r of rows) latest.set(r.version_group_id, Math.max(latest.get(r.version_group_id) ?? 0, r.version))

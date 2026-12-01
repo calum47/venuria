@@ -17,14 +17,9 @@ export type PlannerContext = {
 }
 
 /**
- * Everything the planner shell (nav, My Team, Settings) needs about the
- * signed-in planner, in one round of queries. Server-side only — pass the
- * request-scoped client from createClient(). Returns null when the login has
- * no planner row (proxy.ts already blocks those from /planner, but pages
- * still guard).
- *
- * "Last project" reuses project_visits (Phase 22 spec) — the editor already
- * stamps it on every open, so the nav gets this for free.
+ * What the planner shell (nav, My Team, Settings) needs about the signed-in planner, in one round of queries.
+ * Server-side; pass the request-scoped client. Null if the login has no planner row.
+ * "Last project" comes from project_visits, which the editor stamps on every open.
  */
 export async function getPlannerContext(supabase: SupabaseClient): Promise<PlannerContext | null> {
   const {

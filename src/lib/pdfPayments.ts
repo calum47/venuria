@@ -1,8 +1,4 @@
-/**
- * Pure helpers for reading payment details out of a PDF (invoice, quote, contract).
- * No Supabase, no React, no network — the model's answer is untrusted input, so
- * everything that comes back is validated here before it can reach a form.
- */
+/** Reads payment details out of a PDF's model output. Pure; the output is untrusted and validated here. */
 import { MAX_AMOUNT, parseAmount } from '@/lib/payments'
 import { applyDueRule, describeDueRule, formatDate, isIsoDate, type DueRule, type DueUnit } from '@/lib/projectDates'
 import type { PaymentInput } from '@/lib/supabase/paymentQueries'
@@ -24,10 +20,7 @@ export type ExtractedPayment = {
   dueDate: string | null
   /** The due date as written when it could not be turned into a date ("30 days before the event"). */
   dueText: string | null
-  /**
-   * The due date when the PDF states it relative to the event/wedding date ("1 month before the event").
-   * Turned into a real date from the project's event date by draftFromExtracted — never by the model.
-   */
+  /** Due date stated relative to the event ("1 month before"); draftFromExtracted turns it into a date, never the model. */
   dueRule: DueRule | null
   /** A short quote from the PDF supporting the amount/date, shown next to the field. */
   evidence: string | null

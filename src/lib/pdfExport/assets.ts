@@ -78,10 +78,7 @@ function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number | u
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('errEncode')))), type, quality))
 }
 
-/**
- * Turns whatever the manager picked (PNG, JPG, WebP, SVG) into a bounded PNG (JPG when a PNG would be
- * too large), so jsPDF never has to deal with SVG or WebP and the bucket's 1 MB limit holds.
- */
+/** Turns a picked image (PNG, JPG, WebP, SVG) into a bounded PNG (JPG if too large), so jsPDF never sees SVG/WebP and the 1 MB bucket limit holds. */
 export async function prepareLogoFile(file: File, t: Tr): Promise<{ blob: Blob; ext: 'png' | 'jpg' }> {
   if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) throw new Error(t('errFormat'))
   if (file.size > 8 * 1024 * 1024) throw new Error(t('errTooLarge'))
@@ -166,11 +163,7 @@ export function loadBrandMark(): Promise<PdfLogo | null> {
   return brandPromise
 }
 
-/**
- * Everything printed besides the plan on a project's JPG: the Venuria mark (always) and the team's
- * logo with its position and size (when the team has one and left it on, and the caller can read the
- * team: a client in guest mode cannot). Never throws.
- */
+/** What is printed besides the plan on a JPG: the Venuria mark always, and the team logo if set and readable by the caller. Never throws. */
 export async function loadExportBrandingForProject(supabase: SupabaseClient, projectId: string): Promise<ExportBranding> {
   const brand = await loadBrandMark()
   try {

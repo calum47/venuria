@@ -1,7 +1,4 @@
-/**
- * Server-side: asks Claude to read payment details out of a PDF. Kept apart from the route so the
- * request/response handling can be tested with a fake `fetch` (no network, no API key).
- */
+/** Server-side: asks Claude to read payment details from a PDF. Separate from the route so it can be tested with a fake `fetch`. */
 import { MAX_EXTRACTED_PAYMENTS, sanitizeExtraction, type ExtractionResult } from '@/lib/pdfPayments'
 import type { Tr } from '@/i18n/types'
 

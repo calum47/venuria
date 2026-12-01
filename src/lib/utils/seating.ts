@@ -389,16 +389,7 @@ export function generateChairObjects(
   })
 }
 
-/**
- * Table → seating capacity. Previously this guessed capacity from
- * substrings in the table name (bucketed by "small/medium/large", with a
- * hardcoded exception for "cocktail" that forced 0 chairs) — those buckets
- * were placeholder numbers, not real specs, and the "cocktail" exception
- * actively fought against tables that are meant to seat people despite
- * having "cocktail" in the name. This is now an exact lookup for the
- * current fixed catalog. If a table name isn't recognised, it falls back to
- * a permissive default rather than silently blocking chair placement.
- */
+/** Table → seating capacity: an exact lookup for the fixed catalog. Unknown names get a permissive default so chair placement is never blocked. */
 export function getTableChairConfig(tableName: string): {
   maxChairs: number
   acceptsChairs: boolean

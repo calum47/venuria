@@ -1,12 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
- * What the signed-in planner may do with a project (migration 038):
- *   edit  creator, an assignee, or a Lead/Manager of the team
- *   view  a Public project of the team they are not assigned to: read everything except
- *         Payments & Documents, change nothing
+ * What the signed-in planner may do with a project:
+ *   edit  creator, an assignee, or a team Lead/Manager
+ *   view  a Public team project they are not assigned to: read all except Payments & Documents
  *   none  cannot see it
- * Decided by the database (planner_project_access), so the UI and the RLS policies never disagree.
+ * Decided by the database (planner_project_access), so UI and RLS agree.
  */
 export type ProjectAccess = 'edit' | 'view' | 'none'
 

@@ -1,8 +1,4 @@
-/**
- * Per-team look of the exported PDFs and JPGs (Settings → Exports).
- * Stored as JSON on `teams.export_style`; anything missing or out of range falls
- * back to the default, so old or hand-edited rows can never break an export.
- */
+/** A team's look for exported PDFs and JPGs (`teams.export_style` JSON). Missing or out-of-range values fall back to defaults. */
 
 export type PdfFontKey = 'helvetica' | 'inter' | 'dmsans' | 'montserrat' | 'lora' | 'playfair' | 'cormorant'
 

@@ -1,8 +1,4 @@
-/**
- * Pure helpers for the payment tracker (migration 015). No Supabase, no
- * React — so the money and date rules can be reasoned about (and tested) in
- * one place.
- */
+/** Payment tracker helpers (money and date rules). Pure. */
 import type { DbDocumentKind, DbProjectPayment } from '@/types/db'
 import { addDays, daysUntil, isIsoDate } from '@/lib/projectDates'
 import { INTL_TAG, type Locale } from '@/i18n/config'
@@ -41,11 +37,7 @@ export function paymentStatus(p: Pick<DbProjectPayment, 'due_date' | 'paid_at'>,
   return d < 0 ? { kind: 'overdue', days: -d } : { kind: 'due', days: d }
 }
 
-/**
- * Parses what a person types into an amount. Accepts "1500", "1500.50" and
- * the Spanish "1500,50"; rejects thousands separators (ambiguous: is "1.500"
- * one-and-a-half or fifteen hundred?) rather than guessing. Returns null if invalid.
- */
+/** Parses a typed amount: "1500", "1500.50" or "1500,50". Thousands separators are rejected ("1.500" is ambiguous). Null if invalid. */
 export function parseAmount(raw: string): number | null {
   const t = raw.trim().replace(',', '.')
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null
@@ -99,12 +91,7 @@ export function validDate(s: string): boolean {
   return isIsoDate(s)
 }
 
-/**
- * UI-level PDF check: type, size and the "%PDF-" magic bytes (a renamed .exe
- * would otherwise pass on file name alone). The bucket enforces size and MIME
- * type server-side; this only produces an early, readable error. The MIME
- * type is whatever the browser claims, so the bucket is not a content check.
- */
+/** Early, readable PDF check: type, size and "%PDF-" magic bytes. The bucket enforces size and MIME type, but not content. */
 export async function checkPdf(file: File, t: Tr): Promise<string | null> {
   if (file.size === 0) return t('fileEmpty')
   if (file.size > MAX_PDF_BYTES) return t('pdfTooBig', { max: MAX_PDF_BYTES / 1024 / 1024, size: (file.size / 1024 / 1024).toFixed(1) })
@@ -120,10 +107,7 @@ export type AttachmentType = { mime: 'application/pdf' | 'image/jpeg' | 'image/p
 /** Value for <input accept>. Listing image/jpeg (not image/*) makes iPhones and iPads hand over JPEG instead of HEIC. */
 export const ATTACHMENT_ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp'
 
-/**
- * What a file really is, from its first bytes — never from its name or the browser's claimed type,
- * so a renamed .exe is not accepted. Null = not a PDF / JPEG / PNG / WebP.
- */
+/** What a file really is, from its first bytes (not its name or claimed type). Null if not PDF, JPEG, PNG or WebP. */
 export async function detectAttachment(file: File): Promise<AttachmentType | null> {
   const b = new Uint8Array(await file.slice(0, 12).arrayBuffer())
   const at = (i: number, s: string) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0))
@@ -134,11 +118,7 @@ export async function detectAttachment(file: File): Promise<AttachmentType | nul
   return null
 }
 
-/**
- * UI-level check for anything attached to a payment or project: PDF, JPG, PNG or WebP, up to the
- * bucket's size limit. The bucket enforces size and MIME type server-side; this gives an early,
- * readable error.
- */
+/** Early check for an attachment: PDF, JPG, PNG or WebP within the bucket's size limit. */
 export async function checkAttachment(file: File, t: Tr): Promise<string | null> {
   if (file.size === 0) return t('fileEmpty')
   if (file.size > MAX_PDF_BYTES) return t('fileTooBig', { max: MAX_PDF_BYTES / 1024 / 1024, size: (file.size / 1024 / 1024).toFixed(1) })
@@ -200,11 +180,7 @@ export function weekdayLabels(locale: Locale): string[] {
   )
 }
 
-/**
- * Which month the calendar opens on: the month of the next unpaid payment
- * due today or later (what you are about to need), else today's month. An
- * empty current month with everything due next spring would look broken.
- */
+/** Month the calendar opens on: that of the next unpaid payment due today or later, else this month. */
 export function initialCalendarMonth(payments: DbProjectPayment[], today: string): string {
   const next = payments
     .filter((p) => !p.paid_at && p.due_date >= today)

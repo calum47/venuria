@@ -4,14 +4,9 @@ import { REMEMBER_COOKIE, rememberAwareOptions } from './rememberMe'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 
-// Uses @supabase/ssr's browser client instead of a plain supabase-js client
-// so the session is stored in cookies (not just localStorage) — this is what
-// lets middleware.ts and server components see the same logged-in session.
-//
-// Custom cookie handlers (Phase 22a) so "remember me" can decide whether the
-// auth cookies are persistent or session-only — see rememberMe.ts. Reads the
-// marker on every write, so a change at login takes effect immediately
-// without recreating this singleton.
+// Browser client from @supabase/ssr: the session lives in cookies, so server code sees it too.
+// Custom cookie handlers let "remember me" pick persistent or session-only cookies (see rememberMe.ts);
+// the marker is read on every write, so a change at login applies without recreating this client.
 export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey, {
   cookies: {
     getAll() {

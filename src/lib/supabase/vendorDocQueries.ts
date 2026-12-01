@@ -17,10 +17,8 @@ export type VendorUpload = {
 }
 
 /**
- * A vendor uploads a file and registers it (migration 062). The file goes to the private bucket first
- * (the storage policy only allows the folder of a project the vendor is tagged on); the database function
- * then checks the file was uploaded by this very login and creates the row, shared with the planner.
- * Vendors cannot delete, so a failed registration leaves one harmless orphan file.
+ * Vendor uploads a file, then registers it. Upload first (storage policy limits it to projects the vendor is tagged on); the
+ * database function then checks the uploader and creates the row. Vendors can't delete, so a failed register leaves one harmless orphan.
  */
 export async function uploadVendorDocument(u: VendorUpload, t: Tr): Promise<void> {
   const path = u.stagedPath ?? (await uploadDocumentObject(u.teamId, u.projectId, u.file, t))

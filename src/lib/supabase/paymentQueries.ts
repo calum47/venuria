@@ -81,10 +81,7 @@ export async function setPaymentPaid(id: string, paidAt: string | null): Promise
   return data as DbProjectPayment
 }
 
-/**
- * Deleting a payment keeps its documents (the FK nulls payment_id) so no file
- * is ever silently orphaned — the caller should re-point them in local state.
- */
+/** Deleting a payment keeps its documents (FK nulls payment_id); the caller should re-point them in local state. */
 export async function deletePayment(id: string): Promise<void> {
   const { error } = await supabase.from('project_payments').delete().eq('id', id)
   if (error) throw error
@@ -107,12 +104,7 @@ export type DocumentUpload = {
   sharedWithVendor?: boolean
 }
 
-/**
- * Uploads to the private bucket, then records the row. If the row insert
- * fails the just-uploaded object is removed so a failed attach leaves nothing
- * behind. Path is {team_id}/{project_id}/{uuid}.pdf — the storage policy and
- * a table CHECK both key off the project segment.
- */
+/** Uploads to the private bucket, then inserts the row; if the insert fails the upload is removed. Path: {team_id}/{project_id}/{uuid}.pdf (storage policy and a CHECK rely on it). */
 /** `t` = translator for "Pay" (error texts). */
 export async function uploadProjectDocument(u: DocumentUpload, t: Tr): Promise<DbProjectDocument> {
   const path = await uploadDocumentObject(u.teamId, u.projectId, u.file, t)
@@ -141,10 +133,7 @@ export async function uploadProjectDocument(u: DocumentUpload, t: Tr): Promise<D
   }
 }
 
-/**
- * Uploads only the file (no database row yet). Returns its storage path {team_id}/{project_id}/{uuid}.{ext}.
- * The extension and content type come from the file's own bytes (PDF, JPG, PNG or WebP), not its name.
- */
+/** Uploads only the file; returns its path {team_id}/{project_id}/{uuid}.{ext}. Extension and type come from the file's bytes. */
 export async function uploadDocumentObject(teamId: string, projectId: string, file: File, t: Tr): Promise<string> {
   const type = await detectAttachment(file)
   if (!type) throw new Error(t('errAttachType'))
@@ -156,11 +145,7 @@ export async function uploadDocumentObject(teamId: string, projectId: string, fi
   return path
 }
 
-/**
- * Server-side copy of an already uploaded PDF, into the same {team_id}/{project_id}/ folder under a new
- * name. Each document row needs its own file (storage_path is unique, and deleting one document deletes
- * its file), so attaching one PDF to several payments means one copy per payment.
- */
+/** Copies an uploaded PDF in the same folder. Each document row needs its own file (unique path; deleting one deletes its file), so one PDF on several payments = one copy each. */
 export async function copyPdfObject(fromPath: string): Promise<string> {
   const ext = fromPath.slice(fromPath.lastIndexOf('.') + 1)
   const to = `${fromPath.slice(0, fromPath.lastIndexOf('/'))}/${crypto.randomUUID()}.${ext}`
@@ -235,11 +220,7 @@ export async function extractPaymentsFromPdf(storagePath: string, t: Tr): Promis
   return { currency: body.currency, payments: body.payments }
 }
 
-/**
- * Row first, then file: if the second step fails you are left with an
- * invisible orphan file (harmless) rather than a visible link to a file that
- * no longer exists (confusing).
- */
+/** Row first, then file: a failure leaves a harmless orphan file, not a visible link to a missing one. */
 export async function deleteProjectDocument(doc: Pick<DbProjectDocument, 'id' | 'storage_path'>): Promise<void> {
   const { error } = await supabase.from('project_documents').delete().eq('id', doc.id)
   if (error) throw error

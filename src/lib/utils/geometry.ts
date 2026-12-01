@@ -2,11 +2,7 @@ import { Point2D, ObstacleShape } from '@/types'
 
 // ─── Point-in-shape tests ───────────────────────────────────────────────────
 
-/**
- * Ray-casting point-in-polygon test. A point exactly on an edge is treated as
- * OUTSIDE — furniture can't be "on the wall" either, per the walls-act-as-real-
- * walls requirement.
- */
+/** Ray-casting point-in-polygon. A point exactly on an edge counts as OUTSIDE (furniture can't sit on a wall). */
 export function isPointInPolygon(point: Point2D, polygon: Point2D[]): boolean {
   if (polygon.length < 3) return false
   let inside = false
@@ -85,20 +81,9 @@ function footprintCenter(footprint: Point2D[]): Point2D {
 }
 
 /**
- * Validates a furniture footprint against the room's traced boundary and obstacles.
- *
- * IMPORTANT — this is an approximation, not exact polygon-vs-polygon collision: it
- * checks the 4 footprint corners plus the centre. That catches the overwhelming
- * majority of real placements, but in theory could miss a case where an obstacle
- * edge cuts through the middle of a footprint edge without any corner crossing it
- * (only possible when the obstacle is smaller than the furniture piece — e.g. a
- * thin decorative rail through a large banquet table). Fine for catalog furniture
- * vs. pillars/columns; revisit with full SAT (separating axis theorem) if that
- * ever becomes a real bug with thinner obstacle shapes.
- *
- * If `boundaryPolygon` has fewer than 3 points (not yet traced by the venue
- * manager), boundary checking is skipped — the caller should fall back to the
- * legacy rectangle clamp against bounding_box_width_cm/depth_cm.
+ * Validates a footprint against the room boundary and obstacles. An approximation: it checks the 4 corners plus the centre,
+ * so it can miss an obstacle smaller than the furniture cutting through an edge; revisit with SAT if that bites.
+ * With fewer than 3 boundary points (not traced yet) the boundary check is skipped; callers fall back to the bounding-box clamp.
  */
 export function validateFootprint(
   footprint: Point2D[],
@@ -150,21 +135,9 @@ export function distanceCm(a: Point2D, b: Point2D): number {
 }
 
 /**
- * When `toCm` (the footprint centre a drag/mirror/reassign computation wants
- * to move to) would be invalid, binary-searches the straight line from
- * `fromCm` (assumed valid — the object's position before this write) to
- * `toCm` for the furthest point that's still valid. This slides the object up
- * to the wall/obstacle edge along its direction of travel, rather than either
- * snapping straight back to `fromCm` or ignoring the collision.
- *
- * Approximation, not a true nearest-point solve: the actual closest valid
- * point to `toCm` isn't necessarily on the `fromCm`→`toCm` line (e.g. dragging
- * diagonally into a corner, the nearest escape might be sideways rather than
- * backtracking). Good enough for continuous mouse drags, where `fromCm` is
- * usually only a few cm away from `toCm` and the two are rarely far apart
- * enough for that gap to matter. If `fromCm` itself is already invalid (e.g.
- * an obstacle was added after the object was placed), returns `fromCm`
- * unchanged rather than searching from a bad starting point.
+ * If `toCm` is invalid, binary-searches the line from `fromCm` (assumed valid) to `toCm` for the furthest valid point, so
+ * the object slides up to a wall instead of snapping back. Approximate (the nearest valid point may not be on that line),
+ * fine for mouse drags. If `fromCm` is itself invalid it is returned unchanged.
  */
 export function findNearestValidAlongPath(
   fromCm: Point2D,

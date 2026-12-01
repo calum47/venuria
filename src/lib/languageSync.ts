@@ -36,11 +36,7 @@ export async function loadLanguageFromAccount(userId: string): Promise<Locale | 
   }
 }
 
-/**
- * Called right after a successful sign-in. A language the visitor picked on this device (cookie) wins and is
- * saved to the account; with no cookie, the account's saved language is applied. Returns true if the cookie
- * changed (so the caller should refresh the page).
- */
+/** After sign-in: a language picked on this device (cookie) wins and is saved to the account; otherwise the account's language is applied. Returns true if the cookie changed (refresh the page). */
 export async function reconcileLanguageAtSignIn(userId: string): Promise<boolean> {
   const chosen = readLanguageCookie()
   if (chosen) {

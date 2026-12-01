@@ -69,11 +69,7 @@ function withOpacity(doc: jsPDF, opacity: number, fn: () => void) {
   doc.restoreGraphicsState()
 }
 
-/**
- * Draws one room as vectors inside `box` (PDF points). Pure function of the
- * data: it follows the editor's conventions (cm coordinates, object centre +
- * rotation, "round" in the catalog name → circle, chairs are separate objects).
- */
+/** Draws one room as vectors in `box`, following the editor's conventions (cm, centre + rotation, "round" in the name = circle, chairs separate). Pure. */
 export function drawPlan(
   doc: jsPDF,
   room: PdfRoom,
@@ -203,11 +199,7 @@ export function chairsClockwise(table: PdfObject, objects: PdfObject[]): PdfObje
   return objects.filter((o) => o.isChairFor === table.id).sort((a, b) => angle(a) - angle(b))
 }
 
-/**
- * Draws one table with its chairs, zoomed to fill `box`. Chair `i` carries the number i + 1; `filled[i]` says whether
- * somebody is assigned (filled chairs get the accent tint, empty ones stay white). The numbers match the list the
- * caller prints under the drawing.
- */
+/** Draws one table with its chairs, zoomed to `box`. Chair `i` is numbered i + 1; `filled[i]` = someone is assigned (accent tint). */
 export function drawTableCloseup(
   doc: jsPDF,
   table: PdfObject,

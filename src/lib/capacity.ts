@@ -1,13 +1,6 @@
 /**
- * Area capacity (migration 024). A PEOPLE limit per room with two figures set by
- * the Venue Manager: seated and standing. The planner chooses per project and room
- * which scene it is.
- *
- * What counts against the limit (decided as an assumption on 20 Nov 2026 — Notion
- * does not say):
- *   seated   -> chairs placed in that room (one chair = one person)
- *   standing -> the project's guest total (everyone is in the room; a few chairs
- *               are expected and do not matter)
+ * Area capacity: a people limit per room, seated and standing, set by the Venue Manager. The planner picks the scene.
+ * Counts against it (assumption, 20 Nov 2026): seated = chairs placed in the room; standing = the project's guest total.
  */
 import type { Tr } from '@/i18n/types'
 
@@ -36,11 +29,10 @@ export type CapacityStatus = {
 }
 
 /**
- * 'unknown'      the venue has not set a figure for this scene
- * 'near'         at 90% or more of the limit, not over
- * 'over'         above the limit and not acknowledged
- * 'acknowledged' above the limit, but the planner continued with a note and the
- *                load has not grown beyond what that note covered
+ * 'unknown'      the venue set no figure for this scene
+ * 'near'         90% or more of the limit, not over
+ * 'over'         above the limit, not acknowledged
+ * 'acknowledged' above the limit, planner continued with a note and the load has not grown past it
  */
 export function capacityStatus(limit: number | null, load: number, overrideLoad: number | null): CapacityStatus {
   if (limit === null) return { state: 'unknown', limit, load }

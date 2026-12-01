@@ -1,7 +1,4 @@
-/**
- * Project Hub: one summary row per room of the venue (all of them — decided 28 Sep 2026, no
- * per-project selection). Pure so it can be tested without a database.
- */
+/** Project Hub: one summary row per room of the venue (all rooms, no per-project selection). Pure. */
 
 import type { Tr } from '@/i18n/types'
 

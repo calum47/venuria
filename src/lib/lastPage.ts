@@ -13,10 +13,7 @@ export function projectPageOf(pathname: string): { projectId: string; path: stri
   return { projectId: (m[1] ?? m[2]).toLowerCase(), path: pathname }
 }
 
-/**
- * Where "Last project" should go. The stored path is user-writable, so it is only used when it is
- * one of the known project pages AND belongs to the stored project; anything else falls back to the hub.
- */
+/** Where "Last project" goes. The stored path is user-writable, so it is used only if it is a known project page of the stored project; else the hub. */
 export function lastPageHref(projectId: string, storedPath: string | null): string {
   const hub = `/planner/projects/${projectId}`
   if (!storedPath) return hub

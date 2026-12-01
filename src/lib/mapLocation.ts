@@ -1,12 +1,7 @@
 /**
- * Finding a place on the map from what a planner typed. Pure helpers (no I/O), so they are easy to test;
- * the lookups that need the network live in /api/rsvp/locate.
- *
- * A Google Maps link can hold the position in several ways. In order of how exact they are:
- *   …!3d36.7213!4d-4.4217      the place itself (what a "place" link carries)
- *   ?q=36.72,-4.42  ?ll=…      an explicit position
- *   …/@36.72,-4.42,17z         the CENTRE OF THE VIEW, usually close to the place but not exactly it
- * A link with only a name (/maps/place/Hotel+Name) has no position: the name is returned so it can be looked up.
+ * Finds a place from a typed Google Maps link or address. Pure; network lookups live in /api/rsvp/locate.
+ * Position sources, most exact first: `!3d..!4d..` (the place), `?q=` / `?ll=` (explicit), `/@lat,lng,17z` (view centre, approximate).
+ * A name-only link has no position, so the name is returned to be looked up.
  */
 
 export type LatLng = { lat: number; lng: number }
@@ -54,10 +49,7 @@ export function isShortMapsHost(host: string): boolean {
   return h === 'maps.app.goo.gl' || h === 'goo.gl'
 }
 
-/**
- * Google sometimes answers a first visit from the EU with a cookie-consent page; the link we wanted is
- * kept in its `continue` parameter. Returns that link, or the address unchanged.
- */
+/** Google may answer an EU first visit with a cookie-consent page; the wanted link is in its `continue` parameter. Returns that link, or the address unchanged. */
 export function unwrapConsent(url: string): string {
   try {
     const u = new URL(url)

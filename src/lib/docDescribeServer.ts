@@ -1,7 +1,4 @@
-/**
- * Server-side: asks Claude what a PDF a vendor is about to send is (a short name and a type). Kept apart from the
- * route so it can be tested with a fake `fetch`. The model's answer is untrusted: it is cleaned before use.
- */
+/** Server-side: asks Claude for a short name and type of a vendor's PDF. Separate from the route so it can be tested with a fake `fetch`. The answer is untrusted and cleaned. */
 import { DEFAULT_MODEL } from '@/lib/pdfPaymentsServer'
 import type { Tr } from '@/i18n/types'
 

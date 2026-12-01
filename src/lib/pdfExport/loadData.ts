@@ -9,11 +9,8 @@ import type { PdfExportData, PdfItemRow } from './types'
 import type { Tr } from '@/i18n/types'
 
 /**
- * Everything the project PDF needs, read with the caller's own session (RLS is the real gate).
- * Used by the project's Summary page (the Export PDF button) and by Settings → Exports (the
- * live preview), so both always show the same thing.
- *
- * Returns null when the project is missing or the caller is not on the planner team that owns it.
+ * Everything the project PDF needs, read with the caller's session (RLS is the gate). Shared by the Summary export
+ * and the Settings preview. Null if the project is missing or not on the caller's team.
  */
 export async function loadPdfExportData(supabase: SupabaseClient, projectId: string, t: Tr): Promise<PdfExportData | null> {
   const { data: project } = await supabase

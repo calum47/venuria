@@ -1,8 +1,4 @@
-/**
- * Pure helpers for the "Contracts & other documents" list (migration 021):
- * grouping versions, searching, vendor filtering and sorting. No Supabase,
- * no React — so the rules live in one place and can be checked on their own.
- */
+/** Contracts & documents list: grouping versions, search, vendor filter, sorting. Pure. */
 import type { DbProjectDocument } from '@/types/db'
 import { docKindLabel } from '@/lib/payments'
 import type { Tr } from '@/i18n/types'

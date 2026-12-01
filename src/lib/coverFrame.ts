@@ -51,10 +51,7 @@ export type CoverLayout = {
   maxY: number
 }
 
-/**
- * Frame W×H, image iw×ih. The image is scaled so that, at zoom 1 and whatever the rotation, it still
- * covers the frame (no empty corners); zoom multiplies that. x/y (0..100) then pan within what is left over.
- */
+/** The image is scaled to always cover the frame (any rotation) at zoom 1; zoom multiplies that. x/y (0..100) pan within the spare space. */
 export function coverLayout(W: number, H: number, iw: number, ih: number, v: CoverView): CoverLayout {
   const r = (v.rotation * Math.PI) / 180
   const c = Math.abs(Math.cos(r))

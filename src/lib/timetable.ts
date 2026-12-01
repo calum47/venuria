@@ -1,10 +1,4 @@
-/**
- * Timetable helpers (migration 019). Pure — no React, no Supabase — so the
- * time maths can be tested on its own.
- *
- * Times are minutes from midnight of the block's day. A block may run past
- * midnight (end up to 1800 = 06:00 next day).
- */
+/** Timetable helpers. Pure. Times are minutes from midnight of the block's day; a block may run past midnight (end up to 1800 = 06:00 next day). */
 import type { Tr } from '@/i18n/types'
 
 export const MIN_PER_DAY = 1440
@@ -37,10 +31,7 @@ export function durationLabel(start: number, end: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
-/**
- * Parses what a planner types: "18:30", "8:05", "18", "18.30", "6pm", "6:30 pm".
- * Returns minutes from midnight (0–1439) or null when it is not a time.
- */
+/** Parses "18:30", "8:05", "18", "18.30", "6pm", "6:30 pm" → minutes from midnight (0–1439), or null. */
 export function parseTime(input: string): number | null {
   const s = input.trim().toLowerCase().replace(/\./g, ':')
   const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/.exec(s)
@@ -61,10 +52,7 @@ export function snap(min: number, step = DRAG_SNAP_MIN): number {
   return Math.round(min / step) * step
 }
 
-/**
- * Validates a typed start/end. `endIsNextDay` says an end earlier than the
- * start belongs to the next day (a 22:00 → 02:00 party).
- */
+/** Validates a typed start/end. `endIsNextDay`: an end before the start belongs to the next day (22:00 → 02:00). */
 export function resolveTimes(
   startText: string,
   endText: string,
@@ -96,10 +84,7 @@ export function resizeEnd(start: number, end: number, delta: number): { start: n
   return { start, end: e }
 }
 
-/**
- * Lays overlapping blocks side by side. Returns, per block id, its column and
- * how many columns its overlap cluster needs, so the UI can split the width.
- */
+/** Lays overlapping blocks side by side: per block id, its column and how many columns its cluster needs. */
 export function layoutColumns<B extends BlockLike>(blocks: B[]): Map<string, { col: number; cols: number }> {
   const sorted = [...blocks].sort((a, b) => a.start_min - b.start_min || b.end_min - a.end_min || a.id.localeCompare(b.id))
   const out = new Map<string, { col: number; cols: number }>()
@@ -197,11 +182,7 @@ export type RundownRow<B extends RundownBlock> = {
   instagram: string | null
 }
 
-/**
- * Rows of the run-down for one day. `vendorFilter` is a set of vendor ids; an
- * empty/null filter means everything. A block with no vendor only appears in
- * the unfiltered view. Each entry's own switches decide what vendor info shows.
- */
+/** Run-down rows for one day. `vendorFilter` = vendor ids (empty/null = all); a block with no vendor shows only unfiltered. */
 export function rundownRows<B extends RundownBlock>(
   blocks: B[],
   vendors: Map<string, VendorLike>,

@@ -11,10 +11,7 @@ import { generateChairObjects, getTableChairConfig } from './seating'
 import { generateId } from './coordinates'
 import type { Tr } from '@/i18n/types'
 
-// Minimum walking-space gap enforced between any two tables (and between a new
-// table and anything already in the room) — measured from each unit's outer
-// edge (chairs included, not just the tabletop). Fixed for v1, not planner-
-// configurable, per the 16 Sep 2026 decision.
+// Minimum walking gap between any two tables, measured from each unit's outer edge (chairs included). Fixed, per the 16 Sep 2026 decision.
 export const AUTO_ARRANGE_CLEARANCE_CM = 90
 
 // Grid step for the candidate-point scan. Smaller = more thorough fit-finding
@@ -27,13 +24,7 @@ const SCAN_STEP_CM = 40
 // and the isRound heuristic already use elsewhere in this codebase.
 const SWEETHEART_TABLE_NAME = 'Sweetheart Table'
 
-/**
- * Auto-Arrange lays out the dinner seating around the Sweetheart Table, so only
- * dining tables are offered: not the Sweetheart Table itself, cocktail tables or
- * tall/standing tables. The catalog has no table-type field, so this goes by
- * name (same convention as getTableChairConfig / tableSetting.ts) — anything
- * custom-named stays available.
- */
+/** Auto-Arrange offers only dining tables (not the Sweetheart Table, cocktail or tall tables). The catalog has no table type, so this goes by name; custom names stay available. */
 export function isDiningTable(item: DbCatalogItem): boolean {
   const name = item.name.toLowerCase()
   if (name.includes('sweetheart') || name.includes('cocktail')) return false
@@ -55,11 +46,7 @@ export type AutoArrangeParams = {
   // Informational only: the arrangement no longer has to match the guest list.
   // Every table is placed with its maximum chairs and the planner trims from there.
   guestCount?: number
-  // When true: requires a Sweetheart Table already placed in this room, and
-  // splits each table type's quantity into matched left/right pairs. An odd
-  // quantity's leftover instance goes dead-centre on the aisle line itself,
-  // not onto either side. See the 16 Sep 2026 decision — confirmed against
-  // two planner-drawn diagrams, not guessed.
+  // When true: needs a Sweetheart Table in the room and splits each table type into left/right pairs; an odd leftover goes on the aisle line (16 Sep 2026 decision).
   balanceAroundSweetheart?: boolean
   /** Translator for the "AutoArrange" namespace (failure reasons are shown to the planner). */
   t: Tr
@@ -77,16 +64,7 @@ export function computeMixCapacity(tableSelections: TableSelection[]): number {
   }, 0)
 }
 
-/**
- * Bounding radius of a table + its full ring of chairs (max chairs, all-sides
- * arrangement), centred on the table. For round tables this is exact — it
- * matches calculateChairPositions' own distanceFromCenter math exactly. For
- * rectangular tables it's a conservative approximation (half-diagonal-based,
- * same "approximation, not exact" trade-off validateFootprint already
- * documents) — a real corner-hugging chair could in theory sit fractionally
- * inside this circle without actually overlapping a neighbour, but never the
- * other way round, so it never under-counts the space a table needs.
- */
+/** Radius of a table plus its full ring of chairs. Exact for round tables; for rectangular ones a conservative half-diagonal approximation (never under-counts the space needed). */
 function getUnitRadiusCm(
   tableWidthCm: number,
   tableDepthCm: number,
@@ -107,15 +85,7 @@ function getExistingObjectRadiusCm(widthCm: number, depthCm: number): number {
   return Math.sqrt((widthCm / 2) ** 2 + (depthCm / 2) ** 2)
 }
 
-/**
- * Rotates a freshly-generated table + its chairs together as one rigid body
- * around the table's own centre — same math as layoutStore's
- * `rotateObjectWithChairs`, reimplemented here as a pure function since this
- * runs before anything reaches the store. Needed because
- * calculateChairPositions (via generateChairObjects) always computes chair
- * positions in the table's *unrotated* local frame — rotation is applied as a
- * separate rigid transform afterwards, everywhere in this codebase.
- */
+/** Rotates a new table and its chairs together around the table centre (same math as layoutStore's `rotateObjectWithChairs`; chair positions are computed unrotated). */
 function rotateUnitRigid(
   table: LayoutObject,
   chairs: LayoutObject[],
@@ -157,14 +127,8 @@ function findSweetheartTable(
 }
 
 /**
- * Direction the couple faces, outward from the table into the room — table
- * centre → chairs, extended, normalised. Prefers the table's actual placed
- * chairs (captures whatever side the planner really put them on, including a
- * manual override via the properties panel's per-side toggles) over the
- * table's rotation, since a planner who nudged the chairs to a different edge
- * clearly meant that as the facing side. Falls back to rotationDeg (using the
- * same default "top" edge the Sweetheart Table's own drop handler forces)
- * only when chairs were skipped entirely.
+ * Direction the couple faces: from the table centre out through its placed chairs (respects manual chair-side overrides),
+ * falling back to rotationDeg with the Sweetheart Table's default "top" edge when no chairs exist.
  */
 function getFacingDirection(sweetheart: LayoutObject, existingObjects: LayoutObject[]): Point2D {
   const chairs = existingObjects.filter((o) => o.isChairFor === sweetheart.id)
@@ -188,20 +152,10 @@ function getFacingDirection(sweetheart: LayoutObject, existingObjects: LayoutObj
 type Site = { center: Point2D; radius: number }
 
 /**
- * Evenly spreads `radii.length` movable sites over `domain` (the free floor
- * area, as grid points) using Lloyd relaxation: every free point is assigned
- * to its nearest site (distance minus the site's radius, so bigger tables
- * claim bigger cells), each movable site then moves to the centre of its own
- * cell, and that repeats until it settles. The result is the "evenly spread
- * out" look — each table sits in the middle of an equally sized patch of
- * floor — rather than a cluster around the room's centre.
- *
- * `fixed` sites (furniture that's already there) never move but still claim
- * their own cells, so new tables spread around them instead of on top of them.
- * `mirror`, when given, adds a reflected twin of every movable site as an
- * extra fixed-for-this-pass site: used for the Sweetheart-balanced layout,
- * where the domain is one side of the aisle and the twins keep that side's
- * tables from crowding the axis.
+ * Spreads movable sites evenly over `domain` (free floor grid points) with Lloyd relaxation: each point goes to its nearest
+ * site (distance minus radius, so bigger tables claim bigger cells), sites move to their cell centres, repeat.
+ * `fixed` sites never move but still claim cells. `mirror` adds a reflected twin of each movable site, which keeps one
+ * side of the aisle from crowding the axis in the Sweetheart-balanced layout.
  */
 function spreadSites(
   domain: Point2D[],
@@ -302,27 +256,10 @@ function distanceToPolygonEdge(p: Point2D, polygon: Point2D[]): number {
 }
 
 /**
- * Adds the requested table mix to the room, evenly spread over the free floor
- * area. All-or-nothing: if any table can't find a valid spot, nothing is placed
- * and the caller gets a reason instead.
- *
- * Without balancing: every table is a site in a Lloyd relaxation over the free
- * floor (see spreadSites), then snapped to the nearest spot where the table and
- * its full ring of chairs really fit (boundary, obstacles, zones, walking
- * clearance, everything already placed).
- *
- * With balancing: the Sweetheart Table's facing direction defines a centre
- * aisle (a line through the table). Each table type's quantity splits into
- * mirrored left/right pairs — the right-hand table is the exact reflection of
- * the left-hand one — spread evenly over the part of the room where both a
- * table and its mirror fit. An odd leftover table sits on the aisle line
- * itself, spaced evenly along it. Everything is still checked against the
- * real footprints, so an asymmetric room (pillars on one side only) just
- * limits where a pair can go.
- *
- * Not a globally optimal packer — a planning aid, in line with the
- * "approximation over exactness where it doesn't matter" trade-offs elsewhere
- * in this file.
+ * Adds the requested tables, evenly spread over the free floor. All-or-nothing: if one can't fit, nothing is placed and a reason is returned.
+ * Without balancing: Lloyd relaxation (spreadSites), then snapped to the nearest spot where the table and its chairs fit.
+ * With balancing: the Sweetheart Table defines a centre aisle; each type splits into mirrored left/right pairs, an odd leftover sits on the aisle.
+ * Everything is checked against real footprints. A planning aid, not an optimal packer.
  */
 export function autoArrangeRoom(params: AutoArrangeParams): AutoArrangeResult {
   const {
@@ -397,10 +334,7 @@ export function autoArrangeRoom(params: AutoArrangeParams): AutoArrangeResult {
   pairUnits.sort(byRadiusDesc)
   centreUnits.sort(byRadiusDesc)
 
-  // Seed the occupied-space list with everything already in the room —
-  // treated as fixed no-go zones; auto-arrange only ever adds, never moves.
-  // This includes the Sweetheart Table itself and its chairs when balancing,
-  // so guest tables never overlap it.
+  // Everything already in the room (including the Sweetheart Table and its chairs when balancing) is a fixed no-go zone; auto-arrange only adds.
   const occupied: Site[] = existingObjects.map((obj) => {
     const item = catalogItemsById.get(obj.catalogItemId)
     return {
@@ -526,10 +460,7 @@ export function autoArrangeRoom(params: AutoArrangeParams): AutoArrangeResult {
   const axisDeg = (Math.atan2(dir.y, dir.x) * 180) / Math.PI
   const mirrorRotation = (rotationDeg: number) => (((2 * axisDeg - rotationDeg) % 360) + 360) % 360
 
-  // 1) Odd leftovers go on the aisle line itself, spaced evenly along it: each
-  //    takes the axis point that is farthest from everything already placed
-  //    (a wall counts as a neighbour at twice its distance, so tables don't
-  //    end up jammed against the far wall).
+  // 1) Odd leftovers go on the aisle line, each at the axis point farthest from everything placed (a wall counts at twice its distance).
   const diag = Math.hypot(bbox.widthCm, bbox.depthCm)
   const axisPoints: Point2D[] = []
   for (let t = -diag; t <= diag; t += SCAN_STEP_CM) {

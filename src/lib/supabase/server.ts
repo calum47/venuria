@@ -2,13 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { REMEMBER_COOKIE, rememberAwareOptions } from './rememberMe'
 
-/**
- * Creates a Supabase client for use inside Server Components / route
- * handlers. Reads the session from the request's cookies (set by the
- * browser client + refreshed by middleware).
- *
- * Must be called fresh per-request — don't cache the returned client.
- */
+/** Server client for Server Components and route handlers; reads the session from cookies. Create it per request, never cache. */
 export async function createClient() {
   const cookieStore = await cookies()
 

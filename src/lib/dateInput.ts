@@ -7,11 +7,7 @@ export function isoToDisplay(iso: string): string {
   return `${d}/${m}/${y}`
 }
 
-/**
- * What a person types → ISO date, or '' when it is not a complete, real date.
- * Day first (Spanish order): 21/05/2027, 1/5/2027, 21-05-2027 and 21.05.2027 all work.
- * A two-digit year is NOT guessed (is "27" 2027 or 1927?) — it is rejected.
- */
+/** Typed date (day first: 21/05/2027, 1/5/2027, 21-05-2027, 21.05.2027) → ISO, or '' if incomplete or not real. Two-digit years are rejected. */
 export function displayToIso(text: string): string {
   const m = /^\s*(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\s*$/.exec(text)
   if (!m) return ''

@@ -21,11 +21,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/**
- * Puts the plan on a white canvas (a JPG has no transparency; transparent pixels would turn black)
- * and adds a white band under it: the team logo bottom left or centre if they set one, and the
- * Venuria mark at the bottom right, always. The band keeps both clear of the plan itself.
- */
+/** Puts the plan on white (a JPG has no transparency) with a band below: team logo bottom left or centre, Venuria mark bottom right. */
 export async function flattenForJpg(shot: HTMLCanvasElement, branding: ExportBranding | null): Promise<HTMLCanvasElement> {
   const teamImg = branding?.team ? await loadImage(branding.team.logo.dataUrl).catch(() => null) : null
   const brandImg = branding?.brand ? await loadImage(branding.brand.dataUrl).catch(() => null) : null

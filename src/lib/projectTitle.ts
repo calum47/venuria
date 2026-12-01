@@ -1,7 +1,4 @@
-/**
- * A project is titled by the couple's names. Projects created before that
- * field existed have none, so the venue name stands in for them.
- */
+/** A project is titled by the couple's names; older projects without them use the venue name. */
 export const MAX_COUPLE_NAMES = 80
 
 export function projectTitle(coupleNames: string | null | undefined, venueName: string): string {

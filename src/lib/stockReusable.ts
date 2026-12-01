@@ -16,11 +16,7 @@ export function outNowByItem(items: DbStockItem[], sales: DbStockSale[]): Map<st
   return out
 }
 
-/**
- * Revenue minus cost. For a reusable sale, only the items that did NOT come
- * back cost anything; until the return is confirmed the cost is not known, so
- * it counts as 0 (the row says "awaiting return").
- */
+/** Revenue minus cost. For a reusable sale only items that did NOT come back cost anything; until the return is confirmed cost counts as 0. */
 export function saleProfit(sale: DbStockSale, item: DbStockItem | undefined): number {
   const revenue = sale.unit_price * sale.qty
   const reusableSale = !!sale.return_confirmed_at || isAwaitingReturn(sale, item)
