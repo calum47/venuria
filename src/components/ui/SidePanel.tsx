@@ -6,7 +6,7 @@ import { useEffect } from 'react'
  * A panel that slides in from the right (full screen on phones). Esc or the backdrop closes it, unless `locked`
  * (e.g. something is being saved). The page behind stays where it was.
  */
-export default function SidePanel({ title, onClose, closeLabel, locked = false, wide = false, children }: { title: string; onClose: () => void; closeLabel: string; locked?: boolean; wide?: boolean; children: React.ReactNode }) {
+export default function SidePanel({ title, onClose, closeLabel, locked = false, wide = false, footer, children }: { title: string; onClose: () => void; closeLabel: string; locked?: boolean; wide?: boolean; /** Stays at the bottom while the content scrolls (Save / Cancel / Delete). */ footer?: React.ReactNode; children: React.ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !locked) onClose()
@@ -23,6 +23,7 @@ export default function SidePanel({ title, onClose, closeLabel, locked = false, 
           <button type="button" onClick={onClose} disabled={locked} aria-label={closeLabel} className="rounded-lg px-2 py-1 text-xl leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">×</button>
         </header>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && <footer className="border-t border-gray-100 bg-white px-5 py-3">{footer}</footer>}
       </aside>
     </div>
   )

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
 import { applyShifts } from '@/lib/dayOf'
+import SidePanel from '@/components/ui/SidePanel'
 import { addDays, todayIso } from '@/lib/projectDates'
 import {
   createBlock,
@@ -25,6 +26,7 @@ import {
   durationLabel,
   formatMin,
   formatRange,
+  instagramHandle,
   isTransportVendor,
   laneLayout,
   parseTime,
@@ -492,6 +494,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           blocks={blocks}
           setBlocks={setBlocks}
           onManageVendors={() => setShowVendors(true)}
+          covered={showVendors}
           onClose={() => setEditing(null)}
         />
       )}
@@ -578,6 +581,8 @@ function BlockPanel(p: {
   blocks: DbTimetableBlock[]
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
   onManageVendors: () => void
+  /** The Vendors dialog is open on top: Esc and the backdrop belong to it. */
+  covered?: boolean
   onClose: () => void
 }) {
   const tr = useTranslations('Timetable')
@@ -595,12 +600,15 @@ function BlockPanel(p: {
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  const transport = isTransportVendor(vendorId, p.vendors, p.categories)
+  const vendor = p.vendors.find((v) => v.id === vendorId)
+
   const save = async () => {
     setError(null)
     if (!title.trim()) return setError(tr('blockNeedsTitle'))
     const t = resolveTimes(start, end, tr, nextDay)
     if (!t.ok) return setError(t.error)
-    const clash = forGuests && !isTransportVendor(vendorId, p.vendors, p.categories) ? guestClash(p.blocks, p.day.id, block?.id ?? null, t.start, t.end) : null
+    const clash = forGuests && !transport ? guestClash(p.blocks, p.day.id, block?.id ?? null, t.start, t.end) : null
     if (clash) return setError(tr('guestOverlap', { a: title.trim(), b: clash.title, range: formatRange(clash.start_min, clash.end_min) }))
     setBusy(true)
     try {
@@ -642,96 +650,128 @@ function BlockPanel(p: {
     }
   }
 
-  const label = 'block text-xs font-medium text-gray-600 mb-1'
   const parsed = resolveTimes(start, end, tr, nextDay)
   // Typed an early-morning start without "+1": probably meant after midnight.
   const startClock = parseTime(start)
   const suggestNextDay = !nextDay && startClock !== null && startClock < 6 * 60
+  const timeInput = 'w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-center text-lg tabular-nums text-gray-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100'
+
+  const footer = (
+    <div className="flex items-center gap-2">
+      {block &&
+        (confirmDelete ? (
+          <>
+            <button type="button" onClick={remove} disabled={busy} className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700 disabled:opacity-50">{tr('confirmDelete')}</button>
+            <button type="button" onClick={() => setConfirmDelete(false)} disabled={busy} className={linkBtn}>{tr('cancel')}</button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy} className="rounded-lg px-2 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">{tr('delete')}</button>
+        ))}
+      <span className="flex-1" />
+      {!confirmDelete && (
+        <>
+          <button type="button" onClick={p.onClose} disabled={busy} className={linkBtn}>{tr('cancel')}</button>
+          <button type="button" onClick={save} disabled={busy} className={btnPrimary + ' px-4'}>{block ? tr('save') : tr('addBlockBtn')}</button>
+        </>
+      )}
+    </div>
+  )
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/20" onClick={p.onClose}>
-      <aside
-        role="dialog"
-        aria-label={block ? tr('editBlock') : tr('newBlock')}
-        className="h-full w-full max-w-sm space-y-4 overflow-y-auto bg-white p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium text-gray-900">{block ? tr('editBlock') : tr('newBlock')}</h2>
-          <button type="button" onClick={p.onClose} className={btn} aria-label={tr('close')}>✕</button>
-        </div>
-
+    <SidePanel title={block ? tr('editBlock') : tr('newBlock')} onClose={p.onClose} closeLabel={tr('close')} locked={busy || p.covered} footer={footer}>
+      <div className="space-y-5">
         <div>
-          <label className={label} htmlFor="tb-title">{tr('title')}</label>
-          <input id="tb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={tr('titlePlaceholder')} className={input + ' w-full'} autoFocus />
+          <label className={fieldLabel} htmlFor="tb-title">{tr('title')}</label>
+          <input id="tb-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={tr('titlePlaceholder')} className={field + ' text-base'} autoFocus />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={label} htmlFor="tb-start">{tr('start')}</label>
-            <input id="tb-start" value={start} onChange={(e) => setStart(e.target.value)} placeholder="18:00" className={input + ' w-full'} />
-            <label className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-600" title={tr('nextDayHelp')}>
-              <input type="checkbox" checked={nextDay} onChange={(e) => setNextDay(e.target.checked)} />
-              <span className={`rounded px-1 font-medium ${nextDay ? 'bg-brand-100 text-brand-800' : 'bg-gray-100 text-gray-600'}`}>+1</span>
+        <section className="rounded-2xl bg-gray-50 p-3.5">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+            <div>
+              <label className={fieldLabel} htmlFor="tb-start">{tr('start')}</label>
+              <input id="tb-start" value={start} onChange={(e) => setStart(e.target.value)} inputMode="numeric" placeholder="18:00" className={timeInput} />
+            </div>
+            <span className="pb-2.5 text-gray-400" aria-hidden>→</span>
+            <div>
+              <label className={fieldLabel} htmlFor="tb-end">{tr('end')}</label>
+              <input id="tb-end" value={end} onChange={(e) => setEnd(e.target.value)} inputMode="numeric" placeholder="19:00" className={timeInput} />
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className={`rounded-full px-2.5 py-1 text-xs ${parsed.ok ? 'bg-white text-gray-700 ring-1 ring-gray-200' : 'bg-red-50 text-red-700'}`}>
+              {parsed.ok ? tr('rangeDuration', { range: formatRange(parsed.start, parsed.end), duration: durationLabel(parsed.start, parsed.end) }) : parsed.error}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={nextDay}
+              onClick={() => setNextDay((n) => !n)}
+              title={tr('nextDayHelp')}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${nextDay ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 ring-1 ring-gray-200 hover:ring-gray-300'}`}
+            >
+              <span className="font-semibold">+1</span>
               {tr('nextDay')}
-            </label>
+            </button>
           </div>
-          <div>
-            <label className={label} htmlFor="tb-end">{tr('end')}</label>
-            <input id="tb-end" value={end} onChange={(e) => setEnd(e.target.value)} placeholder="19:00" className={input + ' w-full'} />
-          </div>
-        </div>
-        <p className="text-xs text-gray-500">
-          {parsed.ok ? tr('rangeDuration', { range: formatRange(parsed.start, parsed.end), duration: durationLabel(parsed.start, parsed.end) }) : parsed.error}
-          {parsed.ok && parsed.end >= 1440 ? tr('afterMidnightNote') : ''}
-        </p>
-        {suggestNextDay && <p className="text-xs text-amber-700">{tr('nextDaySuggest', { time: start.trim() })}</p>}
+          {parsed.ok && parsed.end >= 1440 && <p className="mt-2 text-xs text-gray-500">{tr('afterMidnightNote').replace(/^\s*·\s*/, '')}</p>}
+          {suggestNextDay && <p className="mt-2 text-xs text-amber-700">{tr('nextDaySuggest', { time: start.trim() })}</p>}
+        </section>
 
         <div>
-          <label className={label} htmlFor="tb-vendor">{tr('vendor')}</label>
-          <div className="flex gap-1.5">
-            <select id="tb-vendor" value={vendorId} onChange={(e) => setVendorId(e.target.value)} className={input + ' min-w-0 flex-1'}>
+          <div className="mb-1 flex items-baseline justify-between">
+            <label className={fieldLabel + ' mb-0'} htmlFor="tb-vendor">{tr('vendor')}</label>
+            <button type="button" onClick={p.onManageVendors} className="text-xs text-brand-700 hover:underline">{tr('editVendors')}</button>
+          </div>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full ring-1 ring-black/10" style={{ background: vendor?.colour ?? 'transparent' }} aria-hidden />
+            <select id="tb-vendor" value={vendorId} onChange={(e) => setVendorId(e.target.value)} className={field + ' pl-8'}>
               <option value="">{tr('noVendor')}</option>
               {p.vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <button type="button" onClick={p.onManageVendors} className={btn}>{tr('manage')}</button>
           </div>
+          {transport && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-500">
+              <BusIcon />
+              {tr('transportNote')}
+            </p>
+          )}
         </div>
 
         <div>
-          <label className={label} htmlFor="tb-person">{tr('personInCharge')}</label>
-          <input id="tb-person" value={person} onChange={(e) => setPerson(e.target.value)} maxLength={120} className={input + ' w-full'} />
+          <label className={fieldLabel} htmlFor="tb-person">{tr('personInCharge')}</label>
+          <input id="tb-person" value={person} onChange={(e) => setPerson(e.target.value)} maxLength={120} className={field} />
         </div>
 
         <div>
-          <label className={label} htmlFor="tb-notes">{tr('notes')}</label>
-          <textarea id="tb-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} rows={3} className={input + ' w-full'} />
+          <label className={fieldLabel} htmlFor="tb-notes">{tr('notes')}</label>
+          <textarea id="tb-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} rows={3} className={field} />
         </div>
 
-        <label className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${forGuests ? 'border-brand-200 bg-brand-50' : 'border-gray-200'}`}>
-          <input type="checkbox" checked={forGuests} onChange={(e) => setForGuests(e.target.checked)} className="mt-0.5" />
-          <span>
-            <span className="font-medium text-gray-900">{tr('guestsTick')}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={forGuests}
+          onClick={() => setForGuests((g) => !g)}
+          className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors ${forGuests ? 'border-brand-200 bg-brand-50' : 'border-gray-200 hover:bg-gray-50'}`}
+        >
+          <span className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${forGuests ? 'bg-brand-600' : 'bg-gray-300'}`} aria-hidden>
+            <span className={`absolute h-4 w-4 rounded-full bg-white shadow transition-transform ${forGuests ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-gray-900">{tr('guestsSwitch')}</span>
             <span className="block text-xs text-gray-500">{tr('guestsTickHelp')}</span>
           </span>
-        </label>
+        </button>
 
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={save} disabled={busy} className={btnPrimary}>{block ? tr('save') : tr('addBlockBtn')}</button>
-          <button type="button" onClick={p.onClose} className={btn}>{tr('cancel')}</button>
-          <span className="flex-1" />
-          {block && (confirmDelete ? (
-            <button type="button" onClick={remove} disabled={busy} className={btn + ' border-red-300 text-red-700'}>{tr('confirmDelete')}</button>
-          ) : (
-            <button type="button" onClick={() => setConfirmDelete(true)} className={btn}>{tr('delete')}</button>
-          ))}
-        </div>
-      </aside>
-    </div>
+        {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      </div>
+    </SidePanel>
   )
 }
+
+const field = 'w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-gray-50 disabled:text-gray-500'
+const fieldLabel = 'mb-1 block text-xs font-medium text-gray-600'
+const linkBtn = 'rounded-lg px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 disabled:opacity-50'
 
 /** "18:00" for the editor fields (no "(+1)" suffix, so it round-trips through parseTime). */
 function formatClock(min: number): string {
@@ -740,6 +780,9 @@ function formatClock(min: number): string {
 }
 
 // ── Vendor manager ───────────────────────────────────────────────────────────
+
+/** Colours offered first; any other colour is still one click away. */
+const VENDOR_SWATCHES = ['#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f97316', '#f59e0b', '#84cc16', '#22c55e', '#14b8a6', '#0ea5e9', '#64748b']
 
 const EMPTY_VENDOR: VendorInput = { name: '', colour: '#6366f1', contact_name: null, phone: null, email: null, instagram: null, notes: null, category_id: null }
 
@@ -754,67 +797,74 @@ function VendorManager(p: {
   const tr = useTranslations('Timetable')
   const [editingId, setEditingId] = useState<string | 'new' | null>(p.vendors.length === 0 ? 'new' : null)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const { onClose } = p
 
+  // Esc steps back from a vendor to the list, then closes.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && p.onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (editingId !== null && p.vendors.length > 0) {
+        setEditingId(null)
+        setError(null)
+      } else onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [p])
+  }, [editingId, onClose, p.vendors.length])
+
+  const open = (id: string | 'new') => {
+    setError(null)
+    setEditingId(id)
+  }
+  const back = () => {
+    setError(null)
+    setEditingId(null)
+  }
+
+  const editing = editingId && editingId !== 'new' ? p.vendors.find((v) => v.id === editingId) ?? null : null
+  const catName = (id: string | null) => (id ? p.categories.find((c) => c.id === id)?.name ?? null : null)
+
+  // The list, grouped by category (categories in the team's order, uncategorised last), filtered by the search.
+  const q = query.trim().toLowerCase()
+  const shown = q
+    ? p.vendors.filter((v) => [v.name, v.contact_name, catName(v.category_id)].some((s) => s?.toLowerCase().includes(q)))
+    : p.vendors
+  const groups: { key: string; label: string | null; vendors: DbTeamVendor[] }[] = []
+  if (p.categories.length > 0) {
+    for (const c of p.categories) {
+      const vs = shown.filter((v) => v.category_id === c.id)
+      if (vs.length > 0) groups.push({ key: c.id, label: c.name, vendors: vs })
+    }
+    const rest = shown.filter((v) => !v.category_id || !p.categories.some((c) => c.id === v.category_id))
+    if (rest.length > 0) groups.push({ key: 'none', label: groups.length > 0 ? tr('vendorNoCategory') : null, vendors: rest })
+  } else if (shown.length > 0) {
+    groups.push({ key: 'all', label: null, vendors: shown })
+  }
+
+  const inForm = editingId !== null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={p.onClose}>
-      <div role="dialog" aria-label={tr('vendors')} className="max-h-[85vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium text-gray-900">{tr('vendors')}</h2>
-          <button type="button" onClick={p.onClose} className={btn} aria-label={tr('close')}>✕</button>
-        </div>
-        <p className="text-xs text-gray-500">{tr('vendorsShared')}</p>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-
-        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
-          {p.vendors.map((v) => (
-            <li key={v.id} className="p-2">
-              {editingId === v.id ? (
-                <VendorForm
-                  key={v.id}
-                  categories={p.categories}
-                  linked={!!v.rental_company_id}
-                  initial={toInput(v)}
-                  submitLabel={tr('save')}
-                  onCancel={() => setEditingId(null)}
-                  onSubmit={async (input) => {
-                    const saved = await updateVendor(v.id, input)
-                    p.setVendors((prev) => prev.map((x) => (x.id === saved.id ? saved : x)).sort(byName))
-                    setEditingId(null)
-                  }}
-                  onDelete={async () => {
-                    await deleteVendor(v.id)
-                    p.setVendors((prev) => prev.filter((x) => x.id !== v.id))
-                    // The database untags the blocks (on delete set null); mirror that here.
-                    p.setBlocks((prev) => prev.map((b) => (b.vendor_id === v.id ? { ...b, vendor_id: null } : b)))
-                    setEditingId(null)
-                  }}
-                  setError={setError}
-                />
-              ) : (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="inline-block h-3 w-3 shrink-0 rounded-full" style={{ background: v.colour }} />
-                  <span className="min-w-0 flex-1 truncate text-gray-900">{v.name}</span>
-                  {v.rental_company_id && <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] text-brand-800" title={tr('linkedVendorHint')}>{tr('linkedVendor')}</span>}
-                  <button type="button" onClick={() => { setError(null); setEditingId(v.id) }} className={btn}>{tr('edit')}</button>
-                </div>
-              )}
-            </li>
-          ))}
-          {p.vendors.length === 0 && <li className="p-3 text-sm text-gray-500">{tr('noVendorsYet')}</li>}
-        </ul>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/30 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={tr('vendors')} className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <header className="flex items-center gap-2 border-b border-gray-100 px-5 py-3">
+          {inForm && p.vendors.length > 0 && (
+            <button type="button" onClick={back} aria-label={tr('backToVendors')} title={tr('backToVendors')} className="-ml-2 rounded-lg px-2 py-1 text-lg leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-800">←</button>
+          )}
+          {editing && <span className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: editing.colour }} aria-hidden />}
+          <h2 className="min-w-0 flex-1 truncate text-xl text-gray-900">{editingId === 'new' ? tr('newVendorTitle') : editing ? editing.name : tr('vendors')}</h2>
+          {!inForm && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs tabular-nums text-gray-600">{p.vendors.length}</span>}
+          <button type="button" onClick={onClose} aria-label={tr('close')} className="rounded-lg px-2 py-1 text-xl leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-700">×</button>
+        </header>
 
         {editingId === 'new' ? (
           <VendorForm
+            key="new"
             categories={p.categories}
             initial={EMPTY_VENDOR}
             submitLabel={tr('addVendor')}
-            onCancel={() => setEditingId(null)}
+            error={error}
+            onCancel={p.vendors.length > 0 ? back : onClose}
             onSubmit={async (input) => {
               const created = await createVendor(p.teamId, input)
               p.setVendors((prev) => [...prev, created].sort(byName))
@@ -822,8 +872,74 @@ function VendorManager(p: {
             }}
             setError={setError}
           />
+        ) : editing ? (
+          <VendorForm
+            key={editing.id}
+            categories={p.categories}
+            linked={!!editing.rental_company_id}
+            initial={toInput(editing)}
+            submitLabel={tr('save')}
+            error={error}
+            onCancel={back}
+            onSubmit={async (input) => {
+              const saved = await updateVendor(editing.id, input)
+              p.setVendors((prev) => prev.map((x) => (x.id === saved.id ? saved : x)).sort(byName))
+              setEditingId(null)
+            }}
+            onDelete={async () => {
+              await deleteVendor(editing.id)
+              p.setVendors((prev) => prev.filter((x) => x.id !== editing.id))
+              // The database untags the blocks (on delete set null); mirror that here.
+              p.setBlocks((prev) => prev.map((b) => (b.vendor_id === editing.id ? { ...b, vendor_id: null } : b)))
+              setEditingId(null)
+            }}
+            setError={setError}
+          />
         ) : (
-          <button type="button" onClick={() => { setError(null); setEditingId('new') }} className={btn}>{tr('newVendor')}</button>
+          <>
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              <p className="text-xs text-gray-500">{tr('vendorsShared')}</p>
+              {p.vendors.length > 6 && (
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={tr('searchVendors')}
+                  aria-label={tr('searchVendors')}
+                  className={field + ' mt-3'}
+                />
+              )}
+              {groups.length === 0 && <p className="mt-4 rounded-xl bg-gray-50 px-3 py-6 text-center text-sm text-gray-500">{q ? tr('noVendorsMatch') : tr('noVendorsYet')}</p>}
+              {groups.map((g) => (
+                <section key={g.key} className="mt-4">
+                  {g.label && <h3 className="mb-1 px-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">{g.label}</h3>}
+                  <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200">
+                    {g.vendors.map((v) => {
+                      const meta = [v.contact_name, v.phone, instagramHandle(v.instagram)].filter(Boolean).join(' · ')
+                      return (
+                        <li key={v.id}>
+                          <button type="button" onClick={() => open(v.id)} className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-gray-50">
+                            <span className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-black/10" style={{ background: v.colour }} aria-hidden />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-2">
+                                <span className="truncate text-sm text-gray-900">{v.name}</span>
+                                {v.rental_company_id && <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] text-brand-800" title={tr('linkedVendorHint')}>{tr('linkedVendor')}</span>}
+                              </span>
+                              {meta && <span className="block truncate text-xs text-gray-500">{meta}</span>}
+                            </span>
+                            <span className="shrink-0 text-xs text-gray-400 group-hover:text-gray-700">{tr('edit')}</span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            <footer className="flex items-center border-t border-gray-100 px-5 py-3">
+              <button type="button" onClick={() => open('new')} className={btnPrimary}>{tr('newVendor')}</button>
+            </footer>
+          </>
         )}
       </div>
     </div>
@@ -843,6 +959,7 @@ function VendorForm(p: {
   linked?: boolean
   initial: VendorInput
   submitLabel: string
+  error: string | null
   onSubmit: (input: VendorInput) => Promise<void>
   onCancel: () => void
   onDelete?: () => Promise<void>
@@ -858,6 +975,7 @@ function VendorForm(p: {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }))
   const nul = (s: string) => s.trim() || null
+  const custom = !VENDOR_SWATCHES.includes(f.colour.toLowerCase())
 
   const guard = async (fn: () => Promise<void>) => {
     p.setError(null)
@@ -881,36 +999,100 @@ function VendorForm(p: {
     })
 
   return (
-    <div className="space-y-2 text-sm">
-      {p.linked && <p className="rounded-lg bg-brand-50 px-2 py-1.5 text-xs text-brand-800">{tr('linkedVendorHint')}</p>}
-      <div className="flex gap-2">
-        <input value={f.name} onChange={set('name')} disabled={p.linked} maxLength={80} placeholder={tr('vendorName')} aria-label={tr('vendorName')} className={input + ' min-w-0 flex-1'} />
-        <input type="color" value={f.colour} onChange={set('colour')} aria-label={tr('vendorColour')} className="h-8 w-10 cursor-pointer rounded-lg border border-gray-300 bg-white p-0.5" />
+    <>
+      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        {p.linked && <p className="rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">{tr('linkedVendorHint')}</p>}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className={fieldLabel} htmlFor="vf-name">{tr('vendorName')}</label>
+            <input id="vf-name" value={f.name} onChange={set('name')} disabled={p.linked} maxLength={80} className={field} autoFocus={!p.linked} />
+          </div>
+          <div>
+            <label className={fieldLabel} htmlFor="vf-cat">{tr('vendorCategory')}</label>
+            <select id="vf-cat" value={f.category_id} onChange={set('category_id')} className={field}>
+              <option value="">{tr('vendorNoCategory')}</option>
+              {p.categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <span className={fieldLabel}>{tr('vendorColour')}</span>
+          <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={tr('vendorColour')}>
+            {VENDOR_SWATCHES.map((c) => {
+              const on = f.colour.toLowerCase() === c
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={c}
+                  onClick={() => setF((x) => ({ ...x, colour: c }))}
+                  className={`h-7 w-7 rounded-full transition-transform hover:scale-110 ${on ? 'ring-2 ring-gray-900 ring-offset-2' : ''}`}
+                  style={{ background: c }}
+                />
+              )
+            })}
+            <label
+              title={tr('customColour')}
+              className={`relative flex h-7 w-7 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-gray-400 text-xs text-gray-500 hover:border-gray-600 ${custom ? 'ring-2 ring-gray-900 ring-offset-2' : ''}`}
+              style={custom ? { background: f.colour, borderStyle: 'solid' } : undefined}
+            >
+              {!custom && '+'}
+              <input type="color" value={f.colour} onChange={set('colour')} aria-label={tr('customColour')} className="absolute inset-0 cursor-pointer opacity-0" />
+            </label>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend className="mb-2 text-[11px] font-medium uppercase tracking-wide text-gray-400">{tr('contactSection')}</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={fieldLabel} htmlFor="vf-contact">{tr('contactName')}</label>
+              <input id="vf-contact" value={f.contact_name} onChange={set('contact_name')} disabled={p.linked} maxLength={120} className={field} />
+            </div>
+            <div>
+              <label className={fieldLabel} htmlFor="vf-phone">{tr('phone')}</label>
+              <input id="vf-phone" type="tel" value={f.phone} onChange={set('phone')} disabled={p.linked} maxLength={40} className={field} />
+            </div>
+            <div>
+              <label className={fieldLabel} htmlFor="vf-email">{tr('email')}</label>
+              <input id="vf-email" type="email" value={f.email} onChange={set('email')} disabled={p.linked} maxLength={120} className={field} />
+            </div>
+            <div>
+              <label className={fieldLabel} htmlFor="vf-ig">{tr('instagram')}</label>
+              <input id="vf-ig" value={f.instagram} onChange={set('instagram')} disabled={p.linked} maxLength={60} placeholder="@handle" className={field} />
+            </div>
+          </div>
+        </fieldset>
+
+        <div>
+          <label className={fieldLabel} htmlFor="vf-notes">{tr('vendorNotes')}</label>
+          <textarea id="vf-notes" value={f.notes} onChange={set('notes')} maxLength={500} rows={3} className={field} />
+        </div>
+
+        {p.error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{p.error}</p>}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <input value={f.contact_name} onChange={set('contact_name')} disabled={p.linked} maxLength={120} placeholder={tr('contactName')} aria-label={tr('contactName')} className={input} />
-        <input value={f.phone} onChange={set('phone')} disabled={p.linked} maxLength={40} placeholder={tr('phone')} aria-label={tr('phone')} className={input} />
-        <input value={f.email} onChange={set('email')} disabled={p.linked} maxLength={120} placeholder={tr('email')} aria-label={tr('email')} className={input} />
-        <input value={f.instagram} onChange={set('instagram')} disabled={p.linked} maxLength={60} placeholder={tr('instagramHandle')} aria-label={tr('instagram')} className={input} />
-      </div>
-      <select value={f.category_id} onChange={set('category_id')} aria-label={tr('vendorCategory')} className={input + ' w-full'}>
-        <option value="">{tr('vendorNoCategory')}</option>
-        {p.categories.map((c) => (
-          <option key={c.id} value={c.id}>{c.name}</option>
-        ))}
-      </select>
-      <textarea value={f.notes} onChange={set('notes')} maxLength={500} rows={2} placeholder={tr('vendorNotes')} aria-label={tr('vendorNotes')} className={input + ' w-full'} />
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={submit} disabled={busy} className={btnPrimary}>{p.submitLabel}</button>
-        <button type="button" onClick={p.onCancel} disabled={busy} className={btn}>{tr('cancel')}</button>
+
+      <footer className="flex items-center gap-2 border-t border-gray-100 px-5 py-3">
+        {p.onDelete &&
+          (confirmDelete ? (
+            <>
+              <button type="button" disabled={busy} onClick={() => guard(p.onDelete!)} className="rounded-lg bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700 disabled:opacity-50">{tr('confirmDelete')}</button>
+              <span className="text-xs text-gray-500">{tr('deleteKeepsBlocks')}</span>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy} className="rounded-lg px-2 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">{tr('delete')}</button>
+          ))}
         <span className="flex-1" />
-        {p.onDelete && (confirmDelete ? (
-          <button type="button" disabled={busy} onClick={() => guard(p.onDelete!)} className={btn + ' border-red-300 text-red-700'} title={tr('deleteKeepsBlocks')}>{tr('confirmDelete')}</button>
-        ) : (
-          <button type="button" onClick={() => setConfirmDelete(true)} className={btn}>{tr('delete')}</button>
-        ))}
-      </div>
-    </div>
+        <button type="button" onClick={confirmDelete ? () => setConfirmDelete(false) : p.onCancel} disabled={busy} className={linkBtn}>{tr('cancel')}</button>
+        {!confirmDelete && <button type="button" onClick={submit} disabled={busy} className={btnPrimary + ' px-4'}>{p.submitLabel}</button>}
+      </footer>
+    </>
   )
 }
 

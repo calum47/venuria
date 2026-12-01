@@ -115,7 +115,8 @@
     "task_updated": "New update",
     "task_overdue": "Overdue",
     "task_today": "Due today",
-    "task_needs_owner": "Needs a new owner"
+    "task_needs_owner": "Needs a new owner",
+    "howItWorks": "How notifications work"
   },
   "Dates": {
     "today": "Today",
@@ -1463,7 +1464,6 @@
     "afterMidnightNote": " · an end before the start means after midnight",
     "vendor": "Vendor",
     "noVendor": "No vendor",
-    "manage": "Manage…",
     "personInCharge": "Person in charge (optional)",
     "notes": "Notes",
     "save": "Save",
@@ -1482,7 +1482,6 @@
     "contactName": "Contact name",
     "phone": "Phone",
     "email": "Email",
-    "instagramHandle": "Instagram (@handle)",
     "instagram": "Instagram",
     "vendorNotes": "Notes",
     "deleteKeepsBlocks": "Blocks keep their times and just lose the vendor tag",
@@ -1515,7 +1514,16 @@
     "zoom": "Zoom",
     "zoom_compact": "Compact",
     "zoom_normal": "Normal",
-    "zoom_large": "Large"
+    "zoom_large": "Large",
+    "editVendors": "Edit vendors",
+    "transportNote": "Transport: can overlap other items guests see.",
+    "guestsSwitch": "Show on the guests’ schedule",
+    "backToVendors": "Back to vendors",
+    "newVendorTitle": "New vendor",
+    "searchVendors": "Search vendors",
+    "noVendorsMatch": "No vendor matches that search.",
+    "customColour": "Other colour",
+    "contactSection": "Contact"
   },
   "Editor": {
     "loadingProject": "Loading project...",

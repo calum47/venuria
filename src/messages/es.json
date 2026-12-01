@@ -115,7 +115,8 @@
     "task_updated": "Novedad",
     "task_overdue": "Vencida",
     "task_today": "Vence hoy",
-    "task_needs_owner": "Necesita responsable"
+    "task_needs_owner": "Necesita responsable",
+    "howItWorks": "Cómo funcionan las notificaciones"
   },
   "Dates": {
     "today": "Hoy",
@@ -1463,7 +1464,6 @@
     "afterMidnightNote": " · un fin anterior al inicio significa pasada la medianoche",
     "vendor": "Proveedor",
     "noVendor": "Sin proveedor",
-    "manage": "Gestionar…",
     "personInCharge": "Persona responsable (opcional)",
     "notes": "Notas",
     "save": "Guardar",
@@ -1482,7 +1482,6 @@
     "contactName": "Nombre de contacto",
     "phone": "Teléfono",
     "email": "Correo electrónico",
-    "instagramHandle": "Instagram (@usuario)",
     "instagram": "Instagram",
     "vendorNotes": "Notas",
     "deleteKeepsBlocks": "Los bloques conservan sus horas y solo pierden la etiqueta del proveedor",
@@ -1515,7 +1514,16 @@
     "zoom": "Zoom",
     "zoom_compact": "Compacto",
     "zoom_normal": "Normal",
-    "zoom_large": "Grande"
+    "zoom_large": "Grande",
+    "editVendors": "Editar proveedores",
+    "transportNote": "Transporte: puede solaparse con otros momentos que ven los invitados.",
+    "guestsSwitch": "Mostrar en el horario de los invitados",
+    "backToVendors": "Volver a proveedores",
+    "newVendorTitle": "Nuevo proveedor",
+    "searchVendors": "Buscar proveedores",
+    "noVendorsMatch": "Ningún proveedor coincide con la búsqueda.",
+    "customColour": "Otro color",
+    "contactSection": "Contacto"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto...",

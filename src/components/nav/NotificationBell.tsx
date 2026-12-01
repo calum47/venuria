@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
@@ -9,7 +8,7 @@ import { getBell, markPaymentsSeen } from '@/app/planner/notificationActions'
 import { BELL_REFRESH_EVENT, EMPTY_BELL, paymentWhen, type BellData } from '@/lib/notifications'
 import { formatMoney } from '@/lib/payments'
 import { formatDate } from '@/lib/projectDates'
-import { BellButton, BellEmpty, BellPanel, BellSection, bellItemCls } from './BellParts'
+import { BellButton, BellEmpty, BellItem, BellPanel, BellPill, BellSection } from './BellParts'
 
 const POLL_MS = 120_000
 
@@ -77,6 +76,7 @@ export default function NotificationBell() {
     }
   }
 
+  const close = () => setOpen(false)
   const total = bell.reviews.length + bell.payments.length + bell.vendorDocs.length + bell.vendorNotes.length + (bell.coupleProofs?.length ?? 0) + (bell.tasks?.length ?? 0)
 
   return (
@@ -84,88 +84,67 @@ export default function NotificationBell() {
       <BellButton count={bell.unseen} label={bell.unseen > 0 ? t('ariaNew', { count: bell.unseen }) : t('aria')} expanded={open} onClick={toggle} />
 
       {open && (
-        <BellPanel title={t('aria')} hint={total > 0 ? t('footer') : undefined}>
+        <BellPanel title={t('aria')} count={total} hint={total > 0 ? t('footer') : undefined} infoLabel={t('howItWorks')}>
           {total === 0 ? (
             <BellEmpty>{t('empty')}</BellEmpty>
           ) : (
             <>
               {bell.reviews.length > 0 && (
-                <BellSection title={t('rsvpsToReview')}>
+                <BellSection title={t('rsvpsToReview')} count={bell.reviews.length}>
                   {bell.reviews.map((r) => (
-                    <li key={r.projectId}>
-                      <Link href={`/planner/projects/${r.projectId}/guests`} onClick={() => setOpen(false)} className={bellItemCls}>
-                        <span className="font-medium text-gray-900">{t('guestsToReview', { count: r.count })}</span>
-                        <span className="block text-xs text-gray-500">{r.projectLabel}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </BellSection>
-              )}
-              {(bell.vendorDocs.length > 0 || bell.vendorNotes.length > 0) && (
-                <BellSection title={t('vendorGroup')}>
-                  {bell.vendorDocs.map((d) => (
-                    <li key={d.docId}>
-                      <Link href={`/planner/projects/${d.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
-                        <span className="block truncate font-medium text-gray-900">{t('vendorSent', { vendor: d.vendorName || '—', label: d.label })}</span>
-                        <span className="block text-xs text-gray-500">
-                          {tp(`docKind_${d.docKind}` as 'docKind_other')}{d.version > 1 ? ` · v${d.version}` : ''} · {d.projectLabel}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                  {bell.vendorNotes.map((n) => (
-                    <li key={n.threadId}>
-                      <Link href={`/planner/projects/${n.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
-                        <span className="block truncate font-medium text-gray-900">{t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })}</span>
-                        <span className="block text-xs text-gray-500">{n.title} · {n.projectLabel}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </BellSection>
-              )}
-              {(bell.tasks?.length ?? 0) > 0 && (
-                <BellSection title={t('tasksGroup')}>
-                  {bell.tasks!.map((x) => (
-                    <li key={`${x.kind}:${x.taskId}`}>
-                      <Link href={`/planner/projects/${x.projectId}/tasks?task=${x.taskId}`} onClick={() => setOpen(false)} className={bellItemCls}>
-                        <span className="block truncate font-medium text-gray-900">{x.title}</span>
-                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2">
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] ${x.kind === 'overdue' || x.kind === 'needs_owner' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>{t(`task_${x.kind}`)}</span>
-                          <span className="text-xs text-gray-500">{x.projectLabel}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </BellSection>
-              )}
-              {(bell.coupleProofs?.length ?? 0) > 0 && (
-                <BellSection title={t('coupleGroup')}>
-                  {bell.coupleProofs!.map((p) => (
-                    <li key={p.paymentId}>
-                      <Link href={`/planner/projects/${p.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
-                        <span className="block truncate font-medium text-gray-900">{t('coupleProof', { vendor: p.vendorName, label: p.label })}</span>
-                        <span className="block text-xs text-gray-500">{p.projectLabel}</span>
-                      </Link>
-                    </li>
+                    <BellItem key={r.projectId} href={`/planner/projects/${r.projectId}/guests`} onNavigate={close} icon="guests" title={t('guestsToReview', { count: r.count })} project={r.projectLabel} />
                   ))}
                 </BellSection>
               )}
               {bell.payments.length > 0 && (
-                <BellSection title={t('payments')}>
+                <BellSection title={t('payments')} count={bell.payments.length}>
                   {bell.payments.map((p) => (
-                    <li key={p.paymentId}>
-                      <Link href={`/planner/projects/${p.projectId}/payments`} onClick={() => setOpen(false)} className={bellItemCls}>
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="truncate font-medium text-gray-900">{p.vendorName} · {p.label}</span>
-                          <span className="shrink-0 tabular-nums text-gray-900">{formatMoney(p.amount, bell.currency, locale)}</span>
-                        </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] ${p.daysLeft < 0 ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>{paymentWhen(p.daysLeft, t)}</span>
-                          <span className="text-xs text-gray-500">{formatDate(p.dueDate, locale)}</span>
-                        </span>
-                        <span className="mt-0.5 block text-xs text-gray-400">{p.projectLabel}</span>
-                      </Link>
-                    </li>
+                    <BellItem
+                      key={p.paymentId}
+                      href={`/planner/projects/${p.projectId}/payments`}
+                      onNavigate={close}
+                      icon="payment"
+                      tone={p.daysLeft < 0 ? 'red' : 'amber'}
+                      title={`${p.vendorName} · ${p.label}`}
+                      right={formatMoney(p.amount, bell.currency, locale)}
+                      project={p.projectLabel}
+                    >
+                      <BellPill tone={p.daysLeft < 0 ? 'red' : 'amber'}>{paymentWhen(p.daysLeft, t)}</BellPill>
+                      <span>{formatDate(p.dueDate, locale)}</span>
+                    </BellItem>
+                  ))}
+                </BellSection>
+              )}
+              {(bell.tasks?.length ?? 0) > 0 && (
+                <BellSection title={t('tasksGroup')} count={bell.tasks!.length}>
+                  {bell.tasks!.map((x) => {
+                    const tone = x.kind === 'overdue' || x.kind === 'needs_owner' ? 'red' : x.kind === 'today' ? 'amber' : 'brand'
+                    return (
+                      <BellItem key={`${x.kind}:${x.taskId}`} href={`/planner/projects/${x.projectId}/tasks?task=${x.taskId}`} onNavigate={close} icon="task" tone={tone} title={x.title} project={x.projectLabel}>
+                        <BellPill tone={tone}>{t(`task_${x.kind}`)}</BellPill>
+                      </BellItem>
+                    )
+                  })}
+                </BellSection>
+              )}
+              {(bell.vendorDocs.length > 0 || bell.vendorNotes.length > 0) && (
+                <BellSection title={t('vendorGroup')} count={bell.vendorDocs.length + bell.vendorNotes.length}>
+                  {bell.vendorDocs.map((d) => (
+                    <BellItem key={d.docId} href={`/planner/projects/${d.projectId}/payments`} onNavigate={close} icon="file" title={t('vendorSent', { vendor: d.vendorName || '—', label: d.label })} project={d.projectLabel}>
+                      <span>{tp(`docKind_${d.docKind}` as 'docKind_other')}{d.version > 1 ? ` · v${d.version}` : ''}</span>
+                    </BellItem>
+                  ))}
+                  {bell.vendorNotes.map((n) => (
+                    <BellItem key={n.threadId} href={`/planner/projects/${n.projectId}/payments`} onNavigate={close} icon="note" title={t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })} project={n.projectLabel}>
+                      <span className="truncate">{n.title}</span>
+                    </BellItem>
+                  ))}
+                </BellSection>
+              )}
+              {(bell.coupleProofs?.length ?? 0) > 0 && (
+                <BellSection title={t('coupleGroup')} count={bell.coupleProofs!.length}>
+                  {bell.coupleProofs!.map((p) => (
+                    <BellItem key={p.paymentId} href={`/planner/projects/${p.projectId}/payments`} onNavigate={close} icon="proof" title={t('coupleProof', { vendor: p.vendorName, label: p.label })} project={p.projectLabel} />
                   ))}
                 </BellSection>
               )}
