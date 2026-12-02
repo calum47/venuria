@@ -56,6 +56,7 @@ export default function PlannerNav({ plannerName, role, teamName, lastProjectId,
           {item('/planner/projects', t('myProjects'), pathname.startsWith('/planner/projects'))}
           {item('/planner/tasks', t('myTasks'), pathname.startsWith('/planner/tasks'))}
           {item('/planner/stock', t('myStock'), pathname.startsWith('/planner/stock'))}
+          {role !== 'member' && item('/planner/vendors', t('vendors'), pathname.startsWith('/planner/vendors'))}
           {item('/planner/team', t('myTeam'), pathname.startsWith('/planner/team'))}
           {item('/planner/settings', t('settings'), pathname.startsWith('/planner/settings'))}
           {vendorTag && item('/rental/projects', t('vendorProjects'), false)}

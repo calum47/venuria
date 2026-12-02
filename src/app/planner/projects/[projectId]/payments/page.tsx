@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Locale } from '@/i18n/config'
 import { notFound, redirect } from 'next/navigation'
+import { autoApplyLibraryDocs } from '@/lib/vendorLibraryServer'
 import { getProjectAccess } from '@/lib/projectAccess'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
@@ -43,6 +44,9 @@ export default async function PaymentsPage({
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
+
+  // Standard vendor documents flagged "auto upload" (vendor library) land in this project before the list is read.
+  await autoApplyLibraryDocs(supabase, projectId, ctx.team.id)
 
   const [
     { data: payments, error: pErr },
@@ -104,6 +108,7 @@ export default async function PaymentsPage({
           projectVendors={projectVendors}
           threads={(threadRows ?? []) as DbVendorThread[]}
           notes={(noteRows ?? []) as DbThreadNote[]}
+          canLinkVendor={ctx.planner.role !== 'member'}
         />
       </div>
     </main>

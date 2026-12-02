@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
+import { autoApplyLibraryDocs } from '@/lib/vendorLibraryServer'
 
 /**
  * Add / remove a vendor on a project (migration 048). The session client is used on purpose: the
@@ -37,6 +38,8 @@ export async function addProjectVendor(projectId: string, rentalCompanyId: strin
     } catch (e) {
       console.error('Could not add the vendor to the team vendor list:', e)
     }
+    // Standard documents saved in the vendor library with "auto upload" go into the project's documents.
+    await autoApplyLibraryDocs(supabase, projectId, projectRow.team_id as string)
   }
   revalidatePath(`/planner/projects/${projectId}`)
   revalidatePath(`/planner/projects/${projectId}/timetable`)

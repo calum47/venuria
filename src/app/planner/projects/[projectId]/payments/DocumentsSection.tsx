@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbThreadNote, DbVendorThread } from '@/types/db'
 import { addThreadNote, decideDocument } from '@/app/planner/projectVendorActions'
 import { markDocumentOpened, markThreadSeen } from '@/app/planner/notificationActions'
+import { linkDocumentToVendor } from '@/app/planner/vendors/actions'
 import { requestBellRefresh } from '@/lib/notifications'
 import {
   deleteDocumentGroup,
@@ -47,6 +48,8 @@ type Props = {
   vendorChoices: { id: string; name: string }[]
   threads: DbVendorThread[]
   notes: DbThreadNote[]
+  /** Managers and Leads: "Link to Vendor" saves a vendor's document into the vendor library. */
+  canLinkVendor?: boolean
 }
 
 const decisionBadge = {
@@ -55,7 +58,7 @@ const decisionBadge = {
   changes_requested: 'bg-blue-100 text-blue-800',
 } as const
 
-export default function DocumentsSection({ teamId, projectId, documents, payments, setDocuments, onError, onImportPayments, vendorChoices, threads, notes }: Props) {
+export default function DocumentsSection({ teamId, projectId, documents, payments, setDocuments, onError, onImportPayments, vendorChoices, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
   const router = useRouter()
   const [answeringId, setAnsweringId] = useState<string | null>(null) // doc id
@@ -73,6 +76,7 @@ export default function DocumentsSection({ teamId, projectId, documents, payment
   const [removingVersionId, setRemovingVersionId] = useState<string | null>(null) // doc id asking to confirm
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState<string | null>(null)
+  const [linkedId, setLinkedId] = useState<string | null>(null)
 
   const [query, setQuery] = useState('')
   const [vendors, setVendors] = useState<ReadonlySet<string>>(new Set())
@@ -304,6 +308,20 @@ export default function DocumentsSection({ teamId, projectId, documents, payment
                 {t('importPaymentsFromDoc')}
               </MenuItem>
             )}
+            {canLinkVendor && d.vendor_name && d.kind !== 'receipt' && (
+              <MenuItem
+                onClick={() =>
+                  void run(d.id, async () => {
+                    const r = await linkDocumentToVendor(d.id)
+                    if ('error' in r) onError(r.error)
+                    else { onError(null); setLinkedId(d.id) }
+                  })
+                }
+                disabled={isBusy}
+              >
+                {t('linkToVendor')}
+              </MenuItem>
+            )}
             <MenuItem
               danger
               onClick={() => {
@@ -436,6 +454,7 @@ export default function DocumentsSection({ teamId, projectId, documents, payment
         <h2 className="mr-auto text-2xl text-gray-900">{t('docsTitle')}</h2>
         <button onClick={() => setAdding(true)} className={`${btnPrimary} rounded-full !px-3.5 !py-1.5`} title={t('docsHelp')}>+ {t('addDocument')}</button>
       </div>
+      {linkedId && <p className="px-4 pt-2 text-xs text-green-700">{t('linkedToVendor')}</p>}
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pt-2">
         {groups.length > 0 && (
           <>

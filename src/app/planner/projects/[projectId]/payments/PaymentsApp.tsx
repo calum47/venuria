@@ -76,9 +76,11 @@ type Props = {
   projectVendors: { id: string; name: string }[]
   threads: DbVendorThread[]
   notes: DbThreadNote[]
+  /** Managers and Leads can save a document into the vendor library. */
+  canLinkVendor?: boolean
 }
 
-export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialTab, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes }: Props) {
+export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialTab, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
@@ -823,6 +825,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         vendorChoices={projectVendors}
         threads={threads}
         notes={notes}
+        canLinkVendor={canLinkVendor}
       />
       )}
     </div>

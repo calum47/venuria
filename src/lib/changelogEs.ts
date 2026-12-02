@@ -24,6 +24,14 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Elige «Añadir cargo de transporte» en el menú de un pago para crear un nuevo pago con el mismo proveedor. Solo indicas el importe y la fecha de vencimiento; «Por» se rellena con «Transporte» y se puede editar después.',
     ],
   },
+  '2026-12-03-vendor-library': {
+    title: 'Una página de Proveedores para todo tu equipo',
+    items: [
+      'Nueva página de Proveedores (Managers y Leads): todos tus proveedores por categoría, con el número de bodas en las que ha trabajado cada uno. Ábrelo para ver sus datos de contacto, sus documentos guardados y los proyectos en los que está.',
+      'En Contratos y otros documentos de un proyecto, elige «Vincular a proveedor» en el menú de un documento para guardarlo en ese proveedor, por ejemplo los Datos de pago o un Dossier.',
+      'Desde la página del proveedor, añade los documentos guardados a los proyectos que elijas, o activa «Subir automáticamente a proyectos nuevos» para que lleguen a cada proyecto nuevo al que se añada el proveedor. Los documentos añadidos automáticamente quedan ocultos para la pareja hasta que los muestres.',
+    ],
+  },
   '2026-12-02-payments-split-for-tabs': {
     title: 'Pagos: tu propia lista de «Por», pagos divididos y pestañas separadas',
     items: [

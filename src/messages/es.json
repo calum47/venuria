@@ -91,7 +91,8 @@
     "plannerVendor": "Planner ⇄ Proveedor",
     "menu": "Menú",
     "vendorProjects": "Proyectos de proveedor",
-    "myTasks": "Mis tareas"
+    "myTasks": "Mis tareas",
+    "vendors": "Proveedores"
   },
   "Bell": {
     "ariaNew": "Notificaciones, {count} nuevas",
@@ -1453,7 +1454,9 @@
     "filesN": "{count, plural, one {# archivo} other {# archivos}}",
     "editPayment": "Editar pago",
     "attachReceiptFor": "Adjuntar justificante de pago · {label}",
-    "editDocument": "Editar documento"
+    "editDocument": "Editar documento",
+    "linkToVendor": "Vincular a proveedor",
+    "linkedToVendor": "Guardado en la biblioteca del proveedor."
   },
   "Timetable": {
     "people": "Personas",
@@ -2862,5 +2865,35 @@
     "badType": "Solo imágenes JPG, PNG o WebP.",
     "unreadable": "No se ha podido leer la imagen.",
     "boardFull": "El tablero admite hasta {max} imágenes."
+  },
+  "VendorLibrary": {
+    "title": "Proveedores",
+    "uncategorised": "Sin categoría",
+    "empty": "Aún no hay proveedores. Aparecerán aquí cuando los añadas a un proyecto.",
+    "weddings": "{count, plural, =0 {Sin bodas} one {# boda} other {# bodas}}",
+    "contact": "Contacto",
+    "contactName": "Contacto",
+    "phone": "Teléfono",
+    "email": "Email",
+    "instagram": "Instagram",
+    "notes": "Notas",
+    "documents": "Documentos",
+    "noDocs": "Guarda un documento aquí con Vincular a proveedor, en Contratos y otros documentos de un proyecto.",
+    "autoAdd": "Subir automáticamente a proyectos nuevos",
+    "remove": "Quitar",
+    "confirmDelete": "«{label}» se quitará de la biblioteca. Las copias que ya están en proyectos se mantienen.",
+    "projects": "Proyectos",
+    "upcoming": "Actuales",
+    "past": "Pasados",
+    "noProjects": "Todavía no está en ningún proyecto.",
+    "alreadyAdded": "añadido",
+    "addSelected": "{count, plural, one {Añadir # documento} other {Añadir # documentos}}",
+    "addedCount": "{count, plural, =0 {No hay nada nuevo que añadir.} one {# documento añadido.} other {# documentos añadidos.}}",
+    "notAllowed": "No puedes hacer eso.",
+    "docNotFound": "No se ha encontrado el documento.",
+    "noReceipts": "Los recibos no se pueden guardar en la biblioteca.",
+    "noVendorMatch": "Primero asigna este documento a un proveedor de tu lista.",
+    "alreadyInLibrary": "Este proveedor ya tiene un documento con ese nombre.",
+    "couldNotSave": "No se ha podido guardar."
   }
 }
