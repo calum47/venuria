@@ -9,6 +9,7 @@ import type { DbCatalogItem } from '@/types/db'
 import type { PdfExportData } from '@/lib/pdfExport/types'
 import { loadPdfExportData } from '@/lib/pdfExport/loadData'
 import ExportPanel from './ExportPanel'
+import InfoTip from '@/components/ui/InfoTip'
 import { getTranslations } from 'next-intl/server'
 import { useTranslations } from 'next-intl'
 import { STOCK_TRACKED_CATEGORIES, tableSettingDemand } from '@/lib/tableSetting'
@@ -18,6 +19,7 @@ type Params = { projectId: string }
 export default async function ProjectSummaryPage({ params }: { params: Promise<Params> }) {
   const { projectId } = await params
   const t = await getTranslations('Summary')
+  const tip = await getTranslations('Tips')
   const tpdf = await getTranslations('Pdf')
   const supabase = await createClient()
   const {
@@ -168,7 +170,7 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
             <th className="text-left px-4 py-2 font-medium">{t('colItem')}</th>
             <th className="text-right px-4 py-2 font-medium">{t('colPlaced')}</th>
             <th className="text-right px-4 py-2 font-medium">{t('colVenueHas')}</th>
-            <th className="text-left px-4 py-2 font-medium">{t('colNeedRent')}</th>
+            <th className="text-left px-4 py-2 font-medium"><span className="inline-flex items-center gap-1.5">{t('colNeedRent')}<InfoTip text={tip('summarySourcing')} /></span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">

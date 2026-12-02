@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-02-tour-and-tips': {
+    title: 'Un recorrido guiado nuevo y consejos donde los necesitas',
+    items: [
+      'El recorrido guiado se ha reescrito: 14 pasos en el orden en que se planifica una boda, desde tu inicio hasta el Día en directo, cada uno con un breve «Conviene saber» para los detalles que se pasan por alto. Repítelo desde Ajustes.',
+      'Busca la pequeña «i» junto a tarjetas, títulos y campos. Pasa el ratón o tócala para ver en una línea qué hace esa parte y con qué está vinculada.',
+    ],
+  },
   '2026-12-02-tour-sample-timetable': {
     title: 'Arreglo: el cronograma de ejemplo del tour',
     items: ['El proyecto de ejemplo de la visita guiada vuelve a incluir su cronograma de ejemplo del día de la boda.'],

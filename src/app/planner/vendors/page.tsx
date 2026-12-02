@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import InfoTip from '@/components/ui/InfoTip'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import NewVendorForm from './NewVendorForm'
@@ -9,6 +10,7 @@ import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 /** Vendor library: every vendor of the team, by category, with how many weddings they have worked on in Venuria. Managers and Leads only. */
 export default async function VendorsPage() {
   const t = await getTranslations('VendorLibrary')
+  const tip = await getTranslations('Tips')
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
   if (!ctx || ctx.planner.role === 'member') redirect('/planner')
@@ -34,7 +36,7 @@ export default async function VendorsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{ctx.team.name}</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-tight text-gray-900">{t('title')}</h1>
+            <h1 className="mt-1 flex items-center gap-3 text-4xl font-semibold tracking-tight text-gray-900">{t('title')}<InfoTip text={tip('vendorsLibrary')} /></h1>
           </div>
           <NewVendorForm teamId={ctx.team.id} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
         </div>

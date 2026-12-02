@@ -66,52 +66,26 @@ const fixed = (p: string) => () => p
  * for a view-only project) is skipped, so the tour never points at something that isn't there.
  */
 export const TOUR_STEPS: TourStep[] = [
-  {
-    id: 'welcome', path: fixed('/planner'), target: 'nav',
-  },
-  {
-    id: 'newProject', path: fixed('/planner'), target: ['new-project', 'project-list'],
-  },
-  {
-    id: 'hub', path: project(), target: 'hub',
-    hasSampleBody: true,
-  },
-  {
-    id: 'coupleAccess', path: project(), target: 'couple-access', centerIfMissing: true,
-  },
+  { id: 'welcome', path: fixed('/planner'), target: ['nav', 'new-project', 'home-timeline'] },
+  { id: 'hub', path: project(), target: 'hub', hasSampleBody: true },
+  { id: 'hubSections', path: project(), target: 'hub-sections', centerIfMissing: true },
   {
     id: 'placeTable', path: editor(), target: ['catalog', 'canvas'],
     action: { until: 'object-placed', demo: 'place-table' },
   },
+  { id: 'tablesSeating', path: editor(), target: ['canvas', 'seating'] },
+  { id: 'autoArrange', path: editor(), target: ['auto-arrange', 'zones', 'summary-link'] },
   {
-    id: 'editTables', path: editor(), target: 'canvas',
-  },
-  {
-    id: 'autoArrange', path: editor(), target: 'auto-arrange',
-  },
-  {
-    id: 'seatingZones', path: editor(), target: ['seating', 'zones'],
-  },
-  {
-    id: 'guests', path: project('/guests'), target: ['guests-add', 'rsvp-panel'],
+    id: 'guests', path: project('/guests'), target: 'guests-add',
     action: { until: 'guest-added', demo: 'add-guest' },
   },
-  {
-    id: 'payments', path: project('/payments'),
-  },
-  {
-    id: 'timetable', path: project('/timetable'), target: 'timetable-grid', centerIfMissing: true,
-    hasSampleBody: true,
-  },
-  {
-    id: 'tasks', path: project('/tasks'), target: 'tasks-board', centerIfMissing: true,
-  },
-  {
-    id: 'stock', path: fixed('/planner/stock'),
-  },
-  {
-    id: 'settings', path: fixed('/planner/settings'), target: 'replay-tour', centerIfMissing: true,
-  },
+  { id: 'rsvp', path: project('/guests'), target: 'guest-tabs', centerIfMissing: true },
+  { id: 'timetable', path: project('/timetable'), target: 'timetable-grid', centerIfMissing: true, hasSampleBody: true },
+  { id: 'liveDay', path: project('/live') },
+  { id: 'payments', path: project('/payments'), target: 'payments-tabs', centerIfMissing: true },
+  { id: 'tasks', path: project('/tasks'), target: 'tasks-board', centerIfMissing: true },
+  { id: 'stock', path: fixed('/planner/stock') },
+  { id: 'settings', path: fixed('/planner/settings'), target: 'replay-tour', centerIfMissing: true },
 ]
 
 /** Fired by the Settings button; TourGuide (mounted in the root layout) listens for it. */

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { PdfExportData, PdfSections } from '@/lib/pdfExport/types'
 import { safeFilePart } from '@/lib/pdfExport/text'
@@ -12,6 +13,7 @@ const SECTION_KEYS = ['cover', 'plans', 'tableViews', 'items', 'vips', 'guests']
 export default function ExportPanel({ data }: { data: PdfExportData }) {
   const t = useTranslations('Export')
   const tp = useTranslations('Pdf')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const sectionText = {
     cover: { label: t('secCover'), hint: t('secCoverHint') },
@@ -64,7 +66,7 @@ export default function ExportPanel({ data }: { data: PdfExportData }) {
   return (
     <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-base font-medium text-gray-900">{t('title')}</h2>
+        <h2 className="flex items-center gap-2 text-base font-medium text-gray-900">{t('title')}<InfoTip text={tip('summaryExport')} /></h2>
         <div className="flex flex-wrap gap-1.5">
           {SECTION_KEYS.map((key) => (
             <button

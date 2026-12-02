@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { formatBytes } from '@/lib/payments'
 import { FileIcon } from '@/components/ui/icons'
 import { addLibraryDocsToProjects, deleteLibraryDoc, openLibraryDoc, setLibraryAutoAdd } from '../actions'
@@ -16,6 +17,7 @@ const card = 'rounded-2xl border border-gray-200 bg-white p-4'
 export default function VendorDocs({ docs, projects }: { docs: LibraryDocView[]; projects: LibraryProject[] }) {
   const t = useTranslations('VendorLibrary')
   const tPay = useTranslations('Pay')
+  const tip = useTranslations('Tips')
   const router = useRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -72,7 +74,7 @@ export default function VendorDocs({ docs, projects }: { docs: LibraryDocView[];
       {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">{notice}</p>}
 
       <section className={card}>
-        <h2 className="font-serif text-xl text-gray-900">{t('documents')}</h2>
+        <h2 className="flex items-center gap-2 font-serif text-xl text-gray-900">{t('documents')}<InfoTip text={tip('vendorDocs')} /></h2>
         {docs.length === 0 ? (
           <p className="mt-2 text-sm text-gray-500">{t('noDocs')}</p>
         ) : (

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { supabase } from '@/lib/supabase/client'
 import type { DbProjectRoomSetting, DbRoom } from '@/types/db'
 import { acknowledgeOverLimit, getRoomSettings, setRoomMode } from '@/lib/supabase/capacityQueries'
@@ -87,6 +88,7 @@ export function RoomCapacityBody({
   guestTotal: number
 }) {
   const tc = useTranslations('Capacity')
+  const tip = useTranslations('Tips')
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
@@ -195,6 +197,7 @@ export function RoomCapacityBody({
             <option value="standing">{tc('standing')}</option>
           </select>
         )}
+        {canEdit && <InfoTip text={tip('editorCapacity')} />}
       </span>
 
       {status.state === 'over' && (

@@ -19,6 +19,7 @@ import ProjectVendors, { type VendorThread } from './ProjectVendors'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import { BigCard, SmallCard, HubSection } from './HubParts'
+import InfoTip from '@/components/ui/InfoTip'
 import type { DbStockOrder } from '@/types/db'
 
 type Params = { projectId: string }
@@ -36,6 +37,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
   const tcap = await getTranslations('Capacity')
   const tdates = await getTranslations('Dates')
   const tc = await getTranslations('Common')
+  const tip = await getTranslations('Tips')
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
@@ -199,6 +201,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
             <span aria-hidden className={`h-2 w-2 rounded-full ${attention.some((x) => x.red) ? 'bg-red-500' : 'bg-amber-500'}`} />
             <span className="mr-1 text-sm font-medium text-gray-900">{th('attentionBar', { count: attention.length })}</span>
+            <InfoTip text={tip('hubAttention')} className="mr-1" />
             {attention.map((x) => (
               <Link key={x.key} href={x.href} className={`rounded-full px-2.5 py-0.5 text-xs ${x.red ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'}`}>{x.text}</Link>
             ))}
@@ -216,17 +219,18 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
             <SmallCard href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
             <SmallCard href={`/planner/projects/${projectId}/tasks`} icon="tasks" title={th('tasks')} hint={tasksHint} />
             {!viewOnly && <SmallCard href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
-            <SmallCard href={`/planner/projects/${projectId}/inspo`} icon="inspo" title={th('inspo')} hint={inspoHint} />
+            <SmallCard href={`/planner/projects/${projectId}/inspo`} icon="inspo" title={th('inspo')} hint={inspoHint} tip={tip('hubInspo')} />
             <SmallCard href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
-            <SmallCard href={`/planner/projects/${projectId}/live`} icon="live" title={th('liveDay')} hint={th('liveDayHint')} />
+            <SmallCard href={`/planner/projects/${projectId}/live`} icon="live" title={th('liveDay')} hint={th('liveDayHint')} tip={tip('hubLive')} />
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div data-tour="hub-sections" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <HubSection
             dataTour="areas"
             title={th('areasTitle')}
             helper={th('areasHelper')}
+            tip={tip('hubAreas')}
             status={areas.length === 0 ? undefined : overCount > 0 ? th('areasOver', { count: areas.length, over: overCount }) : th('areasCount', { count: areas.length })}
             statusClass={overCount > 0 ? 'text-amber-700' : 'text-gray-400'}
           >
@@ -252,7 +256,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           </HubSection>
 
           {!viewOnly && (
-            <HubSection title={tv('title')} helper={tv('helper')} status={tv('summary', { vendors: addedVendorCount, requests: (vendorThreadRows ?? []).length })}>
+            <HubSection title={tv('title')} helper={tv('helper')} tip={tip('hubVendors')} status={tv('summary', { vendors: addedVendorCount, requests: (vendorThreadRows ?? []).length })}>
               <ProjectVendors
                 embedded
                 projectId={projectId}
@@ -268,6 +272,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
             <HubSection
               dataTour="couple-access"
               title={tcouple('title')}
+              tip={tip('hubCouple')}
               status={coupleRow ? (coupleRow.password_set_at ? tcouple('passwordSet') : tcouple('waitingForPassword')) : undefined}
             >
               <CoupleAccessCard
@@ -280,7 +285,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           )}
 
           {!viewOnly && (
-            <HubSection title={th('stockOrdersForThisProject')} status={(orderRows ?? []).length === 0 ? undefined : th('ordersStatus', { count: (orderRows ?? []).length, pending: pendingOrders })}>
+            <HubSection title={th('stockOrdersForThisProject')} tip={tip('hubOrders')} status={(orderRows ?? []).length === 0 ? undefined : th('ordersStatus', { count: (orderRows ?? []).length, pending: pendingOrders })}>
               <ProjectOrders
                 embedded
                 projectId={projectId}

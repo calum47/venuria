@@ -4,11 +4,12 @@ import type { AttentionItem } from '@/lib/plannerOverview'
 const DOT = { red: 'bg-red-500', amber: 'bg-amber-500', info: 'bg-brand-400' } as const
 
 /** The few things worth opening first. Renders nothing visible but the "all clear" line when there is nothing to do. */
-export default function NeedsAttention({ title, items, empty, footer }: { title: string; items: AttentionItem[]; empty: string; footer?: { href: string; label: string } }) {
+export default function NeedsAttention({ title, items, empty, footer, tip }: { title: string; items: AttentionItem[]; empty: string; footer?: { href: string; label: string }; tip?: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">
-        {title} {items.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{items.length}</span>}
+      <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
+        <span>{title} {items.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{items.length}</span>}</span>
+        {tip}
       </h2>
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         {items.length === 0 ? (

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import { supabase } from '@/lib/supabase/client'
 import { changedSinceReview, countable, dietCounts, headcount, needsReading, splitLabels, effective, staffToDietRow, type DietRow } from '@/lib/diets'
@@ -13,6 +14,7 @@ const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover
 
 export default function DietsApp({ projectId, canEdit, countedAt, initialRows, initialStaff }: { projectId: string; canEdit: boolean; countedAt: string | null; initialRows: DietRow[]; initialStaff: DietRow[] }) {
   const t = useTranslations('Diets')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const router = useRouter()
   const [guestRows, setRows] = useState<DietRow[]>(initialRows)
@@ -97,7 +99,7 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows, i
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-        <h2 className="text-lg font-medium text-gray-900">{t('headcount')}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-medium text-gray-900">{t('headcount')}<InfoTip text={tip('dietsHeadcount')} /></h2>
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <p className="font-serif font-semibold text-4xl tabular-nums lining-nums text-gray-900">{heads.expected}</p>
           <p className="text-sm text-gray-600">{ageLine || '—'}</p>

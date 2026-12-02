@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbUserPaymentLabel, DbVendorThread } from '@/types/db'
 import {
@@ -86,6 +87,7 @@ const VENDOR_COLOURS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '
 
 export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialTab, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
   const teamVendors = useMemo(() => {
@@ -614,7 +616,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         />
       )}
 
-      <div role="tablist" aria-label={t('tabsLabel')} className="flex gap-6 border-b border-gray-200">
+      <div data-tour="payments-tabs" role="tablist" aria-label={t('tabsLabel')} className="flex gap-6 border-b border-gray-200">
         {(['payments', 'documents'] as const).map((k) => (
           <button
             key={k}
@@ -647,7 +649,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       <section className="rounded-2xl border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-2xl text-gray-900">{t('paymentsHeading')}</h2>
+            <h2 className="flex items-center gap-2 text-2xl text-gray-900">{t('paymentsHeading')}<InfoTip text={tip('payPayments')} /></h2>
             <div role="group" aria-label={t('paymentsView')} className="flex gap-1">
               {(['list', 'calendar'] as const).map((v) => (
                 <button
@@ -686,6 +688,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
                   void startImport(f)
                 }}
               />
+              <InfoTip text={tip('payPdf')} />
               <button onClick={() => importInput.current?.click()} className={btn + ' !py-1.5 !text-sm'}>{t('addPaymentFromPdf')}</button>
               <button onClick={() => { setShowAdd(true); setEditingId(null) }} className={btnPrimary}>+ {t('addPayment')}</button>
             </div>

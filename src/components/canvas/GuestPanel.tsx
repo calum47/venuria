@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { useGuestStore } from '@/stores/guestStore'
 import { addGuest, deleteGuest } from '@/lib/supabase/queries'
 import GuestImport from '@/components/guests/GuestImport'
@@ -13,6 +14,7 @@ type Props = {
 export default function GuestPanel({ projectId }: Props) {
   const t = useTranslations('GuestPanel')
   const tc = useTranslations('Common')
+  const tip = useTranslations('Tips')
   const { guests, seatAssignments, addGuest: addGuestLocal, removeGuest } = useGuestStore()
   const [search, setSearch] = useState('')
   const [newName, setNewName] = useState('')
@@ -50,7 +52,7 @@ export default function GuestPanel({ projectId }: Props) {
       {/* Header */}
       <div className="p-4 border-b border-gray-100">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-gray-800">{t('title')}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-800">{t('title')}<InfoTip text={tip('editorSeating')} /></h2>
           <span className="text-xs text-gray-400">{t('seatedCount', { seated: guests.filter(g => seatAssignments.some(a => a.guestId === g.id)).length, total: totalCount })}</span>
         </div>
 

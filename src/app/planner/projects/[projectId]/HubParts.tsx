@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { HubIcon, type HubIconName } from '@/components/brand/HubIcon'
+import InfoTip from '@/components/ui/InfoTip'
 
 /** A main card on the project hub: icon, title, one status line, and an optional thin progress bar. */
 export function BigCard({
@@ -35,15 +36,23 @@ export function BigCard({
 }
 
 /** A secondary card: smaller, title and a short hint. */
-export function SmallCard({ href, icon, title, hint, hintClass = 'text-gray-500' }: { href: string; icon: HubIconName; title: string; hint: string; hintClass?: string }) {
-  return (
-    <Link href={href} className="flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 shadow-sm transition hover:border-brand-300 hover:shadow-md">
+export function SmallCard({ href, icon, title, hint, hintClass = 'text-gray-500', tip }: { href: string; icon: HubIconName; title: string; hint: string; hintClass?: string; tip?: string }) {
+  const card = (
+    <Link href={href} className={`flex h-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-3.5 py-3 shadow-sm transition hover:border-brand-300 hover:shadow-md ${tip ? 'pr-7' : ''}`}>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600"><HubIcon name={icon} /></span>
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium text-gray-900">{title}</span>
         <span className={`block truncate text-xs ${hintClass}`}>{hint}</span>
       </span>
     </Link>
+  )
+  if (!tip) return card
+  // The tip sits beside the link, not inside it (a button can't live inside an <a>).
+  return (
+    <div className="relative h-full">
+      {card}
+      <InfoTip text={tip} className="absolute right-2 top-2" />
+    </div>
   )
 }
 
@@ -54,6 +63,7 @@ export function HubSection({
   status,
   statusClass = 'text-gray-400',
   dataTour,
+  tip,
   children,
 }: {
   title: string
@@ -61,13 +71,14 @@ export function HubSection({
   status?: string
   statusClass?: string
   dataTour?: string
+  tip?: string
   children: React.ReactNode
 }) {
   return (
     <details data-tour={dataTour} className="group border-b border-gray-100 last:border-b-0">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block font-serif text-lg font-semibold text-gray-900">{title}</span>
+          <span className="flex items-center gap-2 font-serif text-lg font-semibold text-gray-900">{title}{tip && <InfoTip text={tip} />}</span>
           {helper && <span className="block text-xs text-gray-500">{helper}</span>}
         </span>
         {status && <span className={`shrink-0 text-xs ${statusClass}`}>{status}</span>}

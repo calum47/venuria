@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { initials } from '@/lib/guests'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import { DateField } from '@/components/DateField'
 import { formatDateNoWeekday, isIsoDate, todayIso } from '@/lib/projectDates'
@@ -45,6 +46,7 @@ export type TaskBoardProps = {
 
 export default function TaskBoard({ initialTasks, categories, vendors, people, me, projects, showProject = false, projectNames, initialOpenId = null }: TaskBoardProps) {
   const t = useTranslations('Tasks')
+  const tip = useTranslations('Tips')
   const [tasks, setTasks] = useState<TaskView[]>(initialTasks)
   const [group, setGroup] = useState<Group>('status')
   const [openId, setOpenId] = useState<string | null>(initialOpenId)
@@ -124,6 +126,7 @@ export default function TaskBoard({ initialTasks, categories, vendors, people, m
               <header className="flex items-center gap-2 px-1.5 pb-2 pt-1">
                 <span className={`h-2 w-2 rounded-full ${col.dot}`} aria-hidden />
                 <h3 className="flex-1 truncate text-[13px] font-medium text-gray-800">{col.title}</h3>
+                {col.key === 'updated' && <InfoTip text={tip('tasksUpdated')} />}
                 <span className="rounded-full bg-white px-2 py-0.5 text-[11px] tabular-nums text-gray-500">{col.tasks.length}</span>
               </header>
               <ul className="space-y-2">

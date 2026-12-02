@@ -21,7 +21,7 @@ export default function GuestsTabs({ projectId, active, onSwitch, unsaved = fals
   const cls = (on: boolean) =>
     `relative -mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors ${on ? 'border-brand-600 font-medium text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]" aria-label={t('tabsAria')}>
+    <nav data-tour="guest-tabs" className="flex gap-1 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]" aria-label={t('tabsAria')}>
       {tabs.map((x) => {
         const on = x.key === active
         const dot = x.key === 'rsvp' && unsaved && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" title={t('unsavedShort')} aria-label={t('unsavedShort')} />

@@ -6,6 +6,7 @@ import AssigneeFilter from './AssigneeFilter'
 import PaymentsOverview from './PaymentsOverview'
 import HomeTimeline from './HomeTimeline'
 import NeedsAttention from './NeedsAttention'
+import InfoTip from '@/components/ui/InfoTip'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Locale } from '@/i18n/config'
@@ -23,6 +24,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
   const tx = await getTranslations('Planner')
   const to = await getTranslations('Overview')
   const tt = await getTranslations('Tasks')
+  const tip = await getTranslations('Tips')
   const locale = (await getLocale()) as Locale
   const { assignee: assigneeParam } = await searchParams
   const supabase = await createClient()
@@ -55,7 +57,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
           </NewProjectForm>
         </section>
 
-        <section className="rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-6">
+        <section data-tour="home-timeline" className="rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="font-serif text-xl font-semibold text-gray-900">{to('timelineTitle')}</h2>
             {summary && <p className="text-xs text-gray-500">{summary}</p>}
@@ -74,6 +76,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
                 items={attention}
                 empty={to('attentionEmpty')}
                 footer={o.notices.length > 0 ? { href: '/planner/tasks', label: tt('openMyTasks') } : undefined}
+                tip={<InfoTip text={tip('homeAttention')} />}
               />
             </div>
           </div>
@@ -101,7 +104,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
           </section>
 
           <section data-tour="payments-overview" className="min-w-0">
-            <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">{tx('payments')} <span className="font-sans text-sm font-normal text-gray-400">{o.payments.length}</span></h2>
+            <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900"><span>{tx('payments')} <span className="font-sans text-sm font-normal text-gray-400">{o.payments.length}</span></span><InfoTip text={tip('homePayments')} /></h2>
             <PaymentsOverview payments={o.payments} currency={ctx.team.currency} />
           </section>
         </div>

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 import { formatMoney, parseAmount } from '@/lib/payments'
@@ -32,6 +33,7 @@ type Props = {
 
 export default function BudgetApp({ projectId, teamId, currency, initialTotal, payments, initialVendors, initialCategories }: Props) {
   const t = useTranslations('Budget')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const money = (n: number) => formatMoney(n, currency, locale)
 
@@ -143,7 +145,7 @@ export default function BudgetApp({ projectId, teamId, currency, initialTotal, p
 
       {/* ── By category ── */}
       <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
-        <h2 className="text-2xl text-gray-900">{t('byCategory')}</h2>
+        <h2 className="flex items-center gap-2 text-2xl text-gray-900">{t('byCategory')}<InfoTip text={tip('budgetCategories')} /></h2>
         {rows.length === 0 ? (
           <p className="text-sm text-gray-500">
             {t('noPayments')}{' '}
@@ -191,7 +193,7 @@ export default function BudgetApp({ projectId, teamId, currency, initialTotal, p
       {/* ── Things to sort so every payment lands in a category ── */}
       {(vendorsWithoutCategory.length > 0 || unlistedNames.length > 0) && (
         <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-5 sm:p-6">
-          <h2 className="text-2xl text-gray-900">{t('toSort')}</h2>
+          <h2 className="flex items-center gap-2 text-2xl text-gray-900">{t('toSort')}<InfoTip text={tip('budgetToSort')} /></h2>
           {vendorsWithoutCategory.length > 0 && (
             <ul className="space-y-2">
               {vendorsWithoutCategory.map((v) => (

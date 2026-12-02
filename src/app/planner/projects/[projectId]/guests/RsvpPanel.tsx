@@ -4,6 +4,7 @@ import { LANGS, LANG_NAME, type Lang } from '@/lib/rsvpText'
 import { moveSection, normalizeSectionOrder, type RsvpSectionKey } from '@/lib/rsvpSections'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import Link from 'next/link'
 import DayOfItemsEditor from './DayOfItemsEditor'
@@ -72,6 +73,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
   const [tab, setTab] = useState<'answers' | 'page' | 'day'>('answers')
   const tg = useTranslations('Guests')
+  const tip = useTranslations('Tips')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
   const [enabled, setEnabled] = useState(initial?.enabled ?? false)
   const [deadline, setDeadline] = useState(initial?.deadline ?? '')
@@ -237,8 +239,8 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                   {t('answerBy')}
                   <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
                 </label>
-                <label className="text-xs text-gray-600" title={t('canSwitchLanguage')}>
-                  {t('pageLanguage')}
+                <label className="text-xs text-gray-600">
+                  <span className="inline-flex items-center gap-1.5">{t('pageLanguage')}<InfoTip text={tip('rsvpLanguage')} /></span>
                   <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
                     {LANGS.map((l) => (
                       <option key={l} value={l}>{LANG_NAME[l]}</option>
@@ -280,6 +282,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                     {dayOfMode === m && '✓ '}{td(`mode_${m}`)}
                   </button>
                 ))}
+                <InfoTip text={tip('rsvpDayOf')} />
               </div>
               <p className="text-[11px] text-gray-400">{td('modeHelp', { tz: timezone })}</p>
               {dayOfMode !== 'off' && (
@@ -287,6 +290,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
                   <button type="button" role="switch" aria-checked={seatOn} onClick={() => setSeatOn(!seatOn)} className={toggleCls(seatOn)} title={seatOn && seatTime ? td('seatFinderHelp', { time: seatTime }) : td('seatFinderOffHelp')}>
                     {seatOn && '✓ '}{td('seatFinderToggle')}
                   </button>
+                  <InfoTip text={tip('rsvpSeatFinder')} />
                   {seatOn && (
                     <label className="flex items-center gap-2 text-xs text-gray-600">
                       {td('seatFinderFrom')}

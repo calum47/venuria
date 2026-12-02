@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-tour-and-tips',
+    date: '2026-12-02',
+    title: 'A new guided tour, and tips where you need them',
+    roles: ['planner'],
+    items: [
+      'The guided tour is rewritten: 14 steps in the order a wedding is planned, from your Home to Live Day, each with a short "Good to know" for the details that are easy to miss. Replay it from Settings.',
+      'Look for the small "i" next to cards, headings and fields. Hover or tap it for a one-line explanation of what that part does and what it is linked to.',
+    ],
+  },
+  {
     id: '2026-12-02-tour-sample-timetable',
     date: '2026-12-02',
     title: "Fix: the tour's example timetable",
