@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
-import type { DbDocumentKind, DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db'
+import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbThreadNote, DbVendorThread } from '@/types/db'
 import { addThreadNote, decideDocument } from '@/app/planner/projectVendorActions'
 import { markDocumentOpened, markThreadSeen } from '@/app/planner/notificationActions'
 import { requestBellRefresh } from '@/lib/notifications'
@@ -35,8 +35,10 @@ import { EyeToggle, FileIcon } from '@/components/ui/icons'
 type Props = {
   teamId: string
   projectId: string
-  /** Project-level documents (no payment attached), every version. */
+  /** Every document of the project, every version: files attached to a payment are listed here too, under their vendor. */
   documents: DbProjectDocument[]
+  /** For the "Payment: …" tag on files attached to a payment. */
+  payments: DbProjectPayment[]
   setDocuments: Dispatch<SetStateAction<DbProjectDocument[]>>
   onError: (m: string | null) => void
   /** Opens the payments import on a vendor's document (undefined while an import is already open). */
@@ -53,7 +55,7 @@ const decisionBadge = {
   changes_requested: 'bg-blue-100 text-blue-800',
 } as const
 
-export default function DocumentsSection({ teamId, projectId, documents, setDocuments, onError, onImportPayments, vendorChoices, threads, notes }: Props) {
+export default function DocumentsSection({ teamId, projectId, documents, payments, setDocuments, onError, onImportPayments, vendorChoices, threads, notes }: Props) {
   const t = useTranslations('Pay')
   const router = useRouter()
   const [answeringId, setAnsweringId] = useState<string | null>(null) // doc id
@@ -63,6 +65,7 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
     const when = new Date(d.created_at)
     return when.toLocaleDateString(locale, when.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' })
   }
+  const paymentLabel = useMemo(() => new Map(payments.map((p) => [p.id, p.label])), [payments])
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null) // group id
   const [updatingId, setUpdatingId] = useState<string | null>(null) // group id
@@ -241,6 +244,9 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
               {d.status === 'pending' ? t('decisionPending') : d.status === 'accepted' ? t('decisionAccepted') : t('decisionChanges')}
             </span>
           )}
+          {d.payment_id && paymentLabel.has(d.payment_id) && (
+            <span className="max-w-48 shrink-0 truncate rounded-full bg-gray-100 px-1.5 py-px text-[11px] text-gray-500">{t('onPayment', { label: paymentLabel.get(d.payment_id)! })}</span>
+          )}
           {d.rental_company_id && !d.shared_with_vendor && (
             <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-[11px] text-gray-500">{t('privateBadge')}</span>
           )}
@@ -278,13 +284,16 @@ export default function DocumentsSection({ teamId, projectId, documents, setDocu
             >
               {t('edit')}
             </MenuItem>
-            <MenuItem
-              onClick={() => { setUpdatingId(g.id); setEditingId(null); setRemovingId(null) }}
-              disabled={isBusy}
-              aria-label={t('uploadNewVersionOf', { label: d.label })}
-            >
-              {t('update')}
-            </MenuItem>
+            {/* A new version would lose the link to the payment, so files attached to a payment are replaced from the payment. */}
+            {!d.payment_id && (
+              <MenuItem
+                onClick={() => { setUpdatingId(g.id); setEditingId(null); setRemovingId(null) }}
+                disabled={isBusy}
+                aria-label={t('uploadNewVersionOf', { label: d.label })}
+              >
+                {t('update')}
+              </MenuItem>
+            )}
             {canAnswer && !needsAnswer && (
               <MenuItem onClick={() => { setAnsweringId(d.id); setAnswerNote(d.decision_note ?? '') }} disabled={isBusy}>
                 {t('changeAnswer')}

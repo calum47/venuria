@@ -16,10 +16,13 @@ import {
   type FromPdf,
   type PaymentDraft,
 } from '@/lib/pdfPayments'
-import { removeStagedPdf, type PaymentInput } from '@/lib/supabase/paymentQueries'
+import { removeStagedPdf, type PaymentInput, type PaymentPart } from '@/lib/supabase/paymentQueries'
 import { btn, btnPrimary, errMsg, input } from './documentUi'
 import { PaymentFields } from './PaymentFields'
 import { fileLabel, stagePdf, type StagedPdf } from './pdfStaging'
+import { SplitEditor, validateSplit, type SplitRow } from './SplitEditor'
+
+const SPLIT_HIDDEN: ReadonlySet<DraftField> = new Set<DraftField>(['amount', 'dueDate'])
 
 /** A PDF staged in the bucket that will be attached to the payment when the form is saved. */
 export type PendingPdf = { path: string; size: number; label: string; kind: DbDocumentKind }
@@ -31,6 +34,8 @@ export default function PaymentForm({
   onSubmit,
   onCancel,
   fill,
+  onSubmitSplit,
+  currency,
 }: {
   initial?: DbProjectPayment
   submitLabel: string
@@ -39,6 +44,9 @@ export default function PaymentForm({
   onCancel: () => void
   /** Set (edit mode) to offer "Fill from PDF". */
   fill?: { teamId: string; projectId: string; currency: string; eventDate: string | null }
+  /** Set (new payment) to offer "Split into several payments"; receives the details and the instalments. */
+  onSubmitSplit?: (v: Omit<PaymentInput, 'amount' | 'dueDate'>, parts: PaymentPart[]) => void
+  currency?: string
 }) {
   const t = useTranslations('Pay')
   const tDates = useTranslations('Dates')
@@ -50,6 +58,8 @@ export default function PaymentForm({
   )
   const [from, setFrom] = useState<FromPdf>({})
   const [formError, setFormError] = useState<string | null>(null)
+  const [split, setSplit] = useState(false)
+  const [rows, setRows] = useState<SplitRow[]>([{ amount: '', dueDate: '', notes: '' }, { amount: '', dueDate: '', notes: '' }])
 
   const [staged, setStaged] = useState<StagedPdf | null>(null)
   const [reading, setReading] = useState(false)
@@ -110,6 +120,15 @@ export default function PaymentForm({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (split && onSubmitSplit) {
+      if (!draft.vendor.trim()) return setFormError(t('enterVendor'))
+      if (!draft.label.trim()) return setFormError(t('enterLabel'))
+      const s = validateSplit(rows, null, t)
+      if ('error' in s) return setFormError(s.error)
+      setFormError(null)
+      const general = draft.notes.trim() || null
+      return onSubmitSplit({ vendorName: draft.vendor.trim(), label: draft.label.trim(), notes: general }, s.parts.map((p) => ({ ...p, notes: p.notes ?? general })))
+    }
     const v = validateDraft(draft, t)
     if ('error' in v) return setFormError(v.error)
     setFormError(null)
@@ -189,7 +208,17 @@ export default function PaymentForm({
         </div>
       )}
 
-      <PaymentFields value={draft} onChange={change} from={from} dueText={dueText} dueCalc={dueCalc} />
+      <PaymentFields value={draft} onChange={change} from={from} dueText={dueText} dueCalc={dueCalc} hide={split ? SPLIT_HIDDEN : undefined} />
+
+      {onSubmitSplit && (
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} />
+            {t('splitIntoSeveral')}
+          </label>
+          {split && <SplitEditor rows={rows} onChange={setRows} total={null} currency={currency ?? ''} />}
+        </div>
+      )}
 
       {formError && <p className="text-xs text-red-600">{formError}</p>}
       <div className="flex gap-2">

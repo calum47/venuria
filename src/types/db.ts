@@ -310,6 +310,14 @@ export type DbProjectPayment = {
   couple_proof_at?: string | null
 }
 
+/** Migration 084: one saved choice for the payment "For" dropdown, personal to the signed-in user. */
+export type DbUserPaymentLabel = {
+  id: string
+  user_id: string
+  label: string
+  created_at: string
+}
+
 export type DbDocumentKind =
   | 'contract_draft' | 'signed_contract' | 'quote' | 'invoice' | 'insurance_permit' | 'receipt' | 'other'
 

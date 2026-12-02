@@ -7,7 +7,7 @@ import { getProjectAccess } from '@/lib/projectAccess'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
-import type { DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbVendorThread } from '@/types/db'
+import type { DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbUserPaymentLabel, DbVendorThread } from '@/types/db'
 import PaymentsApp from './PaymentsApp'
 
 type Params = { projectId: string }
@@ -18,10 +18,10 @@ export default async function PaymentsPage({
   searchParams,
 }: {
   params: Promise<Params>
-  searchParams: Promise<{ view?: string | string[] }>
+  searchParams: Promise<{ view?: string | string[]; tab?: string | string[] }>
 }) {
   const { projectId } = await params
-  const { view } = await searchParams
+  const { view, tab } = await searchParams
   const supabase = await createClient()
   const t = await getTranslations('Pay')
   const locale = (await getLocale()) as Locale
@@ -52,6 +52,7 @@ export default async function PaymentsPage({
     { data: threadRows },
     { data: noteRows },
     { data: categoryRows },
+    { data: labelRows },
   ] = await Promise.all([
     supabase.from('project_payments').select('*').eq('project_id', projectId).order('due_date'),
     supabase.from('project_documents').select('*').eq('project_id', projectId).order('created_at', { ascending: false }),
@@ -60,6 +61,7 @@ export default async function PaymentsPage({
     supabase.from('project_vendor_threads').select('id, project_id, rental_company_id, title, quantity').eq('project_id', projectId).order('created_at'),
     supabase.from('project_thread_notes').select('id, thread_id, side, kind, decision, author_name, body, document_id, created_at').eq('project_id', projectId).order('created_at'),
     supabase.from('team_categories').select('*').eq('team_id', ctx.team.id).order('sort_order').order('name'),
+    supabase.from('user_payment_labels').select('*').order('label'),
   ])
   const projectVendors = (taggedRows ?? [])
     .map((r) => ({ id: r.rental_company_id as string, name: (r.rental_companies as unknown as { name: string } | null)?.name ?? '' }))
@@ -93,6 +95,8 @@ export default async function PaymentsPage({
           currency={ctx.team.currency}
           eventDate={project.event_date}
           initialView={view === 'calendar' ? 'calendar' : 'list'}
+          initialTab={tab === 'documents' ? 'documents' : 'payments'}
+          initialPaymentLabels={(labelRows ?? []) as DbUserPaymentLabel[]}
           initialPayments={(payments ?? []) as DbProjectPayment[]}
           initialDocuments={(documents ?? []) as DbProjectDocument[]}
           vendors={(vendorRows ?? []) as DbTeamVendor[]}

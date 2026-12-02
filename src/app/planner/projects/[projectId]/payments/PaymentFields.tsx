@@ -5,6 +5,7 @@ import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { DateField } from '@/components/DateField'
 import { input } from './documentUi'
+import { ForField } from './ForField'
 
 type FieldLabel = 'fieldVendor' | 'fieldFor' | 'fieldAmount' | 'fieldDueDate'
 type FieldPlaceholder = '' | 'fieldForPlaceholder' | 'datePlaceholder'
@@ -27,6 +28,7 @@ export function PaymentFields({
   notFound,
   dueText,
   dueCalc,
+  hide,
 }: {
   value: PaymentDraft
   onChange: (field: DraftField, v: string) => void
@@ -36,6 +38,8 @@ export function PaymentFields({
   dueText?: string | null
   /** How the due date was worked out from a relative wording + the event date (or why it could not be). */
   dueCalc?: string | null
+  /** Fields left out (the amount and due date while a new payment is split into instalments). */
+  hide?: ReadonlySet<DraftField>
 }) {
   const t = useTranslations('Pay')
   const uid = useId()
@@ -43,8 +47,8 @@ export function PaymentFields({
   return (
     // Columns follow the space the fields get (a side panel or the full-width review), not the screen.
     <div className="@container space-y-2">
-      <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
-        {FIELDS.map(({ field, label, placeholder, extra }) => {
+      <div className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]">
+        {FIELDS.filter((f) => !hide?.has(f.field)).map(({ field, label, placeholder, extra }) => {
           const fromPdf = from?.[field] !== undefined
           const missing = !fromPdf && notFound?.has(field) && value[field] === ''
           const tint = fromPdf ? ' !border-blue-300 bg-blue-50' : missing ? ' !border-amber-300 bg-amber-50' : ''
@@ -57,13 +61,15 @@ export function PaymentFields({
               </label>
               {field === 'dueDate' ? (
                 <DateField id={`${uid}-${field}`} value={value.dueDate} onChange={(iso) => onChange('dueDate', iso)} className={`${input}${tint}`} />
+              ) : field === 'label' ? (
+                <ForField id={`${uid}-${field}`} value={value.label} onChange={(v) => onChange('label', v)} placeholder={t('fieldForPlaceholder')} className={tint} />
               ) : (
                 <input
                   id={`${uid}-${field}`}
                   value={value[field]}
                   onChange={(e) => onChange(field, e.target.value)}
                   placeholder={placeholder ? t(placeholder) : ''}
-                  maxLength={field === 'vendor' || field === 'label' ? 120 : undefined}
+                  maxLength={field === 'vendor' ? 120 : undefined}
                   list={field === 'vendor' ? 'team-vendor-names' : undefined}
                   className={`${input} w-full${tint}`}
                   {...extra}

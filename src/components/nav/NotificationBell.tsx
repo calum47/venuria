@@ -130,12 +130,12 @@ export default function NotificationBell() {
               {(bell.vendorDocs.length > 0 || bell.vendorNotes.length > 0) && (
                 <BellSection title={t('vendorGroup')} count={bell.vendorDocs.length + bell.vendorNotes.length}>
                   {bell.vendorDocs.map((d) => (
-                    <BellItem key={d.docId} href={`/planner/projects/${d.projectId}/payments`} onNavigate={close} icon="file" title={t('vendorSent', { vendor: d.vendorName || '—', label: d.label })} project={d.projectLabel}>
+                    <BellItem key={d.docId} href={`/planner/projects/${d.projectId}/payments?tab=documents`} onNavigate={close} icon="file" title={t('vendorSent', { vendor: d.vendorName || '—', label: d.label })} project={d.projectLabel}>
                       <span>{tp(`docKind_${d.docKind}` as 'docKind_other')}{d.version > 1 ? ` · v${d.version}` : ''}</span>
                     </BellItem>
                   ))}
                   {bell.vendorNotes.map((n) => (
-                    <BellItem key={n.threadId} href={`/planner/projects/${n.projectId}/payments`} onNavigate={close} icon="note" title={t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })} project={n.projectLabel}>
+                    <BellItem key={n.threadId} href={`/planner/projects/${n.projectId}/payments?tab=documents`} onNavigate={close} icon="note" title={t('vendorNotes', { count: n.count, vendor: n.vendorName || '—' })} project={n.projectLabel}>
                       <span className="truncate">{n.title}</span>
                     </BellItem>
                   ))}
