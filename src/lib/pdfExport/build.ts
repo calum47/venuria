@@ -9,7 +9,6 @@ import { BRAND_HEIGHT_PT, DEFAULT_PDF_STYLE, LOGO_HEIGHT_PT, LOGO_MAX_ASPECT, SP
 
 const M = 36 // page margin, pt
 const TOP = 52 // first content line under the running header
-const BOTTOM = 790 // last text line on a portrait page; the footer band (logo) sits below it
 
 type Doc = jsPDF & { lastAutoTable?: { finalY: number } }
 
@@ -380,7 +379,7 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
 
   // ── 3. VIPs & speeches: a card per person with their photo, full name, tags and notes ──────────
   if (opts.sections.vips) {
-    newPage('p')
+    newPage('l')
     beginSection(t('vipsTitle'))
     doc.setFont(F, 'bold')
     doc.setFontSize(T(15))
@@ -396,32 +395,30 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
       doc.setTextColor(...MUTED)
       doc.text(t('vipsEmpty'), M, TOP + 32 + TG)
     } else {
-      const COLS = 3
-      const gap = 12
-      const cardW = (595 - 2 * M - gap * (COLS - 1)) / COLS
-      const photo = Math.min(96, cardW - 40)
-      const cardH = 20 + photo + 14 + LH(14) + 22 + LH(11) * 4 + 12
-      const top0 = TOP + 24 + TG
-      let row = 0
-      let top = top0
+      // Landscape, six across; as many rows as the text size allows (three at the default size).
+      const COLS = 6
+      const gap = 8
+      const pageW = 842
+      const pageBottom = 595 - 46
+      const cardW = (pageW - 2 * M - gap * (COLS - 1)) / COLS
+      const photo = 50
+      const cardH = 10 + photo + 10 + LH(12) * 2 + 16 + LH(10) * 2 + LH(12) + 4
+      const top0 = TOP + 22 + TG
+      const rowsPerPage = Math.max(1, Math.floor((pageBottom - top0 + gap) / (cardH + gap)))
+      const perPage = COLS * rowsPerPage
       people.forEach((g, i) => {
-        const col = i % COLS
-        if (col === 0 && i > 0) {
-          row++
-          if (top0 + (row + 1) * (cardH + gap) - gap > BOTTOM) {
-            newPage('p')
-            row = 0
-          }
-        }
-        if (col === 0) top = top0 + row * (cardH + gap)
+        if (i > 0 && i % perPage === 0) newPage('l')
+        const slot = i % perPage
+        const col = slot % COLS
+        const top = top0 + Math.floor(slot / COLS) * (cardH + gap)
         const x = M + col * (cardW + gap)
         doc.setDrawColor(...RULE)
         doc.setLineWidth(0.6)
-        doc.roundedRect(x, top, cardW, cardH, 6, 6, 'S')
+        doc.roundedRect(x, top, cardW, cardH, 5, 5, 'S')
 
         // Photo, cropped square and clipped round; initials when there is none.
         const px = x + (cardW - photo) / 2
-        const py = top + 16
+        const py = top + 10
         const pic = opts.guestPhotos?.[g.id]
         if (pic) {
           doc.saveGraphicsState()
@@ -441,48 +438,55 @@ export function buildProjectPdf(data: PdfExportData, opts: PdfOptions): jsPDF {
         }
 
         // Full name (two lines at most).
-        let y = py + photo + 18
+        let y = py + photo + 14
         doc.setFont(F, 'bold')
-        doc.setFontSize(B(10.5))
+        doc.setFontSize(B(9))
         doc.setTextColor(...INK)
-        const nameLines = (doc.splitTextToSize(pdfText(g.name), cardW - 16) as string[]).slice(0, 2)
+        const nameLines = (doc.splitTextToSize(pdfText(g.name), cardW - 12) as string[]).slice(0, 2)
         for (const line of nameLines) {
           doc.text(line, x + cardW / 2, y, { align: 'center' })
-          y += LH(13)
+          y += LH(12)
         }
 
         // Tags.
         const tags = [g.vip ? t('vip') : null, g.speech ? t('speech') : null].filter((x): x is string => !!x)
-        doc.setFontSize(B(7.5))
-        const tw = tags.map((tag) => doc.getTextWidth(tag) + 12)
+        doc.setFontSize(B(6.5))
+        const tw = tags.map((tag) => doc.getTextWidth(tag) + 10)
         let tx = x + (cardW - (tw.reduce((a, b) => a + b, 0) + 4 * (tags.length - 1))) / 2
         const ty = y - 4
         tags.forEach((tag, j) => {
           const isVip = tag === t('vip') && g.vip && j === 0
           doc.setFillColor(...(isVip ? accent : tint(0.14)))
-          doc.roundedRect(tx, ty, tw[j], 12, 6, 6, 'F')
+          doc.roundedRect(tx, ty, tw[j], 10, 5, 5, 'F')
           doc.setTextColor(...(isVip ? ([255, 255, 255] as [number, number, number]) : accent))
-          doc.text(tag, tx + tw[j] / 2, ty + 8.5, { align: 'center' })
+          doc.text(tag, tx + tw[j] / 2, ty + 7, { align: 'center' })
           tx += tw[j] + 4
         })
-        y = ty + 12 + LH(12)
+        y = ty + 10 + LH(10)
 
         // Details: the planner's notes (e.g. "Bride's brother"), then the table.
         doc.setFont(F, 'normal')
-        doc.setFontSize(B(8.5))
+        doc.setFontSize(B(7.5))
         doc.setTextColor(70, 70, 72)
         const details = pdfText(g.notes ?? '').trim()
         if (details) {
-          const lines = (doc.splitTextToSize(details, cardW - 20) as string[]).slice(0, 4)
+          const all = doc.splitTextToSize(details, cardW - 12) as string[]
+          const lines = all.slice(0, 2)
+          // Cut off after two lines: end the second with "..." so it's clear there is more in the guest's notes.
+          if (all.length > 2) {
+            let last = lines[1]
+            while (last.length > 1 && doc.getTextWidth(`${last}...`) > cardW - 12) last = last.slice(0, -1)
+            lines[1] = `${last.trimEnd()}...`
+          }
           for (const line of lines) {
             doc.text(line, x + cardW / 2, y, { align: 'center' })
-            y += LH(11)
+            y += LH(10)
           }
         }
         const table = tableNameForGuest(g)
         if (table) {
           doc.setTextColor(...MUTED)
-          doc.text(table, x + cardW / 2, top + cardH - 10, { align: 'center' })
+          doc.text(table, x + cardW / 2, top + cardH - 7, { align: 'center' })
         }
       })
     }
