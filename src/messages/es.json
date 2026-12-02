@@ -1241,6 +1241,7 @@
     "splitConfirm": "Dividir pago",
     "splitIntoSeveral": "Dividir en varios pagos",
     "splitAddInstalment": "Añadir pago",
+    "splitNotesN": "Notas del pago {n} (opcional)",
     "splitAmountN": "Importe del pago {n}",
     "splitDateN": "Fecha de vencimiento del pago {n}",
     "splitRemoveN": "Quitar el pago {n}",

@@ -59,7 +59,7 @@ export default function PaymentForm({
   const [from, setFrom] = useState<FromPdf>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [split, setSplit] = useState(false)
-  const [rows, setRows] = useState<SplitRow[]>([{ amount: '', dueDate: '' }, { amount: '', dueDate: '' }])
+  const [rows, setRows] = useState<SplitRow[]>([{ amount: '', dueDate: '', notes: '' }, { amount: '', dueDate: '', notes: '' }])
 
   const [staged, setStaged] = useState<StagedPdf | null>(null)
   const [reading, setReading] = useState(false)
@@ -126,7 +126,8 @@ export default function PaymentForm({
       const s = validateSplit(rows, null, t)
       if ('error' in s) return setFormError(s.error)
       setFormError(null)
-      return onSubmitSplit({ vendorName: draft.vendor.trim(), label: draft.label.trim(), notes: draft.notes.trim() || null }, s.parts)
+      const general = draft.notes.trim() || null
+      return onSubmitSplit({ vendorName: draft.vendor.trim(), label: draft.label.trim(), notes: general }, s.parts.map((p) => ({ ...p, notes: p.notes ?? general })))
     }
     const v = validateDraft(draft, t)
     if ('error' in v) return setFormError(v.error)

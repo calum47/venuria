@@ -35,6 +35,7 @@ export function ForField({
   const labels = useContext(PaymentLabelsContext)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const options = useMemo(() => labels?.options ?? [], [labels])
   const typed = value.trim()
@@ -49,10 +50,12 @@ export function ForField({
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
+    setFailed(false)
     try {
       await fn()
     } catch {
-      // The list is only a convenience; the text in the field is unaffected.
+      // The text in the field is unaffected; say the list could not be changed.
+      setFailed(true)
     } finally {
       setBusy(false)
     }
@@ -109,6 +112,7 @@ export function ForField({
               </button>
             </li>
           ))}
+          {failed && <li role="alert" className="px-3 py-1.5 text-xs text-red-600">{t('somethingWrong')}</li>}
           {canAdd && (
             <li role="option" aria-selected={false}>
               <button

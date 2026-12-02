@@ -70,12 +70,12 @@ export async function updatePayment(id: string, input: PaymentInput): Promise<Db
 }
 
 /** One instalment of a split payment. */
-export type PaymentPart = { amount: number; dueDate: string }
+export type PaymentPart = { amount: number; dueDate: string; notes?: string | null }
 
 /**
  * Splits an unpaid payment into several (migration-free: only existing columns). The first part keeps
  * the original row (its documents, couple visibility and history stay with it); the others are new rows
- * with the same vendor, notes and visibility. Labels get "(1/3)" style suffixes. The new rows go in
+ * with the same vendor and visibility; each part has its own notes. Labels get "(1/3)" style suffixes. The new rows go in
  * first and are removed again if updating the original fails, so a failure never leaves a half split.
  */
 export async function splitPayment(p: DbProjectPayment, parts: PaymentPart[]): Promise<DbProjectPayment[]> {
@@ -90,7 +90,7 @@ export async function splitPayment(p: DbProjectPayment, parts: PaymentPart[]): P
         label: name(i + 1),
         amount: part.amount,
         due_date: part.dueDate,
-        notes: p.notes,
+        notes: part.notes ?? null,
         visible_to_couple: p.visible_to_couple ?? false,
       })),
     )
@@ -98,7 +98,7 @@ export async function splitPayment(p: DbProjectPayment, parts: PaymentPart[]): P
   if (error) throw error
   const { data: first, error: updErr } = await supabase
     .from('project_payments')
-    .update({ amount: parts[0].amount, due_date: parts[0].dueDate, label: name(0) })
+    .update({ amount: parts[0].amount, due_date: parts[0].dueDate, label: name(0), notes: parts[0].notes ?? null })
     .eq('id', p.id)
     .select('*')
     .single()

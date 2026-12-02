@@ -238,7 +238,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       const vendorName = vendors.get(vendorKey(typed.vendorName))!.name
       const created = await createPayments(
         projectId,
-        parts.map((part, i) => ({ vendorName, label: partLabel(typed.label, i, parts.length), amount: part.amount, dueDate: part.dueDate, notes: typed.notes })),
+        parts.map((part, i) => ({ vendorName, label: partLabel(typed.label, i, parts.length), amount: part.amount, dueDate: part.dueDate, notes: part.notes ?? typed.notes })),
       )
       setPayments((cur) => [...cur, ...created.map((p) => ({ ...p, amount: Number(p.amount) }))])
       setShowAdd(false)
@@ -246,7 +246,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
 
   const startSplit = (p: DbProjectPayment) => {
     setSplittingId(p.id)
-    setSplitRows(initialSplitRows(p.amount, p.due_date))
+    setSplitRows(initialSplitRows(p.amount, p.due_date, p.notes))
     setSplitError(null)
     setShowAdd(false)
     setEditingId(null)

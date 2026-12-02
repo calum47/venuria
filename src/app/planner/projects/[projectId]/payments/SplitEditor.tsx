@@ -10,16 +10,16 @@ import { isIsoDate } from '@/lib/projectDates'
 import type { PaymentPart } from '@/lib/supabase/paymentQueries'
 import { btn, input } from './documentUi'
 
-export type SplitRow = { amount: string; dueDate: string }
+export type SplitRow = { amount: string; dueDate: string; notes: string }
 export const MAX_PARTS = 24
 
 /** Two rows that add up to `total`: half each (the odd cent goes to the first), the first on `dueDate`. */
-export function initialSplitRows(total: number, dueDate: string): SplitRow[] {
+export function initialSplitRows(total: number, dueDate: string, notes: string | null): SplitRow[] {
   const cents = Math.round(total * 100)
   const first = Math.ceil(cents / 2)
   return [
-    { amount: (first / 100).toFixed(2), dueDate },
-    { amount: ((cents - first) / 100).toFixed(2), dueDate: '' },
+    { amount: (first / 100).toFixed(2), dueDate, notes: notes ?? '' },
+    { amount: ((cents - first) / 100).toFixed(2), dueDate: '', notes: '' },
   ]
 }
 
@@ -31,7 +31,7 @@ export function validateSplit(rows: SplitRow[], total: number | null, t: Tr): { 
     const amount = parseAmount(r.amount)
     if (amount === null || amount <= 0) return { error: t('splitEnterAmount') }
     if (!isIsoDate(r.dueDate)) return { error: t('splitEnterDate') }
-    parts.push({ amount, dueDate: r.dueDate })
+    parts.push({ amount, dueDate: r.dueDate, notes: r.notes.trim() || null })
   }
   if (total !== null && Math.round(sumAmounts(parts.map((p) => p.amount)) * 100) !== Math.round(total * 100)) {
     return { error: t('splitMustAddUp') }
@@ -66,7 +66,8 @@ export function SplitEditor({
     <div className="space-y-2">
       <ul className="space-y-2">
         {rows.map((r, i) => (
-          <li key={i} className="flex items-end gap-2">
+          <li key={i} className="space-y-1">
+           <div className="flex items-end gap-2">
             <span className="mb-1.5 w-5 shrink-0 text-center text-xs text-gray-400">{i + 1}</span>
             <div className="min-w-0 flex-1">
               {i === 0 && <label htmlFor={`${uid}-a${i}`} className="mb-0.5 block text-[11px] text-gray-500">{t('fieldAmount')}</label>}
@@ -86,11 +87,13 @@ export function SplitEditor({
             >
               ×
             </button>
+           </div>
+           <input value={r.notes} onChange={(e) => set(i, { notes: e.target.value })} maxLength={500} placeholder={t('splitNotesN', { n: i + 1 })} aria-label={t('splitNotesN', { n: i + 1 })} className={`${input} ml-7 w-[calc(100%-1.75rem)]`} />
           </li>
         ))}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button type="button" disabled={rows.length >= MAX_PARTS} onClick={() => onChange([...rows, { amount: '', dueDate: '' }])} className={btn}>
+        <button type="button" disabled={rows.length >= MAX_PARTS} onClick={() => onChange([...rows, { amount: '', dueDate: '', notes: '' }])} className={btn}>
           + {t('splitAddInstalment')}
         </button>
         <p className={`text-xs tabular-nums ${total !== null && left !== 0 ? 'text-amber-700' : 'text-gray-500'}`}>
