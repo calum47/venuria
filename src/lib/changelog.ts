@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-pdf-redesign',
+    date: '2026-12-02',
+    title: 'A redesigned PDF',
+    roles: ['planner'],
+    items: [
+      'The PDF has a new, lighter look: serif titles, thin lines and soft cards. Your team\'s fonts, colours, sizes and logo settings still apply.',
+      'The cover now shows the guest schedule from Live Day.',
+      'Table close-ups show each guest next to their numbered seat, with their short diet and Child or Baby. They also show the table setting and the table note.',
+      'VIPs & speeches show the table and seat number. The guest list has A–Z dividers.',
+    ],
+  },
+  {
     id: '2026-12-01-tasks-updated-status',
     date: '2026-12-01',
     title: 'Tasks: "Updated" replaces "In progress"',

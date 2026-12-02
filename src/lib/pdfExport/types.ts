@@ -13,7 +13,7 @@ export type PdfRoom = {
   obstacles: ObstacleShape[]
 }
 
-export type PdfCatalogItem = { name: string; category: string; widthCm: number; depthCm: number }
+export type PdfCatalogItem = { name: string; category: string; widthCm: number; depthCm: number; scope?: 'per_seat' | 'per_table' | null }
 
 export type PdfObject = LayoutObject & { roomId: string }
 
@@ -34,6 +34,8 @@ export type PdfGuest = {
   speech: boolean
   ageGroup: 'adult' | 'teen' | 'child' | 'baby'
   dietary: string | null
+  /** Short diet labels: the planner's correction, else what the AI read ("Vegetarian, Nut allergy"). Null when the diets were never read. */
+  dietShort: string | null
   notes: string | null
   family: string | null
   /** Planner marked this guest as not needing a seat. */
@@ -41,6 +43,10 @@ export type PdfGuest = {
   /** Path in the private guest-photos bucket, if the guest has a photo. */
   photoPath: string | null
 }
+
+/** One item of the guest schedule (the "Live Day" items guests see on the RSVP link). */
+export type PdfScheduleItem = { dayId: string; title: string; startMin: number; endMin: number }
+export type PdfScheduleDay = { id: string; label: string; date: string | null; items: PdfScheduleItem[] }
 
 export type PdfExportData = {
   venueName: string
@@ -55,6 +61,8 @@ export type PdfExportData = {
   zones: ProjectZone[]
   itemRows: PdfItemRow[]
   guests: PdfGuest[]
+  /** Days that have at least one item guests see, in order. Empty = no schedule on the cover. */
+  schedule: PdfScheduleDay[]
   /** guestId → layout object id (the chair) */
   assignments: { guestId: string; layoutObjectId: string }[]
   /** The team's saved look (validated; defaults when the team never set one). */
