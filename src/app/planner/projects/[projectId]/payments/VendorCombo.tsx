@@ -5,7 +5,12 @@ import { useTranslations } from 'next-intl'
 import { input } from './documentUi'
 
 /** The team's vendors, provided by PaymentsApp: names to pick from and a way to add a new one. Without it the field is plain text. */
-export type TeamVendorsValue = { names: string[]; add: (name: string) => Promise<void> }
+export type TeamVendorsValue = {
+  names: string[]
+  add: (name: string) => Promise<void>
+  /** Adds the name to the list when it is not there yet (any letter case); no-op otherwise. */
+  ensure: (name: string) => Promise<void>
+}
 export const TeamVendorNamesContext = createContext<TeamVendorsValue | null>(null)
 
 /** Vendor field: free text with a dropdown of the team's vendors. A new name typed here is kept as typed. */

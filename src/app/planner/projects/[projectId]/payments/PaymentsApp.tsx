@@ -88,10 +88,9 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
-  const teamVendors = useMemo(
-    () => ({
-      names: vendorList.map((v) => v.name),
-      add: async (name: string) => {
+  const teamVendors = useMemo(() => {
+    const names = vendorList.map((v) => v.name)
+    const add = async (name: string) => {
         try {
           const v = await createVendor(teamId, { name, colour: VENDOR_COLOURS[vendorList.length % VENDOR_COLOURS.length], contact_name: null, phone: null, email: null, instagram: null, notes: null })
           setVendorList((cur) => [...cur, v].sort((x, y) => x.name.localeCompare(y.name)))
@@ -100,10 +99,13 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
           if (typeof e === 'object' && e && 'code' in e && (e as { code?: string }).code === '23505') return
           throw e
         }
-      },
-    }),
-    [vendorList, teamId],
-  )
+    }
+    const ensure = async (name: string) => {
+      const key = name.trim().toLowerCase()
+      if (key && !names.some((n) => n.trim().toLowerCase() === key)) await add(name.trim())
+    }
+    return { names, add, ensure }
+  }, [vendorList, teamId])
   const vendorNameById = useMemo(() => new Map(vendorList.map((v) => [v.id, v.name])), [vendorList])
   // Names typed that are not on the team list wait here until the planner adds or matches them.
   const [resolving, setResolving] = useState<{ names: string[]; done: (m: Map<string, VendorRef> | null) => void } | null>(null)

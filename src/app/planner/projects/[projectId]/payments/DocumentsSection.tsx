@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useContext, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useRouter } from 'next/navigation'
 import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbThreadNote, DbVendorThread } from '@/types/db'
 import { addThreadNote, decideDocument } from '@/app/planner/projectVendorActions'
@@ -30,7 +30,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import { Labelled, UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
-import { VendorCombo } from './VendorCombo'
+import { VendorCombo, TeamVendorNamesContext } from './VendorCombo'
 import SidePanel from '@/components/ui/SidePanel'
 import { EyeToggle, FileIcon } from '@/components/ui/icons'
 
@@ -648,10 +648,13 @@ function EditForm({
   // was deleted lands here — keep its own type selectable so the dropdown never shows blank.
   const kinds = PROJECT_DOC_KINDS.includes(d.kind) ? PROJECT_DOC_KINDS : [d.kind, ...PROJECT_DOC_KINDS]
 
-  const submit = (e: React.FormEvent) => {
+  const teamVendors = useContext(TeamVendorNamesContext)
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!label.trim()) return setFormError(t('nameDocument'))
     setFormError(null)
+    // A new vendor name typed here joins the team's vendor list on save.
+    if (!tagged && vendor.trim()) await teamVendors?.ensure(vendor.trim()).catch(() => undefined)
     onSave({ label: label.trim(), kind, vendorName: tagged ? d.vendor_name : vendor.trim() || null, ...(tagged ? { sharedWithVendor: share } : {}) })
   }
 
