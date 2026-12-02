@@ -64,6 +64,7 @@ The authoritative route to role mapping is `PROTECTED_PREFIXES` in `src/proxy.ts
 - The 2D editor: left-drag on empty canvas pans, Ctrl+drag does marquee select, wheel/pinch zooms. Auto-Arrange only adds furniture; it never moves or removes it.
 
 ## How to work with Calum
+- **Start every task from the latest `main`:** fetch and check out the newest commit from GitHub first. Never work from an older copy of the repo.
 - **Decisions before code.** For anything that changes product behaviour or the data model, list the open questions and confirm before editing. Small, obvious fixes can just be done.
 - Product specs and history are in Notion (workspace `361dec6cbdd2800ca86dc292724a8a8d`). The repo and the live Supabase schema are the technical truth; Notion can be stale.
 - Git: edit files and make commits when asked. **Never push**; Calum reviews and pushes to `main` himself.

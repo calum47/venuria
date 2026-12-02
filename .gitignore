@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Claude Code personal settings and IntelliJ project files
+.claude/settings.local.json
+.idea/
