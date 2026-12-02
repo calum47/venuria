@@ -29,7 +29,6 @@ export default async function CoupleBudgetPage() {
   // Planned = not yet paid, so the bar is paid + planned against the total (or against both, if they go past it).
   const scale = Math.max(project.budgetTotal ?? 0, figures.paid + figures.planned, 1)
   const w = (n: number) => `${Math.max(0, Math.min(100, (n / scale) * 100))}%`
-  const maxRow = Math.max(1, ...rows.map((r) => r.amount))
   const money = (n: number) => formatMoney(n, project.currency, locale)
   const name = (id: string) => (id === NO_CATEGORY || id === NOT_LISTED ? tb('noCategory') : catName.get(id) ?? tb('noCategory'))
 
@@ -73,15 +72,14 @@ export default async function CoupleBudgetPage() {
                     </span>
                     <span className="font-medium tabular-nums text-gray-900">{money(r.amount)}</span>
                   </div>
-                  <div className="mt-1.5 flex items-center gap-3">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100" aria-hidden>
-                      <div className="flex h-full" style={{ width: `${(r.amount / maxRow) * 100}%` }}>
-                        <span className="h-full" style={{ width: r.amount > 0 ? `${(r.paid / r.amount) * 100}%` : 0, background: colour }} />
-                        <span className="h-full flex-1" style={{ background: `${colour}55` }} />
-                      </div>
-                    </div>
-                    <span className="w-28 text-right text-xs tabular-nums text-gray-500">{tb('paid')}: {money(r.paid)}</span>
+                  {/* Each bar is that category's own total: the strong colour is what's paid, the light part what's left. */}
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: `${colour}40` }} aria-hidden>
+                    <div className="h-full rounded-full" style={{ width: r.amount > 0 ? `${Math.min(100, (r.paid / r.amount) * 100)}%` : 0, background: colour }} />
                   </div>
+                  <p className="mt-1 text-right text-xs tabular-nums text-gray-500">
+                    {tb('paid')}: {money(r.paid)}
+                    {r.amount > 0 && <span className="text-gray-400"> · {Math.round((r.paid / r.amount) * 100)}%</span>}
+                  </p>
                 </li>
               )
             })}

@@ -135,39 +135,44 @@ export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
             const st = statusOf(g)
             const ageKey = ((AGES as readonly string[]).includes(g.age_group) ? g.age_group : 'adult') as (typeof AGES)[number]
             return (
-              <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
+              <li key={g.id} className="flex items-start gap-3 px-3 py-3 sm:items-center sm:px-4">
                 <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-medium text-brand-700">{initials(g.name)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-gray-900">{g.name}</span>
-                  <span className="block text-xs text-gray-500">{t(`age_${ageKey}`)}</span>
-                </span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs ${PILL[st]}`}>{t(`rsvp_${st}`)}</span>
-                <button
-                  type="button"
-                  aria-pressed={!!g.link_sent_at}
-                  disabled={busy === g.id}
-                  onClick={() => {
-                    const on = !g.link_sent_at
-                    void run(g.id, () => setLinkSent(g.id, on), () => setGuests((cur) => cur.map((x) => (x.id === g.id ? { ...x, link_sent_at: on ? new Date().toISOString() : null } : x))))
-                  }}
-                  className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${g.link_sent_at ? 'border-brand-200 bg-brand-50 text-brand-800' : 'border-dashed border-gray-300 text-gray-500 hover:border-gray-400'}`}
-                >
-                  {g.link_sent_at ? '✓ ' + t('linkSent') : t('markLinkSent')}
-                </button>
-                <span className="min-w-16 text-right">
-                  {answered(g) ? (
-                    <span className="text-[11px] text-gray-400" title={t('cannotRemoveAnswered')}>{t('answered')}</span>
-                  ) : confirm === g.id ? (
-                    <span className="flex items-center justify-end gap-2">
-                      <button type="button" disabled={busy === g.id} onClick={() => run(g.id, () => removeGuest(g.id), () => { setGuests((cur) => cur.filter((x) => x.id !== g.id)); setConfirm(null) })} className="rounded-md bg-red-600 px-2 py-0.5 text-xs text-white">{t('remove')}</button>
-                      <button type="button" onClick={() => setConfirm(null)} className="text-xs text-gray-500">{t('keep')}</button>
-                    </span>
-                  ) : (
-                    <button type="button" onClick={() => setConfirm(g.id)} aria-label={`${t('remove')}: ${g.name}`} title={t('remove')} className="rounded-md px-1.5 text-base leading-none text-gray-300 hover:bg-red-50 hover:text-red-600">
-                      ×
+                {/* Phone: name and remove on top, the two labels on their own line. Wider screens: one line. */}
+                <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+                  <span className="order-1 min-w-0">
+                    <span className="block break-words text-sm font-medium text-gray-900">{g.name}</span>
+                    <span className="block text-xs text-gray-500">{t(`age_${ageKey}`)}</span>
+                  </span>
+                  <span className="order-3 col-span-2 flex flex-wrap items-center gap-2 sm:order-2 sm:col-span-1">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs ${PILL[st]}`}>{t(`rsvp_${st}`)}</span>
+                    <button
+                      type="button"
+                      aria-pressed={!!g.link_sent_at}
+                      disabled={busy === g.id}
+                      onClick={() => {
+                        const on = !g.link_sent_at
+                        void run(g.id, () => setLinkSent(g.id, on), () => setGuests((cur) => cur.map((x) => (x.id === g.id ? { ...x, link_sent_at: on ? new Date().toISOString() : null } : x))))
+                      }}
+                      className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-50 ${g.link_sent_at ? 'border-brand-200 bg-brand-50 text-brand-800' : 'border-dashed border-gray-300 text-gray-500 hover:border-gray-400'}`}
+                    >
+                      {g.link_sent_at ? '✓ ' + t('linkSent') : t('markLinkSent')}
                     </button>
-                  )}
-                </span>
+                  </span>
+                  <span className="order-2 min-w-16 text-right sm:order-3">
+                    {answered(g) ? (
+                      <span className="text-[11px] text-gray-400" title={t('cannotRemoveAnswered')}>{t('answered')}</span>
+                    ) : confirm === g.id ? (
+                      <span className="flex items-center justify-end gap-2">
+                        <button type="button" disabled={busy === g.id} onClick={() => run(g.id, () => removeGuest(g.id), () => { setGuests((cur) => cur.filter((x) => x.id !== g.id)); setConfirm(null) })} className="rounded-md bg-red-600 px-2 py-0.5 text-xs text-white">{t('remove')}</button>
+                        <button type="button" onClick={() => setConfirm(null)} className="text-xs text-gray-500">{t('keep')}</button>
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => setConfirm(g.id)} aria-label={`${t('remove')}: ${g.name}`} title={t('remove')} className="rounded-md px-1.5 text-base leading-none text-gray-300 hover:bg-red-50 hover:text-red-600">
+                        ×
+                      </button>
+                    )}
+                  </span>
+                </div>
               </li>
             )
           })}
