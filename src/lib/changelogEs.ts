@@ -20,6 +20,14 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'La categoría de proveedor «Planning» ahora es «Planner & Designer».',
     ],
   },
+  '2026-12-02-guest-staff-hotel-couple': {
+    title: 'Staff en la lista de invitados, sugerencias de hotel y Novia / Novio',
+    items: [
+      'Nueva pestaña «Staff» en la lista de invitados: añade a las personas que traen tus proveedores, agrupadas por proveedor, con sus necesidades dietéticas. Se incluyen en el recuento de dietas y en el total para el catering.',
+      'Si una pareja, un padre/madre o un hijo/a ya tiene hotel reservado, la sección Hotel del invitado sugiere la misma estancia. Acéptala o recházala; una sugerencia rechazada no vuelve a aparecer.',
+      'Los invitados pueden marcarse como Novia o Novio, junto a VIP. Dos en total por proyecto (pueden ser dos novias o dos novios); cuando se agotan, las opciones dejan de aparecer para el resto de invitados.',
+    ],
+  },
   '2026-12-02-home-my-projects-hub': {
     title: 'Un nuevo Inicio, Mis proyectos más claro y una página de proyecto más tranquila',
     items: [

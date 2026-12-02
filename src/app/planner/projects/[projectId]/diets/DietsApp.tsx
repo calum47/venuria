@@ -5,24 +5,34 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import { supabase } from '@/lib/supabase/client'
-import { changedSinceReview, countable, dietCounts, headcount, needsReading, type DietRow } from '@/lib/diets'
+import { changedSinceReview, countable, dietCounts, headcount, needsReading, splitLabels, effective, staffToDietRow, type DietRow } from '@/lib/diets'
 
 const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
 
-export default function DietsApp({ projectId, canEdit, countedAt, initialRows }: { projectId: string; canEdit: boolean; countedAt: string | null; initialRows: DietRow[] }) {
+export default function DietsApp({ projectId, canEdit, countedAt, initialRows, initialStaff }: { projectId: string; canEdit: boolean; countedAt: string | null; initialRows: DietRow[]; initialStaff: DietRow[] }) {
   const t = useTranslations('Diets')
   const locale = useLocale() as Locale
   const router = useRouter()
-  const [rows, setRows] = useState<DietRow[]>(initialRows)
+  const [guestRows, setRows] = useState<DietRow[]>(initialRows)
+  const [staffRows, setStaffRows] = useState<DietRow[]>(initialStaff)
+  const staffIds = useMemo(() => new Set(staffRows.map((r) => r.id)), [staffRows])
+  const rows = useMemo(() => [...guestRows, ...staffRows], [guestRows, staffRows])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   const listed = useMemo(() => rows.filter(countable), [rows])
   const counts = useMemo(() => dietCounts(rows), [rows])
-  const heads = useMemo(() => headcount(rows), [rows])
+  const guestHeads = useMemo(() => headcount(guestRows), [guestRows])
+  // Staff eat too: they are added to the guests' headcount and to the needs line.
+  const heads = useMemo(() => ({
+    ...guestHeads,
+    expected: guestHeads.expected + staffRows.length,
+    byAge: { ...guestHeads.byAge, adult: guestHeads.byAge.adult + staffRows.length },
+    withNeeds: guestHeads.withNeeds + staffRows.filter((g) => countable(g) && splitLabels(effective(g)).length > 0).length,
+  }), [guestHeads, staffRows])
   const ageLine = (['adult', 'teen', 'child', 'baby'] as const)
     .filter((a) => heads.byAge[a] > 0)
     .map((a) => `${t(`age_${a}`)}: ${heads.byAge[a]}`)
@@ -38,12 +48,16 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
       const body = (await res.json().catch(() => null)) as { ok?: boolean; reason?: string } | null
       if (!res.ok || !body?.ok) throw new Error(body?.reason === 'not_configured' ? t('notConfigured') : t('countFailed'))
       router.refresh()
-      const { data } = await supabase
-        .from('guests')
-        .select('id, name, dietary, rsvp_status, invitation_status, age_group, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
-        .eq('project_id', projectId)
-        .order('name')
+      const [{ data }, { data: staff }] = await Promise.all([
+        supabase
+          .from('guests')
+          .select('id, name, dietary, rsvp_status, invitation_status, age_group, diet_ai, diet_ai_source, diet_planner, diet_planner_source')
+          .eq('project_id', projectId)
+          .order('name'),
+        supabase.from('project_staff').select('id, name, dietary, diet_ai, diet_ai_source, diet_planner, diet_planner_source').eq('project_id', projectId).order('name'),
+      ])
       if (data) setRows(data as DietRow[])
+      if (staff) setStaffRows(staff.map(staffToDietRow))
     } catch (e) {
       setError(e instanceof Error ? e.message : t('countFailed'))
     } finally {
@@ -57,9 +71,12 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
     const planner = value === '' || value === (g.diet_ai ?? '') ? null : value.slice(0, 300)
     const patch = { diet_planner: planner, diet_planner_source: planner === null ? null : g.dietary?.trim() ?? null }
     setError(null)
-    const { error: e } = await supabase.from('guests').update(patch).eq('id', g.id)
+    const isStaff = staffIds.has(g.id)
+    const { error: e } = await supabase.from(isStaff ? 'project_staff' : 'guests').update(patch).eq('id', g.id)
     if (e) return setError(e.message)
-    setRows((cur) => cur.map((x) => (x.id === g.id ? { ...x, ...patch } : x)))
+    const apply = (cur: DietRow[]) => cur.map((x) => (x.id === g.id ? { ...x, ...patch } : x))
+    if (isStaff) setStaffRows(apply)
+    else setRows(apply)
   }
 
   const copy = async () => {
@@ -86,9 +103,9 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
           <p className="text-sm text-gray-600">{ageLine || '—'}</p>
         </div>
         <p className="text-sm text-gray-600">
-          {t('confirmed')}: <span className="font-medium tabular-nums text-gray-900">{heads.attending}</span> · {t('maybe')}: <span className="tabular-nums">{heads.maybe}</span> · {t('noAnswer')}: <span className="tabular-nums">{heads.noAnswer}</span> · {t('declined')}: <span className="tabular-nums">{heads.declined}</span>
+          {staffRows.length > 0 && <>{t('staffIncluded', { count: staffRows.length })} · </>}{t('confirmed')}: <span className="font-medium tabular-nums text-gray-900">{heads.attending}</span> · {t('maybe')}: <span className="tabular-nums">{heads.maybe}</span> · {t('noAnswer')}: <span className="tabular-nums">{heads.noAnswer}</span> · {t('declined')}: <span className="tabular-nums">{heads.declined}</span>
         </p>
-        <p className="text-xs text-gray-500">{t('headcountNote')}</p>
+        <p className="text-xs text-gray-500">{t('headcountNote')}{staffRows.length > 0 ? ` ${t('headcountStaffNote')}` : ''}</p>
       </section>
 
       <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
@@ -146,7 +163,7 @@ export default function DietsApp({ projectId, canEdit, countedAt, initialRows }:
               <tbody className="divide-y divide-gray-100 align-top">
                 {listed.map((g) => (
                   <tr key={g.id} className={changedSinceReview(g) ? 'bg-amber-50/60' : undefined}>
-                    <td className="py-2 pr-2 text-gray-900">{g.name}</td>
+                    <td className="py-2 pr-2 text-gray-900">{g.name}{staffIds.has(g.id) && <span className="ml-1.5 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] text-gray-500">{t('staffTag')}</span>}</td>
                     <td className="py-2 pr-2 text-gray-700">
                       <span className="whitespace-pre-line">{g.dietary}</span>
                       {changedSinceReview(g) && <span className="mt-1 block text-[11px] font-medium text-amber-700">{t('changedSinceReview')}</span>}

@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
-import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import {
   createFamily,
   createGuest,
@@ -18,6 +18,7 @@ import {
   renameFamily,
   restoreSeatFlag,
   saveStays,
+  dismissStay,
   setGuestFamily,
   updateGuest,
   uploadGuestPhoto,
@@ -36,8 +37,10 @@ import {
   shortDate,
   sortGuests,
   stayRuns,
+  staySuggestions,
   staySummary,
   type GuestFilters,
+  type StaySuggestion,
   type SeatInfo,
 } from '@/lib/guests'
 import { prepareGuestPhoto } from '@/lib/guestPhoto'
@@ -47,6 +50,7 @@ import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import GuestsTabs from './GuestsTabs'
 import { linksOf, storedLink, type LinkChoice, type LinkKind } from '@/lib/guestLinks'
 import RsvpPanel from './RsvpPanel'
+import StaffPanel from './StaffPanel'
 import GuestImport from '@/components/guests/GuestImport'
 import { addDays, todayIso } from '@/lib/projectDates'
 import { requestBellRefresh } from '@/lib/notifications'
@@ -59,6 +63,9 @@ type Props = {
   initialFamilies: DbGuestFamily[]
   initialStays: DbGuestStay[]
   initialLinks: DbGuestLink[]
+  initialStaff: DbStaff[]
+  vendors: DbTeamVendor[]
+  initialDismissals: DbGuestStayDismissal[]
   initialVersions: DbGuestRsvpVersion[]
   seats: Record<string, SeatInfo[]>
   initialPhotoUrls: Record<string, string>
@@ -83,7 +90,7 @@ type Props = {
   /** View-only access (a Member on a Public project they are not assigned to): nothing here can be changed. */
   readOnly?: boolean
   /** From ?tab=rsvp: open on RSVP setup instead of the guest list. */
-  initialTab?: 'guests' | 'rsvp'
+  initialTab?: 'guests' | 'staff' | 'rsvp'
 }
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
@@ -96,7 +103,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, timetableDays, timetableBlocks, timezone, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialStaff, vendors, initialDismissals, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, timetableDays, timetableBlocks, timezone, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
@@ -118,15 +125,16 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
   const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review' | 'newpeople'>('')
-  const [view, setView] = useState<'guests' | 'rsvp'>(initialTab)
+  const [view, setView] = useState<'guests' | 'staff' | 'rsvp'>(initialTab)
+  const [dismissals, setDismissals] = useState<DbGuestStayDismissal[]>(initialDismissals)
   const [rsvpDirty, setRsvpDirty] = useState(false)
   const [panelDirty, setPanelDirty] = useState(false)
   useLeaveGuard(rsvpDirty || panelDirty, t('leaveUnsaved'))
   /** Guests ⇄ RSVP setup switch in place (both stay mounted, so nothing typed is lost); the address follows for reloads and sharing. */
-  const switchView = (v: 'guests' | 'rsvp') => {
+  const switchView = (v: 'guests' | 'staff' | 'rsvp') => {
     setView(v)
     const url = new URL(window.location.href)
-    if (v === 'rsvp') url.searchParams.set('tab', 'rsvp')
+    if (v !== 'guests') url.searchParams.set('tab', v)
     else url.searchParams.delete('tab')
     window.history.replaceState(window.history.state, '', url)
   }
@@ -271,6 +279,10 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           onDirty={setRsvpDirty}
         />
       </fieldset>
+
+      <div hidden={view !== 'staff'}>
+        <StaffPanel projectId={projectId} initialStaff={initialStaff} vendors={vendors} readOnly={readOnly} />
+      </div>
 
       <div hidden={view !== 'guests'} className="space-y-4">
       {importing && (
@@ -469,6 +481,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                         <Avatar name={g.name} url={g.photo_path ? photoUrls[g.photo_path] : undefined} size={28} />
                         <div className="flex min-w-0 items-baseline gap-x-2">
                           <button type="button" onClick={() => setSelectedId(g.id)} aria-label={readOnly ? t('viewGuest', { name: g.name }) : t('editGuest', { name: g.name })} className="shrink-0 text-left font-medium text-gray-900 hover:text-brand-700">{g.name}</button>
+                          {g.couple_role && <span className="shrink-0"><Pill tone="brand">{t(g.couple_role)}</Pill></span>}
                           {g.is_vip && <span className="shrink-0"><Pill tone="brand">VIP</Pill></span>}
                           {g.gives_speech && <span className="shrink-0"><Pill tone="blue">{t('speech')}</Pill></span>}
                           {sub && <span className="truncate text-xs text-gray-400" title={sub}>{sub}</span>}
@@ -520,6 +533,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           families={families}
           stays={staysByGuest[selected.id] ?? []}
           allStays={stays}
+          dismissals={dismissals}
+          setDismissals={setDismissals}
           links={liveLinks}
           versions={versions}
           seats={seats[selected.id] ?? []}
@@ -591,6 +606,8 @@ type PanelProps = {
   families: DbGuestFamily[]
   stays: DbGuestStay[]
   allStays: DbGuestStay[]
+  dismissals: DbGuestStayDismissal[]
+  setDismissals: Dispatch<SetStateAction<DbGuestStayDismissal[]>>
   links: DbGuestLink[]
   versions: DbGuestRsvpVersion[]
   seats: SeatInfo[]
@@ -619,7 +636,10 @@ function GuestPanel(p: PanelProps) {
   const [dietary, setDietary] = useState(guest.dietary ?? '')
   const [age, setAge] = useState<DbAgeGroup>(guest.age_group)
   const [vip, setVip] = useState(guest.is_vip)
+  const [coupleRole, setCoupleRole] = useState(guest.couple_role)
   const [speech, setSpeech] = useState(guest.gives_speech)
+  // Bride/Groom: at most 2 guests per project carry it. The database enforces it too.
+  const coupleSlotsLeft = p.guests.filter((g) => g.id !== guest.id && g.couple_role).length < 2
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -644,6 +664,7 @@ function GuestPanel(p: PanelProps) {
     (dietary.trim() || null) !== guest.dietary ||
     age !== guest.age_group ||
     vip !== guest.is_vip ||
+    coupleRole !== guest.couple_role ||
     speech !== guest.gives_speech
 
   const { onClose, onDirty } = p
@@ -681,6 +702,7 @@ function GuestPanel(p: PanelProps) {
         dietary: dietary.trim() || null,
         age_group: age,
         is_vip: vip,
+        couple_role: coupleRole,
         gives_speech: speech,
       })
       replaceGuest(g)
@@ -816,6 +838,26 @@ function GuestPanel(p: PanelProps) {
       p.setStays((prev) => [...prev.filter((s) => !(s.guest_id === guest.id && nights.has(s.night))), ...saved])
     })
 
+  // Partner, parent or kid with a hotel booked: offer the same stay.
+  const suggestions = useMemo(() => {
+    const rels = linksOf(guest.id, p.links).filter((l) => l.kind === 'partner' || l.kind === 'parent' || l.kind === 'kid')
+    const people = rels.map((l) => ({ id: l.otherId, name: p.guests.find((x) => x.id === l.otherId)?.name ?? '' })).filter((x) => x.name)
+    return staySuggestions(guest.id, people, p.allStays, p.dismissals)
+  }, [guest.id, p.links, p.guests, p.allStays, p.dismissals])
+
+  const acceptSuggestion = (sg: StaySuggestion) =>
+    run('stay', async () => {
+      const saved = await saveStays(p.projectId, guest.id, sg.nights, sg.hotel)
+      const nights = new Set(sg.nights)
+      p.setStays((prev) => [...prev.filter((x) => !(x.guest_id === guest.id && nights.has(x.night))), ...saved])
+    })
+
+  const denySuggestion = (sg: StaySuggestion) =>
+    run('stay', async () => {
+      const d = await dismissStay(p.projectId, guest.id, sg)
+      p.setDismissals((prev) => [...prev.filter((x) => x.id !== d.id), d])
+    })
+
   const removeRun = (r: { hotel: string; from: string; to: string }) =>
     run('stay', async () => {
       const ids = p.stays.filter((s) => s.hotel === r.hotel && s.night >= r.from && s.night <= r.to).map((s) => s.id)
@@ -857,6 +899,7 @@ function GuestPanel(p: PanelProps) {
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {guest.invitation_status === 'rejected' ? <Pill tone="gray">{t('rejected')}</Pill> : <RsvpPill status={guest.rsvp_status} t={t} />}
                 {seatSummary ? <Pill tone="outline">{seatSummary}</Pill> : needsSeat ? <Pill tone="amber">{t('needsSeat')}</Pill> : null}
+                {guest.couple_role && <Pill tone="brand">{t(guest.couple_role)}</Pill>}
                 {guest.is_vip && <Pill tone="brand">VIP</Pill>}
                 {guest.gives_speech && <Pill tone="blue">{t('speech')}</Pill>}
                 {guest.age_group !== 'adult' && <Pill tone="gray">{ageLabel(guest.age_group, t)}</Pill>}
@@ -950,6 +993,10 @@ function GuestPanel(p: PanelProps) {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" aria-pressed={vip} onClick={() => setVip(!vip)} className={toggleCls(vip)}>{vip && '✓ '}{t('vip')}</button>
+                {/* Two per project in total; once both are given the options disappear for everyone else. */}
+                {(coupleRole || coupleSlotsLeft) && (['bride', 'groom'] as const).map((r) => (
+                  <button key={r} type="button" aria-pressed={coupleRole === r} onClick={() => setCoupleRole(coupleRole === r ? null : r)} className={toggleCls(coupleRole === r)}>{coupleRole === r && '✓ '}{t(r)}</button>
+                ))}
                 <button type="button" aria-pressed={speech} onClick={() => setSpeech(!speech)} className={toggleCls(speech)}>{speech && '✓ '}{t('givingSpeech')}</button>
               </div>
               <div>
@@ -1129,6 +1176,15 @@ function GuestPanel(p: PanelProps) {
                 <h3 className={heading}>{t('hotelPerNight')}</h3>
                 <p className="mt-0.5 text-[11px] text-gray-400">{t('hotelNightHelp')}</p>
               </div>
+              {!p.readOnly && suggestions.map((sg) => (
+                <div key={`${sg.hotel}-${sg.from}-${sg.to}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-brand-300 bg-brand-50/50 px-2.5 py-1.5 text-sm text-gray-800">
+                  <span>{t('staySuggestion', { hotel: sg.hotel, from: shortDate(sg.from, locale), to: shortDate(sg.to, locale) })} <span className="text-gray-400">{t('stayFrom', { name: sg.fromName })}</span></span>
+                  <span className="flex gap-1.5">
+                    <button type="button" onClick={() => acceptSuggestion(sg)} disabled={busy === 'stay'} className={btn}>{t('accept')}</button>
+                    <button type="button" onClick={() => denySuggestion(sg)} disabled={busy === 'stay'} className={btn}>{t('deny')}</button>
+                  </span>
+                </div>
+              ))}
               {runs.length === 0 ? <p className="text-sm text-gray-500">{t('noStays')}</p> : (
                 <ul className="space-y-1">
                   {runs.map((r) => (
@@ -1178,7 +1234,7 @@ function GuestPanel(p: PanelProps) {
             </span>
             <span className="flex gap-2">
               {dirty && (
-                <button type="button" onClick={() => { setName(guest.name); setNotes(guest.notes ?? ''); setDietary(guest.dietary ?? ''); setAge(guest.age_group); setVip(guest.is_vip); setSpeech(guest.gives_speech) }} className="rounded-full px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900">
+                <button type="button" onClick={() => { setName(guest.name); setNotes(guest.notes ?? ''); setDietary(guest.dietary ?? ''); setAge(guest.age_group); setVip(guest.is_vip); setCoupleRole(guest.couple_role); setSpeech(guest.gives_speech) }} className="rounded-full px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900">
                   {t('discard')}
                 </button>
               )}
