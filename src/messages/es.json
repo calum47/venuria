@@ -1456,7 +1456,8 @@
     "attachReceiptFor": "Adjuntar justificante de pago · {label}",
     "editDocument": "Editar documento",
     "linkToVendor": "Vincular a proveedor",
-    "linkedToVendor": "Guardado en la biblioteca del proveedor."
+    "linkedToVendor": "Guardado en la biblioteca del proveedor.",
+    "vendorAddToList": "Añadir «{label}» a proveedores"
   },
   "Timetable": {
     "people": "Personas",

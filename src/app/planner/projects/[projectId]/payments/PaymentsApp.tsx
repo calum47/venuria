@@ -42,6 +42,7 @@ import { formatDate, formatDateNoWeekday, isIsoDate, todayIso } from '@/lib/proj
 import { DateField } from '@/components/DateField'
 import DocumentsSection from './DocumentsSection'
 import { TeamVendorNamesContext } from './VendorCombo'
+import { createVendor } from '@/lib/supabase/timetableQueries'
 import PaymentForm, { type PendingPdf } from './PaymentForm'
 import PdfImportReview from './PdfImportReview'
 import { stageFromDocument, stagePdf, type StagedPdf } from './pdfStaging'
@@ -81,11 +82,28 @@ type Props = {
   canLinkVendor?: boolean
 }
 
+const VENDOR_COLOURS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#84cc16']
+
 export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialTab, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
-  const vendorNames = useMemo(() => vendorList.map((v) => v.name), [vendorList])
+  const teamVendors = useMemo(
+    () => ({
+      names: vendorList.map((v) => v.name),
+      add: async (name: string) => {
+        try {
+          const v = await createVendor(teamId, { name, colour: VENDOR_COLOURS[vendorList.length % VENDOR_COLOURS.length], contact_name: null, phone: null, email: null, instagram: null, notes: null })
+          setVendorList((cur) => [...cur, v].sort((x, y) => x.name.localeCompare(y.name)))
+        } catch (e) {
+          // Already on the list under the same name (any letter case): nothing to add.
+          if (typeof e === 'object' && e && 'code' in e && (e as { code?: string }).code === '23505') return
+          throw e
+        }
+      },
+    }),
+    [vendorList, teamId],
+  )
   const vendorNameById = useMemo(() => new Map(vendorList.map((v) => [v.id, v.name])), [vendorList])
   // Names typed that are not on the team list wait here until the planner adds or matches them.
   const [resolving, setResolving] = useState<{ names: string[]; done: (m: Map<string, VendorRef> | null) => void } | null>(null)
@@ -578,7 +596,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
 
   return (
     <PaymentLabelsContext.Provider value={paymentLabels}>
-    <TeamVendorNamesContext.Provider value={vendorNames}>
+    <TeamVendorNamesContext.Provider value={teamVendors}>
     <div className="space-y-6">
       {error && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>

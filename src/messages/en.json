@@ -1456,7 +1456,8 @@
     "attachReceiptFor": "Attach a receipt · {label}",
     "editDocument": "Edit document",
     "linkToVendor": "Link to Vendor",
-    "linkedToVendor": "Saved to the vendor library."
+    "linkedToVendor": "Saved to the vendor library.",
+    "vendorAddToList": "Add “{label}” to vendors"
   },
   "Timetable": {
     "people": "People",

@@ -1,10 +1,12 @@
 'use client'
 
 import { createContext, useContext, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { input } from './documentUi'
 
-/** Names of the team's vendors, provided by PaymentsApp. Without it the field is plain text. */
-export const TeamVendorNamesContext = createContext<string[]>([])
+/** The team's vendors, provided by PaymentsApp: names to pick from and a way to add a new one. Without it the field is plain text. */
+export type TeamVendorsValue = { names: string[]; add: (name: string) => Promise<void> }
+export const TeamVendorNamesContext = createContext<TeamVendorsValue | null>(null)
 
 /** Vendor field: free text with a dropdown of the team's vendors. A new name typed here is kept as typed. */
 export function VendorCombo({
@@ -20,8 +22,12 @@ export function VendorCombo({
   className?: string
   maxLength?: number
 }) {
-  const names = useContext(TeamVendorNamesContext)
+  const t = useTranslations('Pay')
+  const ctx = useContext(TeamVendorNamesContext)
+  const names = useMemo(() => ctx?.names ?? [], [ctx])
   const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const typed = value.trim().toLowerCase()
   const exact = names.some((n) => n.trim().toLowerCase() === typed)
@@ -30,7 +36,8 @@ export function VendorCombo({
     () => (typed === '' || exact ? names : names.filter((n) => n.toLowerCase().includes(typed))),
     [names, typed, exact],
   )
-  const hasList = shown.length > 0
+  const canAdd = !!ctx && typed !== '' && !exact
+  const hasList = shown.length > 0 || canAdd
 
   return (
     <div
@@ -72,6 +79,29 @@ export function VendorCombo({
               </button>
             </li>
           ))}
+          {failed && <li role="alert" className="px-3 py-1.5 text-xs text-red-600">{t('somethingWrong')}</li>}
+          {canAdd && (
+            <li role="option" aria-selected={false}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true)
+                  setFailed(false)
+                  try {
+                    await ctx!.add(value.trim())
+                  } catch {
+                    setFailed(true)
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+                className="w-full rounded-lg px-3 py-1.5 text-left text-sm text-brand-700 hover:bg-brand-50"
+              >
+                + {t('vendorAddToList', { label: value.trim() })}
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>
