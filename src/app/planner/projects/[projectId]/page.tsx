@@ -5,7 +5,7 @@ import { needsSeat } from '@/lib/guests'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
-import { countdownLabel, formatDate } from '@/lib/projectDates'
+import { countdownLabel, daysUntil, formatDate } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
 import ProjectNameEditor from './ProjectNameEditor'
 import DeleteProjectSection from './DeleteProjectSection'
@@ -18,7 +18,7 @@ import CoupleAccessCard from './CoupleAccessCard'
 import ProjectVendors, { type VendorThread } from './ProjectVendors'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
-import { HubTile } from '@/components/brand/HubCard'
+import { BigCard, SmallCard, HubSection } from './HubParts'
 import type { DbStockOrder } from '@/types/db'
 
 type Params = { projectId: string }
@@ -31,6 +31,8 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
   const { projectId } = await params
   const th = await getTranslations('Hub')
   const ta = await getTranslations('Areas')
+  const tv = await getTranslations('ProjectVendors')
+  const tcouple = await getTranslations('Couple')
   const tcap = await getTranslations('Capacity')
   const tdates = await getTranslations('Dates')
   const tc = await getTranslations('Common')
@@ -67,7 +69,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   const { data: guestRows } = await supabase
     .from('guests')
-    .select('id, is_vip, age_group, seat_dismissed_at, rsvp_status')
+    .select('id, is_vip, age_group, seat_dismissed_at, rsvp_status, invitation_status')
     .eq('project_id', projectId)
   const { data: seatRows } = await supabase
     .from('seat_assignments')
@@ -75,13 +77,9 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
     .eq('project_id', projectId)
   const seated = new Set((seatRows ?? []).map((s) => s.guest_id))
   const needSeat = (guestRows ?? []).filter((g) => needsSeat(g, seated.has(g.id) ? 1 : 0)).length
-  const declined = (guestRows ?? []).filter((g) => g.rsvp_status === 'declined').length
-  const guestCount = (guestRows?.length ?? 0) - declined
-  const vipCount = (guestRows ?? []).filter((g) => g.is_vip).length
-  const guestsHint =
-    (guestRows?.length ?? 0) === 0
-      ? th('noGuestsYet')
-      : `${th('guestsSummary', { count: guestCount })}${vipCount > 0 ? th('vipPart', { count: vipCount }) : ''}${declined > 0 ? th('declinedPart', { count: declined }) : ''}${needSeat > 0 ? th('needSeatPart', { count: needSeat }) : ''}`
+  const invited = (guestRows ?? []).filter((g) => g.invitation_status !== 'rejected')
+  const answered = invited.filter((g) => g.rsvp_status !== null).length
+  const guestsHint = invited.length === 0 ? th('noGuestsYet') : th('guestsAnswered', { answered, total: invited.length })
 
   const { count: blockCount } = await supabase
     .from('timetable_blocks')
@@ -142,89 +140,154 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
       ? th('budgetNotSet')
       : th('budgetCommitted', { committed: formatMoney(committed, ctx.team.currency, locale), total: formatMoney(Number(project.budget_total), ctx.team.currency, locale) })
 
+  // Area rows (each opens the plan editor in that area) and how many are over capacity.
+  const areaRows = areas.map((a) => {
+    const room = roomById.get(a.id)
+    const setting = settingByRoom.get(a.id)
+    const line = room ? capacityLine(room, setting?.mode ?? null, a.chairs, guestTotal ?? 0, setting?.override_load ?? null, tcap) : null
+    // "No limit set by the venue" is the normal case for many venues, so it is not worth a line.
+    const shown = line && line.state !== 'unknown' ? line : null
+    return { a, shown }
+  })
+  const overCount = areaRows.filter((r) => r.shown?.state === 'over').length
+
+  const addedVendorCount = (vendorRows ?? []).length
+  const pendingOrders = (orderRows ?? []).filter((o) => o.status !== 'received').length
+  const days = project.event_date ? daysUntil(project.event_date) : null
+  const attention: { key: string; text: string; href: string; red: boolean }[] = []
+  if (!viewOnly && overdue > 0) attention.push({ key: 'pay', text: th('attOverdue', { count: overdue }), href: `/planner/projects/${projectId}/payments`, red: true })
+  if (needSeat > 0) attention.push({ key: 'seat', text: th('attNeedSeat', { count: needSeat }), href: `/planner/projects/${projectId}/guests`, red: false })
+  if (overCount > 0) attention.push({ key: 'over', text: th('attOverCapacity', { count: overCount }), href: `/editor/${projectId}`, red: false })
+  const paidShare = all.length ? Math.round(((all.length - unpaid) / all.length) * 100) : undefined
+
   return (
     <main className="px-4 sm:px-6 py-10">
-      <div className="max-w-5xl 3xl:max-w-[88rem] mx-auto space-y-7">
+      <div className="mx-auto max-w-5xl space-y-6 3xl:max-w-[88rem]">
         <div>
-          <Link href="/planner" className="text-sm text-gray-500 hover:text-gray-900">{th('backToProjects')}</Link>
-          <h1 className="mt-3 text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm text-gray-500">
-              {project.couple_names?.trim() ? `${venueName} · ` : ''}{project.event_date ? `${formatDate(project.event_date, locale)} · ${countdownLabel(project.event_date, tdates)}` : th('noEventDate')}
-              {project.status ? ` · ${(await getTranslations('Planner'))(`statuses.${project.status as 'in_progress'}`)}` : ''}
-            </p>
-            {!viewOnly && <ProjectNameEditor projectId={projectId} coupleNames={project.couple_names} />}
+          <Link href="/planner/projects" className="text-sm text-gray-500 hover:text-gray-900">{th('backToProjects')}</Link>
+          <div className="mt-3 flex items-end justify-between gap-6">
+            <div className="min-w-0">
+              <h1 className="text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venueName)}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-sm text-gray-500">
+                  {project.couple_names?.trim() ? `${venueName} · ` : ''}{project.event_date ? formatDate(project.event_date, locale) : th('noEventDate')}
+                  {project.status ? ` · ${(await getTranslations('Planner'))(`statuses.${project.status as 'in_progress'}`)}` : ''}
+                </p>
+                {!viewOnly && <ProjectNameEditor projectId={projectId} coupleNames={project.couple_names} />}
+              </div>
+            </div>
+            {days !== null && (
+              <div className="shrink-0 text-right leading-none">
+                {days >= 0 ? (
+                  <>
+                    <span className="block font-serif text-5xl font-semibold text-brand-600">{days}</span>
+                    <span className="mt-1.5 block text-xs text-gray-500">{th('daysToGo')}</span>
+                  </>
+                ) : (
+                  <span className="block text-sm text-gray-500">{countdownLabel(project.event_date!, tdates)}</span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         {viewOnly && <ViewOnlyBanner />}
 
-        <div data-tour="hub" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <HubTile href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
-          <HubTile href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
-          {!viewOnly && <HubTile href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} />}
-          <HubTile href={`/planner/projects/${projectId}/tasks`} icon="tasks" title={th('tasks')} hint={tasksHint} />
-          {!viewOnly && <HubTile href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
-          <HubTile href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
-          <HubTile href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
-          <HubTile href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} hintClass={needSeat > 0 ? 'text-amber-700' : 'text-gray-500'} />
-          <HubTile href={`/planner/projects/${projectId}/live`} icon="live" title={th('liveDay')} hint={th('liveDayHint')} />
-        </div>
-
-        <section data-tour="areas" className="space-y-2" aria-labelledby="areas-h">
-          <h2 id="areas-h" className="text-lg font-medium text-gray-900">{th('areasTitle')} <span className="font-sans text-sm text-gray-400">{areas.length}</span></h2>
-          {areas.length === 0 ? (
-            <p className="text-sm text-gray-400">{th('noAreas')}</p>
-          ) : (
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-              {areas.map((a) => {
-                const room = roomById.get(a.id)
-                const setting = settingByRoom.get(a.id)
-                const line = room ? capacityLine(room, setting?.mode ?? null, a.chairs, guestTotal ?? 0, setting?.override_load ?? null, tcap) : null
-                // "No limit set by the venue" is the normal case for many venues, so it is not worth a line.
-                const shown = line && line.state !== 'unknown' ? line : null
-                const tone = shown?.state === 'over' ? 'text-red-600' : shown?.state === 'acknowledged' || shown?.state === 'near' ? 'text-amber-700' : 'text-gray-500'
-                return (
-                  <li key={a.id}>
-                    <Link href={`/editor/${projectId}?room=${a.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm hover:bg-gray-50">
-                      <span className="w-44 shrink-0 truncate font-medium text-gray-900">{a.name}</span>
-                      <span className="min-w-0 flex-1 basis-40 text-gray-500">{areaHint(a, ta)}</span>
-                      {shown && <span className={`text-xs ${tone}`}>{shown.text}</span>}
-                      <span aria-hidden className="text-gray-300 group-hover:text-gray-500">›</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-
-        {!viewOnly && (
-          <ProjectVendors
-            projectId={projectId}
-            teamId={ctx.team.id}
-            options={(vendorOptions ?? []) as { id: string; name: string }[]}
-            addedIds={(vendorRows ?? []).map((r) => r.rental_company_id as string)}
-            threads={(vendorThreadRows ?? []) as VendorThread[]}
-          />
-        )}
-
-        {!viewOnly && (
-          <div data-tour="couple-access">
-            <CoupleAccessCard
-              projectId={projectId}
-              suggestion={usernameSuggestion}
-              account={coupleRow ? { username: coupleRow.username as string, passwordSet: !!coupleRow.password_set_at, linkValidUntil: (coupleRow.invite_expires_at as string | null) ?? null } : null}
-            />
+        {attention.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+            <span aria-hidden className={`h-2 w-2 rounded-full ${attention.some((x) => x.red) ? 'bg-red-500' : 'bg-amber-500'}`} />
+            <span className="mr-1 text-sm font-medium text-gray-900">{th('attentionBar', { count: attention.length })}</span>
+            {attention.map((x) => (
+              <Link key={x.key} href={x.href} className={`rounded-full px-2.5 py-0.5 text-xs ${x.red ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-amber-50 text-amber-800 hover:bg-amber-100'}`}>{x.text}</Link>
+            ))}
           </div>
         )}
 
-        {!viewOnly && <ProjectOrders
-          projectId={projectId}
-          teamId={ctx.team.id}
-          items={(itemRows ?? []) as { id: string; name: string }[]}
-          initialOrders={(orderRows ?? []) as DbStockOrder[]}
-        />}
+        <div data-tour="hub" className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <BigCard href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
+            <BigCard href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
+            {!viewOnly && <BigCard href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} progress={paidShare} />}
+            <BigCard href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} progress={invited.length ? Math.round((answered / invited.length) * 100) : undefined} />
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+            <SmallCard href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
+            <SmallCard href={`/planner/projects/${projectId}/tasks`} icon="tasks" title={th('tasks')} hint={tasksHint} />
+            {!viewOnly && <SmallCard href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
+            <SmallCard href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
+            <SmallCard href={`/planner/projects/${projectId}/live`} icon="live" title={th('liveDay')} hint={th('liveDayHint')} />
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <HubSection
+            dataTour="areas"
+            title={th('areasTitle')}
+            helper={th('areasHelper')}
+            status={areas.length === 0 ? undefined : overCount > 0 ? th('areasOver', { count: areas.length, over: overCount }) : th('areasCount', { count: areas.length })}
+            statusClass={overCount > 0 ? 'text-amber-700' : 'text-gray-400'}
+          >
+            {areas.length === 0 ? (
+              <p className="text-sm text-gray-400">{th('noAreas')}</p>
+            ) : (
+              <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+                {areaRows.map(({ a, shown }) => {
+                  const tone = shown?.state === 'over' ? 'text-red-600' : shown?.state === 'acknowledged' || shown?.state === 'near' ? 'text-amber-700' : 'text-gray-500'
+                  return (
+                    <li key={a.id}>
+                      <Link href={`/editor/${projectId}?room=${a.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm hover:bg-gray-50">
+                        <span className="w-44 shrink-0 truncate font-medium text-gray-900">{a.name}</span>
+                        <span className="min-w-0 flex-1 basis-40 text-gray-500">{areaHint(a, ta)}</span>
+                        {shown && <span className={`text-xs ${tone}`}>{shown.text}</span>}
+                        <span aria-hidden className="text-gray-300 group-hover:text-gray-500">›</span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </HubSection>
+
+          {!viewOnly && (
+            <HubSection title={tv('title')} helper={tv('helper')} status={tv('summary', { vendors: addedVendorCount, requests: (vendorThreadRows ?? []).length })}>
+              <ProjectVendors
+                embedded
+                projectId={projectId}
+                teamId={ctx.team.id}
+                options={(vendorOptions ?? []) as { id: string; name: string }[]}
+                addedIds={(vendorRows ?? []).map((r) => r.rental_company_id as string)}
+                threads={(vendorThreadRows ?? []) as VendorThread[]}
+              />
+            </HubSection>
+          )}
+
+          {!viewOnly && (
+            <HubSection
+              dataTour="couple-access"
+              title={tcouple('title')}
+              status={coupleRow ? (coupleRow.password_set_at ? tcouple('passwordSet') : tcouple('waitingForPassword')) : undefined}
+            >
+              <CoupleAccessCard
+                embedded
+                projectId={projectId}
+                suggestion={usernameSuggestion}
+                account={coupleRow ? { username: coupleRow.username as string, passwordSet: !!coupleRow.password_set_at, linkValidUntil: (coupleRow.invite_expires_at as string | null) ?? null } : null}
+              />
+            </HubSection>
+          )}
+
+          {!viewOnly && (
+            <HubSection title={th('stockOrdersForThisProject')} status={(orderRows ?? []).length === 0 ? undefined : th('ordersStatus', { count: (orderRows ?? []).length, pending: pendingOrders })}>
+              <ProjectOrders
+                embedded
+                projectId={projectId}
+                teamId={ctx.team.id}
+                items={(itemRows ?? []) as { id: string; name: string }[]}
+                initialOrders={(orderRows ?? []) as DbStockOrder[]}
+              />
+            </HubSection>
+          )}
+        </div>
 
         {!viewOnly && (project.planner_id === ctx.planner.id || ctx.planner.role === 'manager' || ctx.planner.role === 'lead') && (
           <DeleteProjectSection projectId={projectId} title={projectTitle(project.couple_names, venueName)} />

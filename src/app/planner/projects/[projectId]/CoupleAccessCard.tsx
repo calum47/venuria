@@ -14,7 +14,10 @@ export default function CoupleAccessCard({
   projectId,
   account,
   suggestion,
+  embedded = false,
 }: {
+  /** Inside a collapsed hub row: no own title or card (the row has them). */
+  embedded?: boolean
   projectId: string
   account: { username: string; passwordSet: boolean; linkValidUntil: string | null } | null
   suggestion: string
@@ -54,9 +57,9 @@ export default function CoupleAccessCard({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <section className={embedded ? 'space-y-3' : 'space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'}>
       <div>
-        <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
+        {!embedded && <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>}
         <p className="text-xs text-gray-500">{t('intro')}</p>
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

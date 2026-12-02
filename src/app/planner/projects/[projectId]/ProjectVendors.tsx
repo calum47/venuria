@@ -33,7 +33,10 @@ export default function ProjectVendors({
   options,
   addedIds,
   threads,
+  embedded = false,
 }: {
+  /** Inside a collapsed hub row: no own title or card (the row has them). */
+  embedded?: boolean
   projectId: string
   teamId: string
   options: VendorOption[]
@@ -59,9 +62,9 @@ export default function ProjectVendors({
   }
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white shadow-sm" aria-labelledby="pv-h">
+    <section className={embedded ? 'rounded-xl border border-gray-200 bg-white' : 'rounded-2xl border border-gray-200 bg-white shadow-sm'} aria-labelledby={embedded ? undefined : 'pv-h'}>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-        <h2 id="pv-h" className="mr-auto text-base font-medium text-gray-900">{t('title')}</h2>
+        {embedded ? <span className="mr-auto" /> : <h2 id="pv-h" className="mr-auto text-base font-medium text-gray-900">{t('title')}</h2>}
         {available.length > 0 && (
           <>
             <select

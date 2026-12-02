@@ -8,7 +8,18 @@ import type { Locale } from '@/i18n/config'
 import { updateProjectDates, updateProjectCoupleNames, setProjectAssignees, setProjectVisibility } from './actions'
 import { projectTitle } from '@/lib/projectTitle'
 import { countdownLabel, daysUntil, formatDate, suggestDueBy } from '@/lib/projectDates'
+import { formatMoney } from '@/lib/payments'
 import { useTranslations } from 'next-intl'
+
+/** Numbers shown under a project. null = not visible to this planner (payments on a view-only project) or not counted. */
+export type ProjectStats = {
+  guests: number | null
+  attending: number
+  toReview: number
+  openTasks: number
+  overdue: number | null
+  nextPayment: { date: string; amount: number } | null
+}
 
 export type ProjectRowData = {
   id: string
@@ -23,6 +34,7 @@ export type ProjectRowData = {
   visibility: 'private' | 'public'
   /** 'view' = a Public project the viewer is not assigned to (Member): look only. */
   access: 'edit' | 'view'
+  stats?: ProjectStats
 }
 
 type Props = {
@@ -33,9 +45,14 @@ type Props = {
   teammates: { id: string; name: string }[]
   /** Team of more than one: show who a project is assigned to. */
   showPeople: boolean
+  /** 'card' = a tile with a big countdown (My projects); 'row' = a slim list row (Home, team list). */
+  variant?: 'row' | 'card'
+  /** Money in the team's currency, for the next payment chip. */
+  currency?: string
 }
 
-export default function ProjectRow({ project, meId, canAssign, canToggleVisibility, teammates, showPeople }: Props) {
+export default function ProjectRow({ project, meId, canAssign, canToggleVisibility, teammates, showPeople, variant = 'row', currency = 'EUR' }: Props) {
+  const to = useTranslations('Overview')
   const tc = useTranslations('Common')
   const tx = useTranslations('Planner')
   const locale = useLocale() as Locale
@@ -133,9 +150,23 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
   }
   if (showPeople && assignee) meta.push(<span key="a" className="text-gray-400">{assignee}</span>)
 
+  const st = project.stats
+  const shortDate = (iso: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`))
+  const chip = 'rounded-full px-2 py-0.5 text-[11px]'
+  const chips: React.ReactNode[] = []
+  if (st) {
+    if (st.guests) chips.push(<span key="g" className={`${chip} bg-gray-100 text-gray-600`}>{to('chipConfirmed', { yes: st.attending, total: st.guests })}</span>)
+    if (st.openTasks > 0) chips.push(<span key="t" className={`${chip} bg-gray-100 text-gray-600`}>{to('chipTasks', { count: st.openTasks })}</span>)
+    if (st.overdue) chips.push(<span key="o" className={`${chip} bg-red-50 text-red-700`}>{to('chipOverdue', { count: st.overdue })}</span>)
+    else if (st.nextPayment) chips.push(<span key="p" className={`${chip} bg-gray-100 text-gray-600`}>{to('chipNextPayment', { date: shortDate(st.nextPayment.date), amount: formatMoney(st.nextPayment.amount, currency, locale) })}</span>)
+    if (st.toReview > 0) chips.push(<span key="r" className={`${chip} bg-amber-50 text-amber-700`}>{to('chipToReview', { count: st.toReview })}</span>)
+  }
+  const card = variant === 'card'
+  const days = project.event_date ? daysUntil(project.event_date) : null
+
   return (
-    <li className={`relative px-4 py-3 text-sm transition-colors hover:bg-gray-50/70 ${isPast ? 'opacity-50' : ''}`}>
-      <div className="flex items-center gap-3">
+    <li className={`relative text-sm transition-colors ${card ? 'rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm hover:border-brand-300 hover:shadow-md' : 'px-4 py-3 hover:bg-gray-50/70'} ${isPast ? 'opacity-50' : ''}`}>
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <Link href={`/planner/projects/${project.id}`} className="font-serif text-lg font-semibold text-gray-900 after:absolute after:inset-0">
@@ -156,7 +187,19 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
               <span key={i}>{i > 0 && <span className="mr-1.5 text-gray-300">·</span>}{m}</span>
             ))}
           </p>
+          {card && st?.guests ? (
+            <div className="mt-3" aria-hidden>
+              <div className="h-1.5 overflow-hidden rounded-full bg-gray-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.min(100, Math.round((st.attending / st.guests) * 100))}%` }} /></div>
+            </div>
+          ) : null}
+          {chips.length > 0 && <div className={`flex flex-wrap gap-1.5 ${card ? 'mt-2.5' : 'mt-1.5'}`}>{chips}</div>}
         </div>
+        {card && days !== null && days >= 0 && (
+          <div className="shrink-0 text-right leading-none">
+            <span className="block font-serif text-3xl font-semibold text-brand-600">{days}</span>
+            <span className="mt-1 block text-[11px] text-gray-500">{to('daysToGo')}</span>
+          </div>
+        )}
         {!viewOnly && (
           <button onClick={() => (editing ? setEditing(false) : openEditor())} className="relative z-10 rounded-md px-1.5 py-0.5 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-700">
             {editing ? tc('close') : tc('edit')}

@@ -42,7 +42,7 @@ export default function EditorNavMenu() {
       </button>
       {open && (
         <div className="absolute left-0 top-full mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg p-1 z-50">
-          <Link href="/planner" className={item} onClick={() => setOpen(false)}>{t('myProjects')}</Link>
+          <Link href="/planner/projects" className={item} onClick={() => setOpen(false)}>{t('myProjects')}</Link>
           <Link href="/planner/stock" className={item} onClick={() => setOpen(false)}>{t('myStock')}</Link>
           <Link href="/planner/team" className={item} onClick={() => setOpen(false)}>{t('myTeam')}</Link>
           <Link href="/planner/settings" className={item} onClick={() => setOpen(false)}>{t('settings')}</Link>

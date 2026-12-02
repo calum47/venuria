@@ -21,7 +21,10 @@ export default function ProjectOrders({
   teamId,
   items,
   initialOrders,
+  embedded = false,
 }: {
+  /** Inside a collapsed hub row: no own title (the row has it). */
+  embedded?: boolean
   projectId: string
   teamId: string
   items: Item[]
@@ -60,7 +63,7 @@ export default function ProjectOrders({
   return (
     <section className="space-y-2" aria-labelledby="orders-h">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 id="orders-h" className="text-lg font-medium text-gray-900">{t('stockOrdersForThisProject')} <span className="font-sans text-sm text-gray-400">{orders.length}</span></h2>
+        {!embedded && <h2 id="orders-h" className="text-lg font-medium text-gray-900">{t('stockOrdersForThisProject')} <span className="font-sans text-sm text-gray-400">{orders.length}</span></h2>}
         <button type="button" onClick={() => { setAdding((v) => !v); setError(null) }} className="text-xs text-gray-500 hover:text-gray-900">
           {adding ? tc('close') : `+ ${t('addOrder')}`}
         </button>

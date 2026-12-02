@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-home-my-projects-hub',
+    date: '2026-12-02',
+    title: 'A new Home, a clearer My projects, and a calmer project page',
+    roles: ['planner'],
+    items: [
+      'Signing in (or clicking the Venuria logo) now opens Home: a 12-month line of your weddings, what needs attention, your projects and the payments calendar.',
+      '"My projects" has its own page with four numbers on top (tap the ⓘ to see what each counts), a card per project with a countdown and RSVP progress, and, for Leads and Managers, a "Whole team" switch.',
+      'Each project page now leads with the days to go and a short list of what needs attention. Venue Areas, Vendors and Requests, Couple access and Project Specific Orders are tidy rows that open when you click them. "Team Tasks" is now "Project Tasks".',
+    ],
+  },
+  {
     id: '2026-12-01-tasks-updated-status',
     date: '2026-12-01',
     title: 'Tasks: "Updated" replaces "In progress"',

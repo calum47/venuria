@@ -53,7 +53,7 @@ export default function PlannerNav({ plannerName, role, teamName, lastProjectId,
           ) : (
             <span className="shrink-0 whitespace-nowrap px-3 py-1.5 text-sm text-gray-300" title={t('lastProjectHint')}>{t('lastProject')}</span>
           )}
-          {item('/planner', t('myProjects'), pathname === '/planner')}
+          {item('/planner/projects', t('myProjects'), pathname.startsWith('/planner/projects'))}
           {item('/planner/tasks', t('myTasks'), pathname.startsWith('/planner/tasks'))}
           {item('/planner/stock', t('myStock'), pathname.startsWith('/planner/stock'))}
           {item('/planner/team', t('myTeam'), pathname.startsWith('/planner/team'))}

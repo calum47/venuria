@@ -11,6 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-02-home-my-projects-hub': {
+    title: 'Un nuevo Inicio, Mis proyectos más claro y una página de proyecto más tranquila',
+    items: [
+      'Al iniciar sesión (o al pulsar el logo de Venuria) se abre Inicio: una línea de 12 meses con tus bodas, lo que requiere atención, tus proyectos y el calendario de pagos.',
+      '«Mis proyectos» tiene su propia página con cuatro cifras arriba (pulsa la ⓘ para ver qué cuenta cada una), una tarjeta por proyecto con cuenta atrás y progreso de RSVP y, para Leads y Managers, un interruptor «Todo el equipo».',
+      'Cada página de proyecto empieza ahora con los días que faltan y una lista breve de lo que requiere atención. Zonas del venue, Proveedores y solicitudes, Acceso de la pareja y Pedidos específicos del proyecto son filas ordenadas que se abren al hacer clic. «Tareas del equipo» pasa a ser «Tareas del proyecto».',
+    ],
+  },
   '2026-12-01-tasks-updated-status': {
     title: 'Tareas: «Actualizada» sustituye a «En curso»',
     items: [
