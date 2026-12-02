@@ -8,7 +8,7 @@
 -- * team_vendor_links(): every (vendor, project) pair the caller can see, from project_vendors, payments,
 --   timetable blocks/participants and project staff, with the time the vendor was linked. SECURITY INVOKER,
 --   so RLS limits it to the caller's own team and visible projects.
--- Not applied to the live project until confirmed.
+-- Applied live 2026-12-02.
 
 create table public.team_vendor_documents (
   id           uuid primary key default gen_random_uuid(),
@@ -56,4 +56,5 @@ language sql stable security invoker set search_path = public as $$
     from src s join projects p on p.id = s.project_id
    group by s.vendor_id, s.project_id, p.created_at;
 $$;
+revoke execute on function public.team_vendor_links() from public, anon;
 grant execute on function public.team_vendor_links() to authenticated;
