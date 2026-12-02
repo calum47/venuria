@@ -1,7 +1,7 @@
 import type { Tr } from '@/i18n/types'
 import { supabase } from './client'
-import type { DbDocumentKind, DbProjectDocument, DbProjectPayment } from '@/types/db'
-import { DOCUMENTS_BUCKET, detectAttachment } from '@/lib/payments'
+import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbUserPaymentLabel } from '@/types/db'
+import { DOCUMENTS_BUCKET, detectAttachment, partLabel } from '@/lib/payments'
 import type { ExtractionResult } from '@/lib/pdfPayments'
 
 // Payment tracker data access (migration 015). Browser client, like
@@ -67,6 +67,64 @@ export async function updatePayment(id: string, input: PaymentInput): Promise<Db
     .single()
   if (error) throw error
   return data as DbProjectPayment
+}
+
+/** One instalment of a split payment. */
+export type PaymentPart = { amount: number; dueDate: string }
+
+/**
+ * Splits an unpaid payment into several (migration-free: only existing columns). The first part keeps
+ * the original row (its documents, couple visibility and history stay with it); the others are new rows
+ * with the same vendor, notes and visibility. Labels get "(1/3)" style suffixes. The new rows go in
+ * first and are removed again if updating the original fails, so a failure never leaves a half split.
+ */
+export async function splitPayment(p: DbProjectPayment, parts: PaymentPart[]): Promise<DbProjectPayment[]> {
+  const name = (i: number) => partLabel(p.label, i, parts.length)
+  const { data: created, error } = await supabase
+    .from('project_payments')
+    .insert(
+      parts.slice(1).map((part, i) => ({
+        project_id: p.project_id,
+        vendor_name: p.vendor_name,
+        vendor_id: p.vendor_id,
+        label: name(i + 1),
+        amount: part.amount,
+        due_date: part.dueDate,
+        notes: p.notes,
+        visible_to_couple: p.visible_to_couple ?? false,
+      })),
+    )
+    .select('*')
+  if (error) throw error
+  const { data: first, error: updErr } = await supabase
+    .from('project_payments')
+    .update({ amount: parts[0].amount, due_date: parts[0].dueDate, label: name(0) })
+    .eq('id', p.id)
+    .select('*')
+    .single()
+  if (updErr) {
+    await supabase.from('project_payments').delete().in('id', (created ?? []).map((c) => c.id))
+    throw updErr
+  }
+  return [first as DbProjectPayment, ...((created ?? []) as DbProjectPayment[])]
+}
+
+/** The signed-in user's saved "For" options, A–Z (migration 084). RLS returns only their own rows. */
+export async function listPaymentLabels(): Promise<DbUserPaymentLabel[]> {
+  const { data, error } = await supabase.from('user_payment_labels').select('*').order('label')
+  if (error) throw error
+  return (data ?? []) as DbUserPaymentLabel[]
+}
+
+export async function addPaymentLabel(label: string): Promise<DbUserPaymentLabel> {
+  const { data, error } = await supabase.from('user_payment_labels').insert({ label: label.trim() }).select('*').single()
+  if (error) throw error
+  return data as DbUserPaymentLabel
+}
+
+export async function deletePaymentLabel(id: string): Promise<void> {
+  const { error } = await supabase.from('user_payment_labels').delete().eq('id', id)
+  if (error) throw error
 }
 
 /**

@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-02-payments-split-for-tabs': {
+    title: 'Pagos: tu propia lista de «Por», pagos divididos y pestañas separadas',
+    items: [
+      'El campo «Por» de un pago es ahora un desplegable en el que también puedes escribir. Escribe algo nuevo y elige «Añadir a mi lista» para tenerlo la próxima vez. La lista es solo tuya, no se comparte con tu equipo.',
+      'Divide un pago en varios: elige «Dividir pago» en el menú del pago, o marca «Dividir en varios pagos» al añadir uno nuevo. Cada parte tiene su propio importe y fecha de vencimiento, y las partes deben sumar el importe original.',
+      'Pagos y Contratos y otros documentos son ahora dos pestañas. Los archivos adjuntos a un pago también aparecen bajo su proveedor en Contratos y otros documentos.',
+      'La categoría de proveedor «Planning» ahora es «Planner & Designer».',
+    ],
+  },
   '2026-12-02-home-my-projects-hub': {
     title: 'Un nuevo Inicio, Mis proyectos más claro y una página de proyecto más tranquila',
     items: [

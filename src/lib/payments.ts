@@ -45,6 +45,11 @@ export function parseAmount(raw: string): number | null {
   return n <= MAX_AMOUNT ? n : null
 }
 
+/** "Deposit" → "Deposit (2/3)": the label of instalment `i` (0-based) of `n`; an earlier "(1/2)" suffix is replaced, not stacked. */
+export function partLabel(label: string, i: number, n: number): string {
+  return `${label.replace(/\s*\(\d+\/\d+\)$/, '').trim()} (${i + 1}/${n})`
+}
+
 /** Sum in integer cents so 0.1 + 0.2 style drift can never reach the screen. */
 export function sumAmounts(values: number[]): number {
   return values.reduce((acc, v) => acc + Math.round(v * 100), 0) / 100

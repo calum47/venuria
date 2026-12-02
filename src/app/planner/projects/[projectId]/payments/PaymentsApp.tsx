@@ -3,10 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbVendorThread } from '@/types/db'
+import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbUserPaymentLabel, DbVendorThread } from '@/types/db'
 import {
   createPayment,
   createPayments,
+  addPaymentLabel,
+  deletePaymentLabel,
+  splitPayment,
   deletePayment,
   deleteProjectDocument,
   getDocumentUrl,
@@ -18,6 +21,7 @@ import {
   setVisibleToCouple,
   updatePayment,
   type PaymentInput,
+  type PaymentPart,
 } from '@/lib/supabase/paymentQueries'
 import {
   formatBytes,
@@ -27,6 +31,7 @@ import {
   monthLabel,
   paymentStatus,
   paymentTotals,
+  partLabel,
   shiftMonth,
   sortPayments,
   sumAmounts,
@@ -42,11 +47,14 @@ import { UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import { requestBellRefresh } from '@/lib/notifications'
 import SidePanel from '@/components/ui/SidePanel'
 import { EyeIcon, EyeToggle, FileIcon } from '@/components/ui/icons'
+import { PaymentLabelsContext, type PaymentLabelsValue } from './ForField'
+import { SplitEditor, initialSplitRows, validateSplit, type SplitRow } from './SplitEditor'
 import VendorResolveDialog, { vendorKey, type VendorRef } from './VendorResolveDialog'
 
 const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-sm text-gray-600 hover:bg-gray-100'
 
 type View = 'list' | 'calendar'
+type Tab = 'payments' | 'documents'
 
 type Props = {
   projectId: string
@@ -54,6 +62,9 @@ type Props = {
   currency: string
   eventDate: string | null
   initialView: View
+  initialTab: Tab
+  /** The signed-in user's saved "For" options (migration 084). */
+  initialPaymentLabels: DbUserPaymentLabel[]
   initialPayments: DbProjectPayment[]
   initialDocuments: DbProjectDocument[]
   /** The team's vendor list (team_vendors): suggestions while typing, the current name of linked vendors, and the list every payment's vendor must come from. */
@@ -66,7 +77,7 @@ type Props = {
   notes: DbThreadNote[]
 }
 
-export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes }: Props) {
+export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialTab, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes }: Props) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
@@ -112,6 +123,25 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   const [attachingFor, setAttachingFor] = useState<string | null>(null) // payment id, or 'general'
   const [busy, setBusy] = useState<string | null>(null)
   const [view, setView] = useState<View>(initialView)
+  const [tab, setTab] = useState<Tab>(initialTab)
+  const [splittingId, setSplittingId] = useState<string | null>(null)
+  const [splitRows, setSplitRows] = useState<SplitRow[]>([])
+  const [splitError, setSplitError] = useState<string | null>(null)
+  const [labelOptions, setLabelOptions] = useState<DbUserPaymentLabel[]>(initialPaymentLabels)
+  const paymentLabels = useMemo<PaymentLabelsValue>(
+    () => ({
+      options: labelOptions,
+      add: async (label) => {
+        const row = await addPaymentLabel(label)
+        setLabelOptions((cur) => [...cur, row].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' })))
+      },
+      remove: async (id) => {
+        await deletePaymentLabel(id)
+        setLabelOptions((cur) => cur.filter((o) => o.id !== id))
+      },
+    }),
+    [labelOptions],
+  )
   // "Add payment from PDF": null | reading the PDF | reviewing what was read (nothing saved yet)
   const [importing, setImporting] = useState<{ stage: 'reading'; fileName: string } | { stage: 'review'; staged: StagedPdf } | null>(null)
   const importInput = useRef<HTMLInputElement>(null)
@@ -123,7 +153,6 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     for (const d of documents) if (d.payment_id) m.set(d.payment_id, [...(m.get(d.payment_id) ?? []), d])
     return m
   }, [documents])
-  const generalDocs = useMemo(() => documents.filter((d) => !d.payment_id), [documents])
   const money = (n: number) => formatMoney(n, currency, locale)
 
   /** List view: one group per vendor, vendors A–Z; inside a group unpaid first by due date (sortPayments). */
@@ -173,6 +202,15 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     window.history.replaceState(null, '', url)
   }
 
+  // Same for the tab (?tab=documents).
+  const changeTab = (next: Tab) => {
+    setTab(next)
+    const url = new URL(window.location.href)
+    if (next === 'documents') url.searchParams.set('tab', 'documents')
+    else url.searchParams.delete('tab')
+    window.history.replaceState(null, '', url)
+  }
+
   const replacePayment = (p: DbProjectPayment) =>
     setPayments((cur) => cur.map((x) => (x.id === p.id ? { ...p, amount: Number(p.amount) } : x)))
 
@@ -191,6 +229,39 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         setShowAdd(false)
       }
     })
+
+  /** A new payment split into instalments: one row per part, all saved or none (same insert as the PDF import). */
+  const saveSplitNew = (typed: Omit<PaymentInput, 'amount' | 'dueDate'>, parts: PaymentPart[]) =>
+    run('new', async () => {
+      const vendors = await resolveVendors([typed.vendorName])
+      if (!vendors) return
+      const vendorName = vendors.get(vendorKey(typed.vendorName))!.name
+      const created = await createPayments(
+        projectId,
+        parts.map((part, i) => ({ vendorName, label: partLabel(typed.label, i, parts.length), amount: part.amount, dueDate: part.dueDate, notes: typed.notes })),
+      )
+      setPayments((cur) => [...cur, ...created.map((p) => ({ ...p, amount: Number(p.amount) }))])
+      setShowAdd(false)
+    })
+
+  const startSplit = (p: DbProjectPayment) => {
+    setSplittingId(p.id)
+    setSplitRows(initialSplitRows(p.amount, p.due_date))
+    setSplitError(null)
+    setShowAdd(false)
+    setEditingId(null)
+  }
+
+  const saveSplit = (p: DbProjectPayment) => {
+    const v = validateSplit(splitRows, p.amount, t)
+    if ('error' in v) return setSplitError(v.error)
+    setSplitError(null)
+    return run(p.id, async () => {
+      const [first, ...rest] = await splitPayment(p, v.parts)
+      setPayments((cur) => [...cur.map((x) => (x.id === first.id ? { ...first, amount: Number(first.amount) } : x)), ...rest.map((r) => ({ ...r, amount: Number(r.amount) }))])
+      setSplittingId(null)
+    })
+  }
 
   /**
    * Records the database row for a PDF that was staged in the bucket. If that fails the payment is
@@ -235,6 +306,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
     setShowAdd(false)
     setEditingId(null)
     setImporting({ stage: 'reading', fileName: doc.label })
+    changeTab('payments')
     try {
       setImporting({ stage: 'review', staged: await stageFromDocument(doc, t) })
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -432,6 +504,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
             )}
             <RowMenu label={t('more')}>
               <MenuItem onClick={() => { setEditingId(p.id); setShowAdd(false) }}>{t('edit')}</MenuItem>
+              {!p.paid_at && <MenuItem onClick={() => startSplit(p)}>{t('splitPayment')}</MenuItem>}
               <MenuItem onClick={() => setAttachingFor(p.id)}>{t('attachReceipt')}</MenuItem>
               <MenuItem onClick={() => void toggleCouple()}>{p.visible_to_couple ? t('hideFromCouple') : t('showToCouple')}</MenuItem>
               {p.paid_at && <MenuItem onClick={() => void markUnpaid(p.id)}>{t('markUnpaid')}</MenuItem>}
@@ -465,9 +538,11 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   }
 
   const editing = editingId ? payments.find((x) => x.id === editingId) ?? null : null
+  const splitting = splittingId ? payments.find((x) => x.id === splittingId) ?? null : null
   const attaching = attachingFor ? payments.find((x) => x.id === attachingFor) ?? null : null
 
   return (
+    <PaymentLabelsContext.Provider value={paymentLabels}>
     <div className="space-y-6">
       {/* Vendor suggestions for every payment form on this page; PaymentFields points its vendor input at this id. */}
       <datalist id="team-vendor-names">
@@ -489,6 +564,23 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         />
       )}
 
+      <div role="tablist" aria-label={t('tabsLabel')} className="flex gap-6 border-b border-gray-200">
+        {(['payments', 'documents'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => changeTab(k)}
+            className={`-mb-px border-b-2 px-0.5 pb-2 text-sm ${tab === k ? 'border-brand-600 font-medium text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+          >
+            {k === 'payments' ? t('paymentsHeading') : t('docsTitle')}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'payments' && (
+        <>
       {/* ── Totals ── */}
       <div className="grid grid-cols-2 divide-x divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white sm:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gray-100 sm:[&>*:nth-child(n+3)]:border-t-0">
         <Stat label={t('statTotal')} value={money(totals.total)} />
@@ -612,7 +704,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
 
       {showAdd && (
         <SidePanel title={t('addPayment')} onClose={() => setShowAdd(false)} closeLabel={t('cancel')} locked={busy === 'new'}>
-          <PaymentForm submitLabel={t('addPayment')} busy={busy === 'new'} onSubmit={(v) => savePayment(null, v)} onCancel={() => setShowAdd(false)} />
+          <PaymentForm submitLabel={t('addPayment')} busy={busy === 'new'} onSubmit={(v) => savePayment(null, v)} onSubmitSplit={saveSplitNew} currency={currency} onCancel={() => setShowAdd(false)} />
         </SidePanel>
       )}
       {editing && (
@@ -625,6 +717,19 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
             onCancel={() => setEditingId(null)}
             fill={{ teamId, projectId, currency, eventDate }}
           />
+        </SidePanel>
+      )}
+      {splitting && (
+        <SidePanel title={t('splitPaymentTitle', { label: splitting.label })} onClose={() => setSplittingId(null)} closeLabel={t('cancel')} locked={busy === splitting.id}>
+          <div className="space-y-3">
+            <p className="text-sm text-gray-600">{vendorOf(splitting)} · {money(splitting.amount)}</p>
+            <SplitEditor rows={splitRows} onChange={setSplitRows} total={splitting.amount} currency={currency} />
+            {splitError && <p role="alert" className="text-xs text-red-600">{splitError}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={() => saveSplit(splitting)} disabled={busy === splitting.id} className={btnPrimary}>{busy === splitting.id ? t('saving') : t('splitConfirm')}</button>
+              <button type="button" onClick={() => setSplittingId(null)} disabled={busy === splitting.id} className={btn + ' !py-1.5 !text-sm'}>{t('cancel')}</button>
+            </div>
+          </div>
         </SidePanel>
       )}
       {attaching && (
@@ -643,11 +748,16 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         </SidePanel>
       )}
 
-      {/* ── Contracts & other documents (versions, search, edit) ── */}
+        </>
+      )}
+
+      {/* ── Contracts & other documents (versions, search, edit). Also lists the files attached to payments, under their vendor. ── */}
+      {tab === 'documents' && (
       <DocumentsSection
         teamId={teamId}
         projectId={projectId}
-        documents={generalDocs}
+        documents={documents}
+        payments={payments}
         setDocuments={setDocuments}
         onError={setError}
         onImportPayments={importing ? undefined : importFromDocument}
@@ -655,7 +765,9 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         threads={threads}
         notes={notes}
       />
+      )}
     </div>
+    </PaymentLabelsContext.Provider>
   )
 }
 

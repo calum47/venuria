@@ -30,6 +30,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-payments-split-for-tabs',
+    date: '2026-12-02',
+    title: 'Payments: your own "For" list, split payments, and separate tabs',
+    roles: ['planner'],
+    items: [
+      'The "For" field of a payment is now a dropdown you can also type in. Type something new and choose "Add to my list" to keep it for next time. The list is your own, not shared with your team.',
+      'Split a payment into several: choose "Split payment" in a payment\'s menu, or tick "Split into several payments" when adding a new one. Each part has its own amount and due date, and the parts must add up to the original amount.',
+      'Payments and Contracts & other documents are now two tabs. Files attached to a payment also appear under their vendor in Contracts & other documents.',
+      'The vendor category "Planning" is now "Planner & Designer".',
+    ],
+  },
+  {
     id: '2026-12-02-home-my-projects-hub',
     date: '2026-12-02',
     title: 'A new Home, a clearer My projects, and a calmer project page',

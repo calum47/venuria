@@ -116,7 +116,7 @@ export default function ProjectVendors({
                   <span className="min-w-0 truncate font-medium text-gray-900">{v.name}</span>
                   <span className="shrink-0 text-xs text-gray-400">{t('requestCount', { count: mine.length })}</span>
                   {mine.length > 0 && (
-                    <Link href={`/planner/projects/${projectId}/payments`} className="ml-auto shrink-0 text-xs text-brand-600 hover:underline">
+                    <Link href={`/planner/projects/${projectId}/payments?tab=documents`} className="ml-auto shrink-0 text-xs text-brand-600 hover:underline">
                       {t('lineOpen')}
                     </Link>
                   )}
