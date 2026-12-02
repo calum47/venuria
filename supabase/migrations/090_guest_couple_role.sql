@@ -1,4 +1,4 @@
--- 084: Bride / Groom marker on a guest (like VIP).
+-- 090: Bride / Groom marker on a guest (like VIP).
 -- Why: the planner wants to mark who the couple are. At most TWO guests per project can carry the marker in total,
 -- so a same-sex couple can both be "bride" or both "groom". Enforced here as well as in the UI.
 

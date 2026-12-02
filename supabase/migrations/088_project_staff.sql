@@ -1,4 +1,4 @@
--- 085: Staff on a project (Guest List > Staff tab).
+-- 088: Staff on a project (Guest List > Staff tab).
 -- Why: vendors' staff eat too. The planner lists them, tagged by vendor (a team vendor, as in the timetable),
 -- with their dietary needs, so the caterer's headcount and diet count include them. No table or seat for now.
 -- Same access as guests: team members who can view the project read, people who can edit write. Vendors get nothing.

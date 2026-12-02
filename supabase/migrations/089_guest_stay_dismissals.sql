@@ -1,4 +1,4 @@
--- 086: remembers hotel suggestions the planner said "no" to.
+-- 089: remembers hotel suggestions the planner said "no" to.
 -- Why: a guest whose partner or parent/kid has a hotel booked is offered the same stay. Denying it must stick,
 -- so the suggestion does not come back. A row = one denied stay (hotel + first and last night) for one guest.
 

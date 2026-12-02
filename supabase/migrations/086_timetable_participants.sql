@@ -1,4 +1,4 @@
--- 084: people in a timetable activity (decided 2 Dec 2026).
+-- 086: people in a timetable activity (decided 2 Dec 2026).
 --
 -- A timetable block with one or more participants is an "activity" (e.g. Dinner 20:00-23:00). Each participant is a
 -- team vendor, a guest (mainly the Bride and Groom) or a member of the planner's own team, and either takes part for the

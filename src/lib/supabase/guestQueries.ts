@@ -216,7 +216,7 @@ export async function dismissStay(projectId: string, guestId: string, s: { hotel
   return data as DbGuestStayDismissal
 }
 
-// ── Staff (migration 085) ────────────────────────────────────────────────────
+// ── Staff (migration 088) ────────────────────────────────────────────────────
 
 export type StaffPatch = Partial<{ name: string; vendor_id: string | null; notes: string | null; dietary: string | null }>
 

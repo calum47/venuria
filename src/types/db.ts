@@ -80,7 +80,7 @@ export type DbGuest = {
   gives_speech: boolean
   dietary: string | null
   age_group: DbAgeGroup
-  /** Migration 084: at most two guests per project are marked Bride or Groom. */
+  /** Migration 090: at most two guests per project are marked Bride or Groom. */
   couple_role: 'bride' | 'groom' | null
   family_id: string | null
   /** Path in the private `guest-photos` bucket: {team_id}/{project_id}/{uuid}.jpg */
@@ -254,7 +254,7 @@ export type DbGuestFamily = {
 }
 
 /** One night of one guest's stay. `night` = the evening of that date. */
-/** Migration 085: a vendor's staff member, counted for the caterer. */
+/** Migration 088: a vendor's staff member, counted for the caterer. */
 export type DbStaff = {
   id: string
   project_id: string
@@ -269,7 +269,7 @@ export type DbStaff = {
   created_at: string
 }
 
-/** Migration 086: a hotel suggestion the planner denied (first and last night). */
+/** Migration 089: a hotel suggestion the planner denied (first and last night). */
 export type DbGuestStayDismissal = {
   id: string
   project_id: string
@@ -537,7 +537,7 @@ export type DbTimetableBlock = {
 }
 
 /** A live time change (migration 071): from the block starting at `from_min` on, everything moves by `minutes`. */
-/** Migration 084: a person in a timetable activity. `label` is their name when added (vendors can't read the guest or planner tables). */
+/** Migration 086: a person in a timetable activity. `label` is their name when added (vendors can't read the guest or planner tables). */
 export type DbTimetableParticipant = {
   id: string
   block_id: string
@@ -581,7 +581,7 @@ export type DbProjectRoomSetting = {
   updated_at: string
 }
 
-/** inspo_images (migration 084). The file lives in the private `inspo-board` bucket, path {team_id}/{project_id}/{uuid}.jpg. */
+/** inspo_images (migration 087). The file lives in the private `inspo-board` bucket, path {team_id}/{project_id}/{uuid}.jpg. */
 export type DbInspoImage = {
   id: string
   project_id: string
