@@ -60,6 +60,8 @@ The authoritative route to role mapping is `PROTECTED_PREFIXES` in `src/proxy.ts
 - Style: "modern minimal romantic", serif headings, slim and not text-heavy. Cut helper text rather than add it. Use the width on large screens (Calum works on 1440p).
 - `globals.css`: no dark-mode media query; keep `color-scheme: light`.
 - Every user-facing string goes through next-intl, with the same key in `en.json` and `es.json`.
+- Languages today: app UI `en`/`es`; guest RSVP page `es`/`en`/`fr`. More languages will come, for the app and the PDF. The PDF follows the app language of the account (Settings).
+- Spanish terms (decided by Calum): Planner / Wedding Planner (not planificador), Venue (not espacio/lugar; the guest RSVP page keeps "lugar"), RSVP (feature) and confirmación (link, answers), Distribución automática (Auto-Arrange), Distribución de asientos (Seating plan; couple tab just "Mesas"), asiento (a person's seat) vs silla (physical chair), inventario (the thing) vs existencias (counts), Eliminar (permanent) vs Quitar (take out of a list), justificante de pago (couple upload) vs recibo (document type only), "No se ha podido…", "Algo ha salido mal.". Couple area uses "vosotros" (joint login).
 - User-facing release notes: add an entry to `src/lib/changelog.ts` (and `changelogEs.ts`) **in the same commit** as the feature. Read the rules at the top of that file.
 - The 2D editor: left-drag on empty canvas pans, Ctrl+drag does marquee select, wheel/pinch zooms. Auto-Arrange only adds furniture; it never moves or removes it.
 
