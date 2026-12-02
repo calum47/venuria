@@ -7,11 +7,9 @@
       "Bash(git status)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
-      "Bash(git fetch:*)"
-    ],
-    "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
+      "Bash(git fetch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
       "Bash(git push:*)"
     ]
   }

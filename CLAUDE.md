@@ -46,7 +46,7 @@ The authoritative route to role mapping is `PROTECTED_PREFIXES` in `src/proxy.ts
 - RLS is the security boundary. Planner access to project-scoped tables goes through `planner_can_access_project()`. Reuse it; don't write parallel access logic.
 - **Known trap:** a STABLE security-definer function in a SELECT policy can't see the row being inserted during `INSERT … RETURNING`. The policy must also accept the creator directly, or every `.insert().select()` fails. Test RLS by impersonating a real user in SQL; typecheck will never catch it.
 - Never import `src/lib/supabase/admin.ts` (service role) into client components or anything shipped to the browser.
-- Never read, print or commit `.env*` values.
+- Calum allows reading `.env*` when needed. Never print its values in replies or logs, and never commit them.
 - Stock quantities are entered by managers in the UI. Never seed stock via SQL.
 - Unassigned planners on a Public project are view-only. They must not see or be notified about vendor exchanges, payments or documents.
 
@@ -67,6 +67,6 @@ The authoritative route to role mapping is `PROTECTED_PREFIXES` in `src/proxy.ts
 - **Start every task from the latest `main`:** fetch and check out the newest commit from GitHub first. Never work from an older copy of the repo.
 - **Decisions before code.** For anything that changes product behaviour or the data model, list the open questions and confirm before editing. Small, obvious fixes can just be done.
 - Product specs and history are in Notion (workspace `361dec6cbdd2800ca86dc292724a8a8d`). The repo and the live Supabase schema are the technical truth; Notion can be stale.
-- Git: edit files and make commits when asked. **Never push**; Calum reviews and pushes to `main` himself.
+- Git: Calum allows commits and pushes to `main`. Follow the other rules first (decisions before code, no migrations to live without confirmation).
 - Write in plain English, short and direct, with bullets or tables. Flag assumptions explicitly.
 - At the end of a chunk of work, give a short summary of what changed, what to test, and any migration applied. Notion changelog updates happen once at the end of a session, on request (see the `venuria-wrap-up` skill).
