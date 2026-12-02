@@ -37,7 +37,7 @@ export default async function RentalPage() {
   const isVendor = company?.is_vendor !== false
   const hasVendorStock = isVendor && company?.has_vendor_stock !== false
 
-  // A login that is also a planner is a Vendor: same page, plus the team's retail stock (shared with My stock) and a switch back.
+  // A login that is also a planner is a Vendor: same page, plus the team's retail stock (shared with Team stock) and a switch back.
   const plannerCtx = await getPlannerContext(supabase)
   // A planner without Vendor stock has no Vendor page (and no switch to it): back to the planner side.
   if (rentalCompanyId && !hasVendorStock && plannerCtx) redirect('/planner')

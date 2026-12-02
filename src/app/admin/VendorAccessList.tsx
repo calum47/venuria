@@ -17,7 +17,7 @@ export type VendorAccessRow = {
 /**
  * One row per vendor / rental company with two switches:
  *  - Vendor: the Vendor tag (Planner ⇄ Vendor switch and Vendor page).
- *  - Vendor stock: the tables & chairs it rents out (not the team's retail stock, "My stock").
+ *  - Vendor stock: the tables & chairs it rents out (not the team's retail stock, "Team stock").
  * Switching off only hides; the data stays and ticking again restores it.
  */
 export function VendorAccessList({ rows }: { rows: VendorAccessRow[] }) {

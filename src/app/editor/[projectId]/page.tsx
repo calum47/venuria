@@ -121,7 +121,7 @@ export default function EditorPage() {
     maxChairs: number
   } | null>(null)
 
-  // Chair clicked in guest mode — triggers assignment popover
+  // Chair clicked in seating plan mode — triggers assignment popover
   const [assigningChairId, setAssigningChairId] = useState<string | null>(null)
   // Where that chair is on screen, so the popover opens beside it instead of in the middle
   const [assigningAnchor, setAssigningAnchor] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
@@ -558,7 +558,7 @@ export default function EditorPage() {
             />
           </div>
 
-          {/* Properties panel — only when an object is selected outside guest mode */}
+          {/* Properties panel — only when an object is selected outside seating plan mode */}
           {!viewOnly && !isGuestMode && !zoneMode && liveObject && (
             <div className="flex-shrink-0">
               <PropertiesPanel
@@ -578,7 +578,7 @@ export default function EditorPage() {
             </div>
           )}
 
-          {/* Guest panel — only in guest mode */}
+          {/* Guest panel — only in seating plan mode */}
           {isGuestMode && (
             <GuestPanel projectId={projectId} />
           )}
@@ -627,7 +627,7 @@ export default function EditorPage() {
         />
       )}
 
-      {/* Chair assignment popover — shown when a chair is clicked in guest mode */}
+      {/* Chair assignment popover — shown when a chair is clicked in seating plan mode */}
       {assigningChairId && (
         <ChairAssignmentPopover
           chairId={assigningChairId}

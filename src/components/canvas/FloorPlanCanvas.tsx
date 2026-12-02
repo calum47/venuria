@@ -34,7 +34,7 @@ type Props = {
   currentRoom: DbRoom | null
   onZoomChange?: (zoom: number) => void
   onTableDropped?: (tableObject: LayoutObject, tableItem: DbCatalogItem) => void
-  // Guest mode
+  // Seating plan mode
   isGuestMode?: boolean
   /** `anchor` = the chair's rectangle in viewport pixels, so the seat popover can open next to it. */
   onChairClickInGuestMode?: (chairId: string, anchor?: { left: number; top: number; width: number; height: number }) => void
@@ -1174,7 +1174,7 @@ export default function FloorPlanCanvas({
         </div>
       )}
 
-      {/* Guest mode banner */}
+      {/* Seating plan banner */}
       {isGuestMode && (
         <div className="absolute top-3 left-3 z-10 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
           <p className="text-xs text-amber-700 font-medium">{t('guestBanner')}</p>
