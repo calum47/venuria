@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { aiGate, AI_MSG } from '@/lib/aiGuard'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { DOCUMENTS_BUCKET, MAX_PDF_BYTES } from '@/lib/payments'
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: userData } = await supabase.auth.getUser()
   if (!userData.user) return fail(401, 'unauthorized', t('extractSignIn'))
+  const gate = await aiGate(supabase, userData.user.id, ['planner'], 'payment_extract')
+  if (!gate.ok) return fail(gate.status, gate.code, (await getTranslations('Errors'))(AI_MSG[gate.code]))
 
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) {

@@ -30,6 +30,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-tour-sample-timetable',
+    date: '2026-12-02',
+    title: "Fix: the tour's example timetable",
+    roles: ['planner'],
+    items: ['The example project from the guided tour now comes with its sample wedding-day timetable again.'],
+  },
+  {
     id: '2026-12-02-timetable-people-picker',
     date: '2026-12-02',
     title: 'Timetable: a shorter people list',

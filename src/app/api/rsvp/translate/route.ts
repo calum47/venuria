@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { aiGate } from '@/lib/aiGuard'
 import { createClient } from '@/lib/supabase/server'
 import { translateTexts } from '@/lib/rsvpTranslateServer'
 import { TRANSLATED_FIELDS, mergeTranslations, needsTranslation } from '@/lib/rsvpTranslations'
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { projectId?: unknown } | null
   const projectId = typeof body?.projectId === 'string' ? body.projectId : ''
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) return NextResponse.json({ ok: false, reason: 'bad_request' }, { status: 400 })
+  const { data: access } = await supabase.rpc('planner_project_access', { pid: projectId })
+  if (access !== 'edit') return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
 
   const [cfgQ, photosQ, hotelsQ, eventsQ, blocksQ] = await Promise.all([
     supabase.from('project_rsvp').select('*').eq('project_id', projectId).maybeSingle(),
@@ -61,6 +64,8 @@ export async function POST(request: Request) {
     }
   })
   if (todo.length === 0) return NextResponse.json({ ok: true, translated: 0 })
+  const gate = await aiGate(supabase, user.id, ['planner'], 'rsvp_translate')
+  if (!gate.ok) return NextResponse.json({ ok: false, reason: gate.code }, { status: gate.status })
 
   const out = await translateTexts(todo, { apiKey, model: process.env.ANTHROPIC_MODEL })
   if (!out.ok) return NextResponse.json({ ok: false, reason: out.reason }, { status: 502 })

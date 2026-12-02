@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { resolveUserRoles } from '@/lib/supabase/role'
 import { isShortMapsHost, parseMapsUrl, unwrapConsent, type LatLng } from '@/lib/mapLocation'
 
 /**
@@ -76,6 +77,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ ok: false, reason: 'none' } satisfies Result, { status: 401 })
+  const roles = await resolveUserRoles(supabase, user.id)
+  if (!roles.some((r) => r === 'planner' || r === 'admin')) return NextResponse.json({ ok: false, reason: 'none' } satisfies Result, { status: 403 })
 
   const body = (await request.json().catch(() => null)) as { mapsUrl?: unknown; address?: unknown; name?: unknown } | null
   const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')

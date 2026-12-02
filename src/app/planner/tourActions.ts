@@ -81,7 +81,9 @@ export async function getOrCreateTourProject(): Promise<Result> {
       { title: t('blkDinner'), start_min: h(19), end_min: h(21) },
       { title: t('blkFirstDance'), start_min: h(21), end_min: h(21, 15) },
       { title: t('blkParty'), start_min: h(21, 15), end_min: h(23, 30) },
-    ].map((b) => ({ ...b, project_id: project.id, day_id: day.id })))
+    // defaultToNull: false — the rows don't all name the same columns; without it the missing ones are sent as null
+    // and the not-null `materials` column rejected the whole insert (seen in production, Nov–Dec 2026).
+    ].map((b) => ({ ...b, project_id: project.id, day_id: day.id })), { defaultToNull: false })
     if (blockError) console.error('Tour: could not add example timetable blocks:', blockError.message)
   }
 

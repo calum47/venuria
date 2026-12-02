@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { aiGate } from '@/lib/aiGuard'
 import { createClient } from '@/lib/supabase/server'
 import { readDiets } from '@/lib/dietServer'
 import { needsReading, staffToDietRow, type DietRow } from '@/lib/diets'
@@ -47,6 +48,11 @@ export async function POST(request: Request) {
     ...(staffRows ?? []).map((r) => ({ row: staffToDietRow(r), table: 'project_staff' as const })),
   ].filter((x) => needsReading(x.row))
   let read = 0
+  // Counted against the daily AI cap only when there is something to send.
+  if (todo.length > 0) {
+    const gate = await aiGate(supabase, user.id, ['planner'], 'diet_count')
+    if (!gate.ok) return NextResponse.json({ ok: false, reason: gate.code }, { status: gate.status })
+  }
   for (let i = 0; i < todo.length; i += BATCH) {
     const batch = todo.slice(i, i + BATCH)
     const out = await readDiets(batch.map((x, k) => ({ key: `g${k}`, text: x.row.dietary!.trim() })), { apiKey, model: process.env.ANTHROPIC_MODEL })

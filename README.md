@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Venuria
 
-## Getting Started
+Wedding and event planning app: venue floor plans, seating, guests and RSVP, timetable, payments and documents for
+planners, venues, vendors and couples. Live at [venuria.app](https://venuria.app).
 
-First, run the development server:
+Stack: Next.js (App Router), React, TypeScript, Tailwind CSS, Supabase (Postgres, Auth, Storage, RLS), next-intl
+(EN/ES), deployed on Vercel from `main`.
+
+## Run locally
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Needs a `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+(server only), and optionally `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` for the AI reading features. Never commit it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsc --noEmit          # typecheck
+npm run lint              # ESLint
+npm run check:messages    # en.json and es.json have the same keys
+npm run build             # production build
+```
 
-## Learn More
+The first three also run in GitHub Actions on every push and pull request.
 
-To learn more about Next.js, take a look at the following resources:
+## Where things are
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/app/`: routes per role (`/planner`, `/editor`, `/venue`, `/rental`, `/client`, `/admin`, public `/rsvp/[token]`) and `api/` routes
+- `src/proxy.ts`: the route guard (which role may open which area)
+- `src/lib/supabase/`: browser, server and service-role clients, queries per domain
+- `supabase/migrations/`: numbered database history; RLS is the security boundary
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Working rules for contributors (and Claude Code) are in [CLAUDE.md](CLAUDE.md).
