@@ -26,6 +26,7 @@ import {
 import {
   formatBytes,
   formatMoney,
+  parseAmount,
   initialCalendarMonth,
   monthGrid,
   monthLabel,
@@ -127,6 +128,10 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   const [splittingId, setSplittingId] = useState<string | null>(null)
   const [splitRows, setSplitRows] = useState<SplitRow[]>([])
   const [splitError, setSplitError] = useState<string | null>(null)
+  const [transportForId, setTransportForId] = useState<string | null>(null) // payment whose vendor gets the charge
+  const [transportAmount, setTransportAmount] = useState('')
+  const [transportDue, setTransportDue] = useState('')
+  const [transportError, setTransportError] = useState<string | null>(null)
   const [labelOptions, setLabelOptions] = useState<DbUserPaymentLabel[]>(initialPaymentLabels)
   const paymentLabels = useMemo<PaymentLabelsValue>(
     () => ({
@@ -244,12 +249,36 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       setShowAdd(false)
     })
 
+  const startTransport = (p: DbProjectPayment) => {
+    setTransportForId(p.id)
+    setTransportAmount('')
+    setTransportDue('')
+    setTransportError(null)
+    setShowAdd(false)
+    setEditingId(null)
+    setSplittingId(null)
+  }
+
+  /** A new payment under the same vendor; "For" starts as "Transport" and stays editable afterwards. */
+  const saveTransport = (from: DbProjectPayment) => {
+    const amount = parseAmount(transportAmount)
+    if (amount === null) return setTransportError(t('enterAmount'))
+    if (!isIsoDate(transportDue)) return setTransportError(t('enterDueDate'))
+    setTransportError(null)
+    return run(from.id, async () => {
+      const created = await createPayment(projectId, { vendorName: vendorOf(from), label: t('transportLabel'), amount, dueDate: transportDue, notes: null })
+      setPayments((cur) => [...cur, { ...created, amount: Number(created.amount) }])
+      setTransportForId(null)
+    })
+  }
+
   const startSplit = (p: DbProjectPayment) => {
     setSplittingId(p.id)
     setSplitRows(initialSplitRows(p.amount, p.due_date, p.notes))
     setSplitError(null)
     setShowAdd(false)
     setEditingId(null)
+    setTransportForId(null)
   }
 
   const saveSplit = (p: DbProjectPayment) => {
@@ -505,6 +534,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
             <RowMenu label={t('more')}>
               <MenuItem onClick={() => { setEditingId(p.id); setShowAdd(false) }}>{t('edit')}</MenuItem>
               {!p.paid_at && <MenuItem onClick={() => startSplit(p)}>{t('splitPayment')}</MenuItem>}
+              <MenuItem onClick={() => startTransport(p)}>{t('addTransportCharge')}</MenuItem>
               <MenuItem onClick={() => setAttachingFor(p.id)}>{t('attachReceipt')}</MenuItem>
               <MenuItem onClick={() => void toggleCouple()}>{p.visible_to_couple ? t('hideFromCouple') : t('showToCouple')}</MenuItem>
               {p.paid_at && <MenuItem onClick={() => void markUnpaid(p.id)}>{t('markUnpaid')}</MenuItem>}
@@ -539,6 +569,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
 
   const editing = editingId ? payments.find((x) => x.id === editingId) ?? null : null
   const splitting = splittingId ? payments.find((x) => x.id === splittingId) ?? null : null
+  const transporting = transportForId ? payments.find((x) => x.id === transportForId) ?? null : null
   const attaching = attachingFor ? payments.find((x) => x.id === attachingFor) ?? null : null
 
   return (
@@ -730,6 +761,34 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
               <button type="button" onClick={() => setSplittingId(null)} disabled={busy === splitting.id} className={btn + ' !py-1.5 !text-sm'}>{t('cancel')}</button>
             </div>
           </div>
+        </SidePanel>
+      )}
+      {transporting && (
+        <SidePanel title={t('addTransportCharge')} onClose={() => setTransportForId(null)} closeLabel={t('cancel')} locked={busy === transporting.id}>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void saveTransport(transporting)
+            }}
+          >
+            <p className="text-sm text-gray-600">{vendorOf(transporting)}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <label htmlFor="transport-amount" className="mb-0.5 block text-[11px] text-gray-500">{t('fieldAmount')}</label>
+                <input id="transport-amount" value={transportAmount} onChange={(e) => setTransportAmount(e.target.value)} inputMode="decimal" autoFocus className={`${input} w-full`} />
+              </div>
+              <div>
+                <label htmlFor="transport-due" className="mb-0.5 block text-[11px] text-gray-500">{t('fieldDueDate')}</label>
+                <DateField id="transport-due" value={transportDue} onChange={setTransportDue} className={input} />
+              </div>
+            </div>
+            {transportError && <p role="alert" className="text-xs text-red-600">{transportError}</p>}
+            <div className="flex gap-2">
+              <button type="submit" disabled={busy === transporting.id} className={btnPrimary}>{busy === transporting.id ? t('saving') : t('addPayment')}</button>
+              <button type="button" onClick={() => setTransportForId(null)} disabled={busy === transporting.id} className={btn + ' !py-1.5 !text-sm'}>{t('cancel')}</button>
+            </div>
+          </form>
         </SidePanel>
       )}
       {attaching && (

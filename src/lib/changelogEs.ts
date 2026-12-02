@@ -16,6 +16,10 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     items: [
       'Al añadir personas a una actividad, la lista muestra solo tus proveedores, la novia y el novio, y tu equipo. Escribe un nombre para encontrar a cualquier otro invitado.',
       'Los invitados marcados como novia o novio aparecen como «Novia» o «Novio» en la actividad, en lugar de «Invitado».',
+  '2026-12-02-payments-transport-charge': {
+    title: 'Pagos: añade un cargo de transporte',
+    items: [
+      'Elige «Añadir cargo de transporte» en el menú de un pago para crear un nuevo pago con el mismo proveedor. Solo indicas el importe y la fecha de vencimiento; «Por» se rellena con «Transporte» y se puede editar después.',
     ],
   },
   '2026-12-02-payments-split-for-tabs': {

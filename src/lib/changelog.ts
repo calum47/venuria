@@ -37,6 +37,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'When adding people to an activity, the list now shows only your vendors, the Bride and Groom, and your team. Type a name to find any other guest.',
       'Guests marked as Bride or Groom are labelled "Bride" or "Groom" in the activity instead of "Guest".',
+    id: '2026-12-02-payments-transport-charge',
+    date: '2026-12-02',
+    title: 'Payments: add a transport charge',
+    roles: ['planner'],
+    items: [
+      'Choose "Add transport charge" in a payment\'s menu to add a new payment under the same vendor. You only enter the amount and due date; "For" is set to "Transport" and can still be edited.',
     ],
   },
   {
