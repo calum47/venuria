@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
-import { resolveUserRoles, type AuthRole } from '@/lib/supabase/role'
+import { resolveUserRoles, resolveUserRole, type AuthRole } from '@/lib/supabase/role'
 
 // Route prefix → the role(s) allowed to access it.
 const PROTECTED_PREFIXES: Record<string, AuthRole[]> = {
@@ -17,6 +17,24 @@ const PROTECTED_PREFIXES: Record<string, AuthRole[]> = {
 export async function proxy(request: NextRequest) {
   const { supabaseResponse, supabase, user } = await updateSession(request)
   const path = request.nextUrl.pathname
+
+  // Already signed in: skip the sign-in screen and open the account's own area ("remember me" would otherwise look
+  // broken, since the root and /login always showed the form). The unauthorized/redirectTo cases keep the form.
+  if (path === '/' || path === '/login') {
+    if (!user || request.nextUrl.searchParams.get('error')) return supabaseResponse
+    const { role, redirectPath } = await resolveUserRole(supabase, user.id)
+    if (!role) return supabaseResponse
+    const redirectTo = request.nextUrl.searchParams.get('redirectTo')
+    const safe = redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//') && !/^\/(login)?(\?|$)/.test(redirectTo)
+    const target = safe ? redirectTo : redirectPath
+    const url = request.nextUrl.clone()
+    url.pathname = target.split('?')[0]
+    url.search = target.includes('?') ? target.slice(target.indexOf('?')) : ''
+    const redirect = NextResponse.redirect(url)
+    // Carry over any refreshed auth cookies from updateSession.
+    supabaseResponse.cookies.getAll().forEach((c) => redirect.cookies.set(c))
+    return redirect
+  }
 
   const matchedPrefix = Object.keys(PROTECTED_PREFIXES).find((prefix) =>
     path.startsWith(prefix),
@@ -48,5 +66,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/venue/:path*', '/rental/:path*', '/planner/:path*', '/client/:path*', '/editor/:path*'],
+  matcher: ['/', '/login', '/admin/:path*', '/venue/:path*', '/rental/:path*', '/planner/:path*', '/client/:path*', '/editor/:path*'],
 }
