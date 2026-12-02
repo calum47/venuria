@@ -262,9 +262,7 @@
     "vendorLineInvalid": "Write what you need (up to 300 characters). The quantity, if any, must be 1 or more.",
     "vendorLineTooMany": "That vendor already has 50 requests on this project.",
     "vendorNoteInvalid": "Write a note (up to 1000 characters).",
-    "aiNotAllowed": "This feature is for planners only.",
-    "aiDailyLimit": "You've reached today's limit for AI reading. Try again tomorrow.",
-    "aiUnavailable": "Something went wrong. Try again in a moment."
+    "aiNotAllowed": "This feature is for planners only."
   },
   "Capacity": {
     "seated": "Seated",

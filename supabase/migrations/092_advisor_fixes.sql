@@ -1,4 +1,4 @@
--- 093: small fixes from the Supabase security and performance advisors (audit, 2 Dec 2026).
+-- 092: small fixes from the Supabase security and performance advisors (audit, 2 Dec 2026).
 -- Why: inspo_images_cap (087) had no fixed search_path; three foreign keys had no covering index.
 -- No data changes.
 

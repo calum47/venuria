@@ -29,6 +29,8 @@ export async function POST(request: Request) {
 
   const { data: access } = await supabase.rpc('planner_project_access', { pid: projectId })
   if (access !== 'edit') return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
+  const gate = await aiGate(supabase, user.id, ['planner'])
+  if (!gate.ok) return NextResponse.json({ ok: false, reason: gate.code }, { status: gate.status })
 
   const { data: rows, error } = await supabase
     .from('guests')
@@ -48,11 +50,6 @@ export async function POST(request: Request) {
     ...(staffRows ?? []).map((r) => ({ row: staffToDietRow(r), table: 'project_staff' as const })),
   ].filter((x) => needsReading(x.row))
   let read = 0
-  // Counted against the daily AI cap only when there is something to send.
-  if (todo.length > 0) {
-    const gate = await aiGate(supabase, user.id, ['planner'], 'diet_count')
-    if (!gate.ok) return NextResponse.json({ ok: false, reason: gate.code }, { status: gate.status })
-  }
   for (let i = 0; i < todo.length; i += BATCH) {
     const batch = todo.slice(i, i + BATCH)
     const out = await readDiets(batch.map((x, k) => ({ key: `g${k}`, text: x.row.dietary!.trim() })), { apiKey, model: process.env.ANTHROPIC_MODEL })

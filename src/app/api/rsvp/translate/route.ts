@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     }
   })
   if (todo.length === 0) return NextResponse.json({ ok: true, translated: 0 })
-  const gate = await aiGate(supabase, user.id, ['planner'], 'rsvp_translate')
+  const gate = await aiGate(supabase, user.id, ['planner'])
   if (!gate.ok) return NextResponse.json({ ok: false, reason: gate.code }, { status: gate.status })
 
   const out = await translateTexts(todo, { apiKey, model: process.env.ANTHROPIC_MODEL })
