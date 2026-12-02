@@ -206,12 +206,14 @@ export function chairsClockwise(table: PdfObject, objects: PdfObject[]): PdfObje
   return objects.filter((o) => o.isChairFor === table.id).sort((a, b) => angle(a) - angle(b))
 }
 
-/** Draws one table with its chairs, zoomed to `box`. Chair `i` is numbered i + 1; `filled[i]` = someone is assigned (accent tint). */
+export type SeatState = 'empty' | 'seated' | 'vip'
+
+/** Draws one table with its chairs, zoomed to `box`. Chair `i` is numbered i + 1. Empty = white, seated = accent tint, VIP = solid accent. */
 export function drawTableCloseup(
   doc: jsPDF,
   table: PdfObject,
   chairs: PdfObject[],
-  filled: boolean[],
+  states: SeatState[],
   catalog: Record<string, PdfCatalogItem>,
   box: Box,
   label: string,
@@ -247,29 +249,42 @@ export function drawTableCloseup(
     doc.lines(rel, p[0][0], p[0][1], [1, 1], style, true)
   }
 
-  doc.setLineWidth(0.5)
+  // Chairs first, so a table's edge always sits on top of them.
+  const tint: [number, number, number] = [Math.round(accent[0] + (255 - accent[0]) * 0.82), Math.round(accent[1] + (255 - accent[1]) * 0.82), Math.round(accent[2] + (255 - accent[2]) * 0.82)]
+  const seatFont = Math.min(10, Math.max(6.5, 45 * s * 0.5))
+  chairShapes.forEach((shape, i) => {
+    doc.setLineWidth(0.6)
+    doc.setDrawColor(...(states[i] === 'empty' ? ([150, 150, 155] as [number, number, number]) : accent))
+    if (states[i] === 'vip') doc.setFillColor(...accent)
+    else if (states[i] === 'seated') doc.setFillColor(...tint)
+    else doc.setFillColor(255, 255, 255)
+    poly(shape, 'FD')
+    doc.setFont(font, 'bold')
+    doc.setFontSize(seatFont)
+    doc.setTextColor(...(states[i] === 'vip' ? ([255, 255, 255] as [number, number, number]) : ([30, 30, 30] as [number, number, number])))
+    doc.text(String(i + 1), tx(chairs[i].positionCm.x), ty(chairs[i].positionCm.y), { align: 'center', baseline: 'middle' })
+  })
+
+  doc.setLineWidth(0.8)
   doc.setDrawColor(40, 40, 40)
   doc.setFillColor(255, 255, 255)
   if (round) doc.circle(tx(table.positionCm.x), ty(table.positionCm.y), (w / 2) * s, 'FD')
   else if (tableShape) poly(tableShape, 'FD')
+  // The name sits in the middle, wrapped to the table's width so a long name never runs over the chairs.
+  const inner = Math.max(24, (round ? Math.min(w, d) * 0.78 : Math.max(w, d) * 0.85) * s)
   doc.setFont(font, 'bold')
-  doc.setFontSize(Math.min(14, Math.max(7, (Math.min(w, d) * s) / 3)))
+  let size = Math.min(14, Math.max(7.5, (Math.min(w, d) * s) / 6))
+  doc.setFontSize(size)
+  let lines = doc.splitTextToSize(pdfText(label), inner) as string[]
+  while ((lines.length > 2 || Math.max(...lines.map((l) => doc.getTextWidth(l))) > inner) && size > 6) {
+    size -= 0.5
+    doc.setFontSize(size)
+    lines = doc.splitTextToSize(pdfText(label), inner) as string[]
+  }
   doc.setTextColor(30, 30, 30)
-  doc.text(pdfText(label), tx(table.positionCm.x), ty(table.positionCm.y), { align: 'center', baseline: 'middle' })
-
-  const tint: [number, number, number] = [Math.round(accent[0] + (255 - accent[0]) * 0.8), Math.round(accent[1] + (255 - accent[1]) * 0.8), Math.round(accent[2] + (255 - accent[2]) * 0.8)]
-  chairShapes.forEach((shape, i) => {
-    doc.setLineWidth(0.5)
-    doc.setDrawColor(90, 105, 140)
-    if (filled[i]) doc.setFillColor(...tint)
-    else doc.setFillColor(255, 255, 255)
-    poly(shape, 'FD')
-    const cx = chairs[i].positionCm.x
-    const cy = chairs[i].positionCm.y
-    doc.setFont(font, 'bold')
-    doc.setFontSize(Math.min(9, Math.max(5.5, 45 * s * 0.5)))
-    doc.setTextColor(30, 30, 30)
-    doc.text(String(i + 1), tx(cx), ty(cy), { align: 'center', baseline: 'middle' })
+  const pitch = size * 1.15
+  lines.slice(0, 3).forEach((line, i, arr) => {
+    doc.text(line, tx(table.positionCm.x), ty(table.positionCm.y) + (i - (arr.length - 1) / 2) * pitch, { align: 'center', baseline: 'middle' })
   })
   doc.setTextColor(0, 0, 0)
   doc.setDrawColor(0, 0, 0)

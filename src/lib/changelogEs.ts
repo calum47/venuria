@@ -19,6 +19,15 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Cada página de proyecto empieza ahora con los días que faltan y una lista breve de lo que requiere atención. Zonas del venue, Proveedores y solicitudes, Acceso de la pareja y Pedidos específicos del proyecto son filas ordenadas que se abren al hacer clic. «Tareas del equipo» pasa a ser «Tareas del proyecto».',
     ],
   },
+  '2026-12-02-pdf-redesign': {
+    title: 'Un PDF rediseñado',
+    items: [
+      'El PDF tiene un aspecto nuevo y más ligero: títulos con serifa, líneas finas y tarjetas suaves. Las fuentes, los colores, los tamaños y el logotipo de tu equipo se siguen aplicando.',
+      'La portada muestra ahora el programa para los invitados de Día en directo.',
+      'Las mesas en detalle muestran a cada invitado junto a su asiento numerado, con su dieta resumida y Niño o Bebé. También muestran el montaje de mesa y la nota de la mesa.',
+      'VIP y discursos muestran la mesa y el número de asiento. La lista de invitados tiene separadores de la A a la Z.',
+    ],
+  },
   '2026-12-01-tasks-updated-status': {
     title: 'Tareas: «Actualizada» sustituye a «En curso»',
     items: [
