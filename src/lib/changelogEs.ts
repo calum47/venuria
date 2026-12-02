@@ -6,7 +6,7 @@
  * shown in English, and `npm run check:messages` fails until it has one.
  *
  * Same rules as the English notes: written for the person using the app, no internals.
- * Terms follow the interface (Ajustes, Mi equipo, Mi inventario, Cronograma, Guion del día…).
+ * Terms follow the interface (Ajustes, Mi equipo, Inventario del equipo, Cronograma, Guion del día…).
  */
 export type ChangelogText = { title: string; items: string[] }
 
@@ -15,7 +15,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: 'Tareas: «Actualizada» sustituye a «En curso»',
     items: [
       'Cuando alguien que no es la persona asignada escribe una actualización en una tarea, la tarea pasa sola a «Actualizada», desde cualquier estado (una nota en una tarea Hecha la vuelve a abrir). Tus propias actualizaciones en tus tareas no cambian el estado.',
-      'Las tareas que estaban «En curso» ahora están «Actualizada».',
+      'Las tareas que estaban «En curso» ahora están «Actualizadas».',
     ],
   },
   '2026-12-01-big-screens-team-stock': {
@@ -36,8 +36,8 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-12-01-couple-notices': {
     title: 'Ve lo que cambió la pareja',
     items: [
-      'Al abrir la página de Invitados aparecen los invitados que la pareja añadió, quitó o cambió desde tu última visita; al abrir el editor 2D, los sitios que cambió. «Entendido» los oculta hasta que la pareja vuelva a cambiar algo.',
-      'El mapa de la sala en la página de mesas de la pareja y en «Encuentra tu sitio» de los invitados muestra ahora las sillas alrededor de cada mesa, para ver hacia dónde mira cada una.',
+      'Al abrir la página de Invitados aparecen los invitados que la pareja añadió, quitó o cambió desde tu última visita; al abrir el editor 2D, los asientos que cambió. «Entendido» los oculta hasta que la pareja vuelva a cambiar algo.',
+      'El mapa de la sala en la página de mesas de la pareja y en «Encuentra tu asiento» de los invitados muestra ahora las sillas alrededor de cada mesa, para ver hacia dónde mira cada una.',
     ],
   },
   '2026-12-01-task-reminders': {
@@ -45,7 +45,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     items: [
       'Una tarea puede tener una fecha límite (opcional) y siempre muestra cuándo y quién la creó.',
       'Al entrar, Mis proyectos te dice cuántas tareas te han asignado, tienen novedades o vencen; la campana las muestra hasta que abres la tarea (o, si vence, hasta que está hecha).',
-      'Los Managers y Leads reciben un aviso cuando una tarea es de alguien que dejó el equipo o cuya cuenta se borró, para dársela a otra persona.',
+      'Los Managers y Leads reciben un aviso cuando una tarea es de alguien que dejó el equipo o cuya cuenta se eliminó, para dársela a otra persona.',
     ],
   },
   '2026-12-01-couple-access': {
@@ -54,7 +54,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'En el panel del proyecto, «Acceso de la pareja» crea un acceso conjunto para la pareja, solo para ese proyecto, con el nombre de usuario que elijas (p. ej. ChloeLuke210527). Recibes un enlace para enviarles y allí crean su propia contraseña. La misma tarjeta da un enlace nuevo si la olvidan, o les quita el acceso.',
       'La pareja ve el plano 2D y sienta invitados (no puede mover mesas ni sillas), añade y quita invitados antes de enviar la confirmación (no a alguien que ya respondió) y marca a quién ha enviado el enlace. Consulta el cronograma (solo horas, títulos y nombres de proveedores) y el presupuesto.',
       'En Pagos y documentos, marca «La pareja lo ve» en un pago o documento para mostrárselo (de un documento con versiones ve la última compartida). Pueden subir el justificante de un pago: recibes un aviso en la campana y lo marcas como pagado cuando el proveedor lo confirme.',
-      'Sus cambios aparecen en la actividad del proyecto como «Couple (usuario)». Al borrar el proyecto se borra su acceso.',
+      'Sus cambios aparecen en la actividad del proyecto como «Couple (usuario)». Al eliminar el proyecto se elimina su acceso.',
     ],
   },
   '2026-12-01-diet-count': {
@@ -71,7 +71,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Cada proyecto tiene una página de Tareas (nueva tarjeta en el panel del proyecto), y «Mis tareas» en el menú muestra todo lo que tienes asignado en todos los proyectos.',
       'Cada tarea está asignada a una persona. Los miembros ven y crean solo sus propias tareas; los Managers y Leads ven todas y pueden asignarlas a cualquiera.',
       'Etiqueta una tarea con un proveedor y con categorías de la lista de tu equipo, y agrupa el tablero por estado, categoría o proveedor. Estados: Nueva, En curso, Esperando al proveedor, Esperando a la pareja, Hecha.',
-      'Las novedades de una tarea se guardan con quién las escribió y cuándo, y no se pueden editar ni borrar después.',
+      'Las novedades de una tarea se guardan con quién las escribió y cuándo, y no se pueden editar ni eliminar después.',
     ],
   },
   '2026-12-01-budget': {
@@ -84,18 +84,18 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     ],
   },
   '2026-12-01-seat-finder-labels': {
-    title: '«Encuentra tu sitio»: etiquetas de mesa',
+    title: '«Encuentra tu asiento»: etiquetas de mesa',
     items: [
-      'Los invitados que buscan su sitio ven la etiqueta de la mesa (por ejemplo «Olivo»); una mesa sin etiqueta sigue apareciendo como «Mesa 8». El mapa de la sala de al lado siempre muestra los números de mesa.',
+      'Los invitados que buscan su asiento ven la etiqueta de la mesa (por ejemplo «Olivo»); una mesa sin etiqueta sigue apareciendo como «Mesa 8». El mapa de la sala de al lado siempre muestra los números de mesa.',
       'Si dos mesas tienen la misma etiqueta, los invitados ven también el número, como «Familia (8)», y el editor te avisa cuando escribes una etiqueta que ya tiene otra mesa de la sala.',
     ],
   },
   '2026-12-01-rsvp-day-of': {
-    title: 'El enlace de confirmación el mismo día: programa en directo, «Encuentra tu sitio» y una página en directo para ti',
+    title: 'El enlace de confirmación el mismo día: programa en directo, «Encuentra tu asiento» y una página en directo para ti',
     items: [
       'El día de la boda (o todos los días del evento, tú eliges en los ajustes del enlace, en «El día del evento») el enlace muestra ese día en lugar del formulario, aunque haya pasado la fecha límite: el programa, la información de ese día y el mapa del lugar.',
       'Marca qué elementos del Cronograma ven los invitados y, si quieres, dales un título solo para ellos. Cuando termina cada elemento se tacha y se resalta el siguiente, con una pequeña animación.',
-      '«Encuentra tu sitio»: los invitados escriben su nombre y ven su mesa, su silla y quién se sienta con ellos, además de dónde está la mesa en la sala. Se abre a la hora que elijas y antes muestra «vuelve a mirar a las …».',
+      '«Encuentra tu asiento»: los invitados escriben su nombre y ven su mesa, su silla y quién se sienta con ellos, además de dónde está la mesa en la sala. Se abre a la hora que elijas y antes muestra «vuelve a mirar a las …».',
       'Nueva página Día en directo (en el panel del proyecto), pensada para el móvil: mueve horas desde cualquier elemento («Cena +20 min»), marca el elemento en curso como terminado, deshaz, y mueve o intercambia invitados entre sillas. Invitados, proveedores y el Guion del día reciben las horas nuevas en aproximadamente un minuto; el plan del Cronograma no cambia.',
       'Cada día del cronograma necesita ahora una fecha, y cada lugar tiene su zona horaria, así que «ahora» es siempre la hora del lugar, nunca la del móvil del invitado.',
       'Cronograma: marca «Invitados de la boda» en un bloque para mostrarlo a los invitados. Cada día se organiza en columnas (invitados primero, luego una por proveedor y al final «Sin proveedor»); arrastra la cabecera de una columna para reordenarla. Marca «+1 Día siguiente» para algo pasada la medianoche, como un autobús a las 00:30, y se queda en el día de la boda.',
@@ -126,7 +126,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     items: [
       'La tarjeta del proyecto «Proveedores de este proyecto» ahora se llama «Proveedores y solicitudes». Bajo cada proveedor describes lo que necesitas como una solicitud, y hay un enlace para abrir sus archivos, propuestas y notas.',
       'También puedes adjuntar imágenes o PDF al crear una solicitud, desde la tarjeta del proyecto.',
-      'Dentro de cada solicitud, en Pagos → Contratos y otros documentos, los planificadores ahora pueden adjuntar imágenes o PDF para el proveedor. Se comparten con ese proveedor automáticamente.',
+      'Dentro de cada solicitud, en Pagos → Contratos y otros documentos, los Planners ahora pueden adjuntar imágenes o PDF para el proveedor. Se comparten con ese proveedor automáticamente.',
       'Los archivos que envías y los que envía el proveedor aparecen juntos dentro de la solicitud, con Aceptar / Pedir cambios, nuevas versiones y notas. Los proveedores también tienen un botón «Enviar un archivo en esta solicitud» en cada solicitud.',
     ],
   },
@@ -134,7 +134,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: 'Leer con IA para proveedores y pagos desde documentos de proveedores',
     items: [
       'Cuando un proveedor envía un PDF, «Leer con IA» sugiere el nombre y el tipo del documento a partir del PDF. El campo de proveedor muestra el nombre de la empresa y no se puede cambiar. El proveedor revisa las sugerencias antes de enviar.',
-      'En un PDF que ha enviado un proveedor (propuesta, borrador de contrato o factura), los planificadores tienen «Añadir pagos desde este documento (IA)». Abre la misma ventana de revisión que «Añadir pago desde PDF», con el proveedor ya rellenado. No se guarda nada hasta que pulses Guardar, y el archivo del proveedor nunca se modifica.',
+      'En un PDF que ha enviado un proveedor (propuesta, borrador de contrato o factura), los Planners tienen «Añadir pagos desde este documento (IA)». Abre la misma ventana de revisión que «Añadir pago desde PDF», con el proveedor ya rellenado. No se guarda nada hasta que pulses Guardar, y el archivo del proveedor nunca se modifica.',
       'Los proveedores ya pueden quitar un archivo que han subido pero aún no han enviado. Una vez enviado, solo se puede sustituir por una nueva versión.',
     ],
   },
@@ -224,9 +224,9 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     ],
   },
   '2026-11-28-item-requests-vendor': {
-    title: 'Solicitudes: responde a lo que te piden los planificadores',
+    title: 'Solicitudes: responde a lo que te piden los Planners',
     items: [
-      'La nueva página de Solicitudes muestra lo que te piden los planificadores, con el proyecto, la fecha y cuántas unidades te quedan libres ese día. Acepta todo, acepta parte o rechaza.',
+      'La nueva página de Solicitudes muestra lo que te piden los Planners, con el proyecto, la fecha y cuántas unidades te quedan libres ese día. Acepta todo, acepta parte o rechaza.',
       'Dentro de un proyecto, la página de Materiales muestra lo que se te ha solicitado y tu respuesta.',
     ],
   },
@@ -267,7 +267,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-11-28-vendor-contacts-vendor': {
     title: 'Ajustes: tus datos de contacto',
     items: [
-      'La nueva página de Ajustes guarda tu persona de contacto, teléfono, correo e Instagram. Los planificadores que te añaden a un proyecto los ven automáticamente en su cronograma y su guion del día, y se mantienen al día cuando los cambias.',
+      'La nueva página de Ajustes guarda tu persona de contacto, teléfono, correo e Instagram. Los Planners que te añaden a un proyecto los ven automáticamente en su cronograma y su guion del día, y se mantienen al día cuando los cambias.',
     ],
   },
   '2026-11-28-vendors-on-projects-planner': {
@@ -281,7 +281,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-11-28-vendors-on-projects-vendor': {
     title: 'Consulta los proyectos en los que trabajas',
     items: [
-      'Cuando un planificador te añade a un proyecto, aparece en «Proyectos en los que participas» (un enlace «Proyectos de proveedor» en el menú de planificación, o en tu página de proveedor). Puedes consultar sus materiales, el plano 2D, el cronograma y el guion del día, solo en lectura.',
+      'Cuando un Planner te añade a un proyecto, aparece en «Proyectos en los que participas» (un enlace «Proyectos de proveedor» en el menú de Planner, o en tu página de proveedor). Puedes consultar sus materiales, el plano 2D, el cronograma y el guion del día, solo en lectura.',
     ],
   },
   '2026-11-28-3d-hidden-shorter-tour': {
@@ -295,11 +295,11 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: '«Último proyecto» recuerda la página; el recorrido tiene un proyecto de práctica',
     items: [
       '«Último proyecto» del menú te lleva ahora a la última página que visitaste en ese proyecto (editor, invitados, pagos, cronograma, guion del día o resumen), y no solo a la vista general del proyecto.',
-      'El recorrido guiado (Ajustes → Tutorial) incluye ahora el editor. Un planificador sin proyectos recibe un proyecto de práctica, «Alex & Sam (ejemplo)», donde colocar una mesa y añadir invitados. Quienes ya tienen proyectos solo reciben explicaciones: el recorrido nunca modifica trabajo real.',
+      'El recorrido guiado (Ajustes → Tutorial) incluye ahora el editor. Un Planner sin proyectos recibe un proyecto de práctica, «Alex & Sam (ejemplo)», donde colocar una mesa y añadir invitados. Quienes ya tienen proyectos solo reciben explicaciones: el recorrido nunca modifica trabajo real.',
     ],
   },
   '2026-11-28-guided-tour': {
-    title: 'Recorrido guiado para planificadores',
+    title: 'Recorrido guiado para Planners',
     items: [
       'Un recorrido paso a paso explica ahora las páginas principales: proyectos, el editor, invitados y asistencia, pagos, cronograma, inventario, equipo y ajustes. Puedes empezarlo cuando quieras desde Ajustes → Tutorial.',
     ],
@@ -318,22 +318,22 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     ],
   },
   '2026-11-27-auto-arrange-dining-only': {
-    title: 'La autodisposición solo ofrece mesas de comedor',
+    title: 'La distribución automática solo ofrece mesas de comedor',
     items: [
-      'Las mesas de cóctel y las mesas altas ya no aparecen en la autodisposición: esta organiza los asientos de la cena, así que solo se pueden elegir mesas de comedor.',
+      'Las mesas de cóctel y las mesas altas ya no aparecen en la distribución automática: esta organiza los asientos de la cena, así que solo se pueden elegir mesas de comedor.',
     ],
   },
   '2026-11-27-auto-arrange-even-spread': {
-    title: 'La autodisposición reparte las mesas de forma uniforme',
+    title: 'La distribución automática reparte las mesas de forma uniforme',
     items: [
       'Las mesas se reparten ahora de forma uniforme por el suelo libre, en lugar de agruparse en el centro de la sala.',
       'Con «Equilibrar en torno a la mesa de los novios» activado, las mesas se colocan en parejas simétricas a ambos lados de la línea que pasa por la mesa de los novios, y una mesa sobrante queda sobre la propia línea.',
     ],
   },
   '2026-11-27-auto-arrange-flexible': {
-    title: 'La autodisposición ya no exige que las plazas coincidan con tu lista de invitados',
+    title: 'La distribución automática ya no exige que los asientos coincidan con tu lista de invitados',
     items: [
-      'Elige cualquier combinación de mesas y pulsa Disponer: da igual que haya menos o más plazas que invitados. El total de plazas sigue mostrando cómo te encuentras, solo como orientación.',
+      'Elige cualquier combinación de mesas y pulsa Distribuir: da igual que haya menos o más asientos que invitados. El total de asientos sigue mostrando cómo te encuentras, solo como orientación.',
       'Cada mesa se coloca con su máximo de sillas, así que luego puedes quitar las que no necesites.',
       'Haz clic en una silla o mesa y pulsa Supr (Retroceso en Mac) para quitarla. Quitar una silla deja el resto de la mesa como estaba.',
       'Hacer clic en una zona vacía del plano vuelve a deseleccionar.',
@@ -365,9 +365,9 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-11-27-vendor-account': {
     title: 'Planificación y Proveedor con un solo acceso',
     items: [
-      'Si eres planificador y además diriges un negocio de proveedor (mesas y sillas de alquiler, productos que vendes), tu cuenta puede ahora hacer ambas cosas. Usa el interruptor Planificación ⇄ Proveedor de la parte superior para pasar de una a otra, con el mismo correo y la misma contraseña.',
-      'En la parte de Proveedor gestionas lo que puedes alquilar y ves tu inventario de productos, que es el mismo que Mi inventario en la parte de planificación: una venta registrada en una aparece en la otra.',
-      'Otros planificadores pueden encontrar tus mesas y sillas de alquiler cuando planifican. Tus productos y precios siguen siendo privados para tu equipo.',
+      'Si eres Planner y además diriges un negocio de proveedor (mesas y sillas de alquiler, productos que vendes), tu cuenta puede ahora hacer ambas cosas. Usa el interruptor Planner ⇄ Proveedor de la parte superior para pasar de una a otra, con el mismo correo y la misma contraseña.',
+      'En la parte de Proveedor gestionas lo que puedes alquilar y ves tu inventario de productos, que es el mismo que Mi inventario en la parte de Planner: una venta registrada en una aparece en la otra.',
+      'Otros Planners pueden encontrar tus mesas y sillas de alquiler cuando planifican. Tus productos y precios siguen siendo privados para tu equipo.',
     ],
   },
   '2026-11-27-projects-assignees-payments': {
@@ -426,7 +426,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     items: [
       'Selecciona una mesa y usa la nueva sección Montaje de mesa para elegir qué lleva: platos, cubiertos, copas, velas, flores.',
       'Guarda tus combinaciones habituales como plantillas, compartidas con todo tu equipo, y aplica una a una sola mesa o a todas las mesas de la sala. Las mesas de los novios, de cóctel y altas se montan una a una.',
-      'Después de aplicarla, puedes cambiar cualquier mesa por separado sin afectar a las demás. Los artículos por plaza se cuentan según las sillas de esa mesa.',
+      'Después de aplicarla, puedes cambiar cualquier mesa por separado sin afectar a las demás. Los artículos por asiento se cuentan según las sillas de esa mesa.',
     ],
   },
   '2026-11-21-rsvp-data-controller': {
@@ -442,7 +442,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Los proyectos llevan ahora como título los nombres de la pareja. Añádelos o cámbialos desde la lista de proyectos o la página del proyecto; los proyectos sin nombres siguen mostrando el espacio.',
       'Puedes eliminar un proyecto desde su página (al final). Es permanente y solo puede hacerlo quien lo creó, un gerente o un líder.',
       'En los ajustes de asistencia puedes elegir el idioma en el que se abre la página y subir o bajar las secciones (datos, formulario de respuesta, zona, hoteles).',
-      'En la parte de planificación, la barra superior del editor empieza ahora con el menú de Venuria, y el «modo invitados» se llama «Plano de mesas».',
+      'En la parte de Planner, la barra superior del editor empieza ahora con el menú de Venuria, y el «modo invitados» se llama «Distribución de asientos».',
     ],
   },
   '2026-11-21-rsvp-wedding-look': {
@@ -489,7 +489,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-11-20-capacity-vendors-reusable': {
     title: 'Aforo de las salas, pagos con proveedores e inventario reutilizable',
     items: [
-      'Las salas tienen ahora su propio aforo. La primera vez que abres una sala en un proyecto eliges si está Sentada o De pie, y la barra de herramientas muestra cuántas plazas (o invitados) estás usando frente al límite del espacio. Superarlo solo muestra un aviso: puedes continuar tras escribir una nota, y la nota aparece en el resumen de «qué ha cambiado» del proyecto.',
+      'Las salas tienen ahora su propio aforo. La primera vez que abres una sala en un proyecto eliges si está Sentada o De pie, y la barra de herramientas muestra cuántos asientos (o invitados) estás usando frente al límite del espacio. Superarlo solo muestra un aviso: puedes continuar tras escribir una nota, y la nota aparece en el resumen de «qué ha cambiado» del proyecto.',
       'La página del proyecto muestra el aforo de cada zona junto a lo que has colocado en ella.',
       'Los pagos pueden usar ahora la lista de proveedores de tu equipo. Empieza a escribir el nombre de un proveedor y elígelo de la lista; los nombres que coinciden con un proveedor se vinculan automáticamente, y lo demás queda como texto escrito con una nota «no está en la lista de proveedores».',
       'Mi inventario: marca un producto como Reutilizable si vuelve tras cada boda. Una venta saca los artículos; más tarde, un gerente o líder confirma cuántos volvieron, de modo que se registran las pérdidas y puedes ver lo que está en manos de clientes.',
@@ -498,7 +498,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-11-20-venue-capacity': {
     title: 'Fija el aforo de cada sala',
     items: [
-      'En los ajustes de tus salas puedes indicar ahora cuántas personas caben en cada sala con montaje sentado y con montaje de pie. Los planificadores ven el límite correspondiente en sus proyectos y reciben un aviso si lo superan.',
+      'En los ajustes de tus salas puedes indicar ahora cuántas personas caben en cada sala con montaje sentado y con montaje de pie. Los Planners ven el límite correspondiente en sus proyectos y reciben un aviso si lo superan.',
     ],
   },
   '2026-11-16-timetable-rundown': {
@@ -574,7 +574,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: 'Navegación, Ajustes y Equipos',
     items: [
       'Una barra de navegación está ahora en todas las pantallas de planificación: Último proyecto, Mis proyectos, Mi equipo, Ajustes. En el editor, haz clic en ☰ Venuria para ver los mismos enlaces.',
-      'Ahora perteneces a un equipo. Los planificadores que trabajan solos son un equipo de uno, así que nada cambia en el día a día, pero esta es la base para trabajar con compañeros, que llegará a continuación.',
+      'Ahora perteneces a un equipo. Los Planners que trabajan solos son un equipo de uno, así que nada cambia en el día a día, pero esta es la base para trabajar con compañeros, que llegará a continuación.',
       'Nueva página de Ajustes: actualiza tu nombre, cambia tu contraseña y, como gerente del equipo, cambia el nombre del equipo y fija su moneda.',
       'Nueva página Mi equipo que muestra quién forma parte de tu equipo y su rol.',
       'La página de inicio de sesión tiene una casilla «Recordarme». Desmárcala y se cerrará tu sesión al cerrar el navegador.',
@@ -594,18 +594,18 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Nuevo botón 🎨 Zonas en el editor: pinta áreas con nombre en una sala: pista de baile, barra, ceremonia, bufé, fotomatón, escenario/DJ, zona lounge o las tuyas.',
       'Dibuja un rectángulo arrastrando, o una forma libre haciendo clic en las esquinas y doble clic para terminar. Arrastra una zona para moverla y arrastra sus tiradores para cambiar su forma.',
       'Las zonas se muestran siempre bajo tus mesas; activa Zonas solo cuando quieras editarlas.',
-      'La autodisposición mantiene ahora las mesas fuera de todas las zonas: dibuja primero la pista de baile y rellenará el resto de la sala a su alrededor.',
+      'La distribución automática mantiene ahora las mesas fuera de todas las zonas: dibuja primero la pista de baile y rellenará el resto de la sala a su alrededor.',
       'El resumen del proyecto enumera todas las zonas de cada sala con su tamaño.',
     ],
   },
   '2026-09-18-auto-arrange': {
-    title: 'Autodisposición y la mesa de los novios',
+    title: 'Distribución automática y la mesa de los novios',
     items: [
-      'Nuevo botón ✨ Autodisposición en la barra del editor: elige cuántas mesas de cada tipo quieres y Venuria las distribuye por ti dentro de la sala, lejos de paredes, obstáculos y de todo lo que ya hayas colocado, con espacio de paso entre las mesas.',
-      'El total de plazas tiene que coincidir exactamente con tu lista de invitados para que se ejecute, de modo que no puedas planificar sin querer para un número equivocado.',
-      'Nueva mesa de los novios en el catálogo: una mesa de dos plazas para la pareja, con ambas sillas juntas en un mismo lado.',
+      'Nuevo botón ✨ Distribución automática en la barra del editor: elige cuántas mesas de cada tipo quieres y Venuria las distribuye por ti dentro de la sala, lejos de paredes, obstáculos y de todo lo que ya hayas colocado, con espacio de paso entre las mesas.',
+      'El total de asientos tiene que coincidir exactamente con tu lista de invitados para que se ejecute, de modo que no puedas planificar sin querer para un número equivocado.',
+      'Nueva mesa de los novios en el catálogo: una mesa de dos asientos para la pareja, con ambas sillas juntas en un mismo lado.',
       'Activa «Equilibrar en torno a la mesa de los novios» para reflejar tus mesas a ambos lados de ella. Una mesa sobrante queda sobre la línea central.',
-      'Todo lo que coloca la autodisposición es una mesa normal: muévela, gírala, cambia sus sillas o elimínala como siempre.',
+      'Todo lo que coloca la distribución automática es una mesa normal: muévela, gírala, cambia sus sillas o elimínala como siempre.',
     ],
   },
 }
