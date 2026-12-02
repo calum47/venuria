@@ -16,7 +16,7 @@
     "rememberMe": "Remember me",
     "staysSignedIn": "Stays signed in",
     "signsOutOnClose": "Signs out when the browser closes",
-    "signingIn": "Signing in...",
+    "signingIn": "Signing in…",
     "signIn": "Sign in",
     "emailOrUsername": "Email or username",
     "welcome": "Welcome back",
@@ -961,7 +961,7 @@
     "extractTooLong": "That list is too long to read in one go. Split it into smaller files.",
     "extractNoAnswer": "The file reader gave no answer. Paste the names instead.",
     "extractSignIn": "Please sign in again.",
-    "extractNotConfigured": "File reading is not set up yet (ANTHROPIC_API_KEY is missing on the server). Paste the names instead.",
+    "extractNotConfigured": "File reading is not set up yet. Paste the names instead.",
     "extractBadUpload": "Invalid upload.",
     "extractNoFile": "No file received.",
     "extractEmptyOrLarge": "That file is empty or too large (limit 3 MB).",
@@ -1109,7 +1109,7 @@
     "hotelPhotoLater": "You can add a photo once the hotel is saved.",
     "mapSection": "Map",
     "mapShow": "Show a map of the venue and hotels on the page",
-    "mapHelp": "Optional. The venue and each hotel are placed on the map from their Google Maps link, or from their address when there is no link. There is nothing to pin by hand. Guests can tap a hotel on the map to see its details, open it in Google Maps or visit its website. The map appears in the hotels section of the page; hotels you have switched off there are left off the map too.",
+    "mapHelp": "Optional. The venue and each hotel are placed on the map from their Google Maps link, or from their address when there is no link. Nothing to pin by hand. Guests can tap a hotel to see its details, open it in Google Maps or visit its website. The map appears in the hotels section; hotels you switch off there are left off the map too.",
     "mapVenueAddress": "Venue address (optional)",
     "mapVenueAddressHelp": "Used when the venue's map link (under Details) can't be read, or when there is no link.",
     "mapFindVenue": "Save and find on map",
@@ -1122,7 +1122,7 @@
     "mapLookupUnreachable": "The map lookup service could not be reached just now. Your changes are saved; save again in a moment to place it on the map.",
     "hotelMapsUrl": "Google Maps link (optional)",
     "mapsLinkError": "Google Maps link: {error}",
-    "translateIntro": "Text you write here (welcome note, schedule and its title, area text, captions, hotel descriptions and booking notes) is translated into Spanish, English and French automatically when you save, so guests see it in the language they choose. Names and addresses stay as written. Check the result with Preview page, switching the language at the top.",
+    "translateIntro": "Text you write here (welcome note, schedule and its title, area text, captions, hotel descriptions and booking notes) is translated into Spanish, English and French when you save, so guests see it in their own language. Names and addresses stay as written. Check it with Preview, switching the language at the top.",
     "translateFailed": "Saved, but the translation could not be made just now. Guests will see this text as you wrote it, in every language, until you save again.",
     "translateNotConfigured": "Saved. Automatic translation is not set up on this site yet, so guests see this text as you wrote it, in every language.",
     "dayByDayCount": "Day by day ({count} of {max})",
@@ -1218,7 +1218,7 @@
     "extractBadRequest": "Invalid request.",
     "extractBadPath": "Invalid file path.",
     "extractSignIn": "Please sign in again.",
-    "extractNotConfigured": "PDF reading is not set up yet (ANTHROPIC_API_KEY is missing on the server).",
+    "extractNotConfigured": "PDF reading is not set up yet.",
     "extractNotFound": "Could not open that PDF.",
     "extractTooLarge": "That PDF is empty or too large.",
     "fieldVendor": "Vendor / supplier",
@@ -1408,8 +1408,8 @@
     "editDocument": "Edit document"
   },
   "Timetable": {
-    "startInvalid": "Start time is not a time (try 18:30).",
-    "endInvalid": "End time is not a time (try 19:30).",
+    "startInvalid": "Enter a valid start time, e.g. 18:30.",
+    "endInvalid": "Enter a valid end time, e.g. 19:30.",
     "endAfterStart": "End must be after start.",
     "maxEnd": "A block can run until 06:00 the next day at most.",
     "pageTitle": "Timetable",
@@ -1537,7 +1537,7 @@
     "printItems": "{count, plural, one {# item} other {# items}}"
   },
   "Editor": {
-    "loadingProject": "Loading project...",
+    "loadingProject": "Loading project…",
     "summary": "Summary",
     "viewOnly": "View only",
     "viewOnlyHint": "You are not assigned to this project, so you can look but not change anything",
@@ -1555,7 +1555,7 @@
   },
   "AutoArrange": {
     "selectOne": "Select at least one table to arrange.",
-    "noSweetheart": "Balance Around Sweetheart Table is on, but no Sweetheart Table is placed in this room yet. Add one at your desired position first, then run Auto-Arrange again.",
+    "noSweetheart": "Balance around the Sweetheart Table is on, but no Sweetheart Table is placed in this room yet. Add one at your desired position first, then run Auto-Arrange again.",
     "noRoom": "Couldn't find room for a “{name}”{where} — the venue's boundary/obstacles/existing furniture don't leave enough space for this mix. Try fewer tables, a smaller mix, or a different Sweetheart Table position.",
     "whereCentreLine": " on the centre line of the Sweetheart Table",
     "wherePair": " pair",
@@ -1573,7 +1573,7 @@
     "spare": " ({n} spare)",
     "fewerSeats": "Fewer seats than guests — you can still arrange and add more tables later.",
     "moreSeats": "More seats than guests — you can still arrange, then remove chairs from the tables you want.",
-    "clearance": "~{cm}cm walking-space clearance between tables.",
+    "clearance": "~{cm} cm walking-space clearance between tables.",
     "keepsClear": " Keeps clear of {count, plural, one {# zone} other {# zones}} in this room.",
     "arranging": "Arranging…",
     "arrange": "Arrange"
@@ -1587,11 +1587,11 @@
     "seat": "Seat {label}",
     "remove": "Remove",
     "noGuest": "No guest assigned",
-    "search": "Search guests...",
+    "search": "Search guests…",
     "noGuestsYet": "No guests in list yet",
     "allSeated": "All guests already have a seat in this room",
     "addAssign": "Add new & assign",
-    "guestName": "Guest name...",
+    "guestName": "Guest name…",
     "add": "Add"
   },
   "Zones": {
@@ -1708,19 +1708,19 @@
     "items": "{count, plural, one {# item} other {# items}}",
     "rental": "Rental",
     "empty": "No items in catalog",
-    "snap": "Snap to Grid",
-    "gridSize": "Grid Size: {cm} cm"
+    "snap": "Snap to grid",
+    "gridSize": "Grid size: {cm} cm"
   },
   "GuestPanel": {
     "title": "Guest List",
     "seatedCount": "{seated}/{total} guests seated",
-    "search": "Search guests...",
+    "search": "Search guests…",
     "none": "No guests yet. Add some below.",
     "noMatch": "No guests match your search.",
     "seatedIn": "Seated in {count, plural, one {# room} other {# rooms}}",
     "editHint": "Edit details (photo, family, dietary, hotel…) in a new tab",
     "editDetails": "Edit details",
-    "guestName": "Guest name...",
+    "guestName": "Guest name…",
     "importFile": "📎 Import from file"
   },
   "Canvas": {

@@ -386,7 +386,7 @@ function EditProductModal({
 
         {!onDemand && (
           <Labelled label={t('lowStockAt')}>
-            <input type="number" value={minStockAlert} onChange={(e) => setMinStockAlert(e.target.value)} placeholder="e.g. 5" className={input} />
+            <input type="number" value={minStockAlert} onChange={(e) => setMinStockAlert(e.target.value)} placeholder="5" className={input} />
           </Labelled>
         )}
 
