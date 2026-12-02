@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-inspo-board',
+    date: '2026-12-02',
+    title: 'A new Inspo Board for each wedding',
+    roles: ['planner'],
+    items: [
+      'Every project has an Inspo Board: add many pictures at once (JPG, PNG or WebP, up to 10 MB each) and see them as a gallery. Click one to see it large.',
+      'The couple has an Inspo tab in their own area and can add pictures too. They see all the pictures and can delete only their own. Planners not assigned to a public project can view the board but not change it.',
+    ],
+  },
+  {
     id: '2026-12-02-home-my-projects-hub',
     date: '2026-12-02',
     title: 'A new Home, a clearer My projects, and a calmer project page',

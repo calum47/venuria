@@ -126,6 +126,8 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   const { data: taskRows } = await supabase.from('project_tasks').select('status').eq('project_id', projectId)
   const openTasks = (taskRows ?? []).filter((x) => x.status !== 'done').length
+  const { count: inspoCount } = await supabase.from('inspo_images').select('id', { count: 'exact', head: true }).eq('project_id', projectId)
+  const inspoHint = (inspoCount ?? 0) === 0 ? th('inspoNone') : th('inspoCount', { count: inspoCount ?? 0 })
   const tasksHint = (taskRows ?? []).length === 0 ? th('tasksNone') : th('tasksOpen', { open: openTasks, total: (taskRows ?? []).length })
 
   const { data: coupleRow } = viewOnly
@@ -214,6 +216,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
             <SmallCard href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
             <SmallCard href={`/planner/projects/${projectId}/tasks`} icon="tasks" title={th('tasks')} hint={tasksHint} />
             {!viewOnly && <SmallCard href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
+            <SmallCard href={`/planner/projects/${projectId}/inspo`} icon="inspo" title={th('inspo')} hint={inspoHint} />
             <SmallCard href={`/planner/projects/${projectId}/rundown`} icon="rundown" title={th('rundown')} hint={th('rundownHint')} />
             <SmallCard href={`/planner/projects/${projectId}/live`} icon="live" title={th('liveDay')} hint={th('liveDayHint')} />
           </div>

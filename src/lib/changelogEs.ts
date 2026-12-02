@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-02-inspo-board': {
+    title: 'Un nuevo tablero de inspiración para cada boda',
+    items: [
+      'Cada proyecto tiene un tablero de inspiración: añade muchas imágenes a la vez (JPG, PNG o WebP, hasta 10 MB cada una) y míralas como galería. Pulsa una para verla en grande.',
+      'La pareja tiene una pestaña Inspiración en su área y también puede añadir imágenes. Ve todas y solo puede eliminar las suyas. Los planners no asignados a un proyecto público pueden ver el tablero, pero no cambiarlo.',
+    ],
+  },
   '2026-12-02-home-my-projects-hub': {
     title: 'Un nuevo Inicio, Mis proyectos más claro y una página de proyecto más tranquila',
     items: [

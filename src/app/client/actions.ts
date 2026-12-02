@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCoupleContext } from '@/lib/supabase/coupleContext'
 import { DOCUMENTS_BUCKET, MAX_PDF_BYTES } from '@/lib/payments'
+import { INSPO_BUCKET, MAX_INSPO_BYTES, MAX_INSPO_IMAGES, type InspoItem } from '@/lib/inspo'
 
 // Every change the couple makes goes through a couple_* database function called with THEIR session:
 // the function checks the project, and the activity log records the couple as the author.
@@ -125,4 +126,67 @@ export async function documentUrl(documentId: string): Promise<{ ok: true; url: 
   const { data, error } = await admin.storage.from(DOCUMENTS_BUCKET).createSignedUrl(doc.storage_path as string, 120)
   if (error || !data) return { ok: false, error: t('somethingWrong') }
   return { ok: true, url: data.signedUrl }
+}
+
+// ── Inspo board ─────────────────────────────────────────────────────────────
+// The couple has no row access to inspo_images: these actions run with the service role, always scoped to
+// the couple's one project, and only touch what this flow created.
+
+/** Step 1: a one-off signed upload URL for a new picture under this project. */
+export async function prepareInspoUpload(size: number): Promise<{ ok: true; path: string; token: string } | { ok: false; error: string }> {
+  const t = await getTranslations('Inspo')
+  const { ctx } = await couple()
+  if (!ctx) return { ok: false, error: t('notSignedIn') }
+  if (!(size > 0) || size > MAX_INSPO_BYTES) return { ok: false, error: t('tooBig', { max: MAX_INSPO_BYTES / 1024 / 1024 }) }
+  const admin = createAdminClient()
+  const { count } = await admin.from('inspo_images').select('id', { count: 'exact', head: true }).eq('project_id', ctx.projectId)
+  if ((count ?? 0) >= MAX_INSPO_IMAGES) return { ok: false, error: t('boardFull', { max: MAX_INSPO_IMAGES }) }
+  const { data: project } = await admin.from('projects').select('team_id').eq('id', ctx.projectId).maybeSingle()
+  if (!project) return { ok: false, error: t('uploadFailed') }
+  const path = `${project.team_id}/${ctx.projectId}/${randomUUID()}.jpg`
+  const { data, error } = await admin.storage.from(INSPO_BUCKET).createSignedUploadUrl(path)
+  if (error || !data) return { ok: false, error: t('uploadFailed') }
+  return { ok: true, path, token: data.token }
+}
+
+/** Step 2: records the uploaded picture on the board and returns it with a viewing link. */
+export async function registerInspo(path: string, size: number): Promise<{ ok: true; item: InspoItem } | { ok: false; error: string }> {
+  const t = await getTranslations('Inspo')
+  const { ctx } = await couple()
+  if (!ctx) return { ok: false, error: t('notSignedIn') }
+  if (!new RegExp(`^[0-9a-f-]{36}/${ctx.projectId}/[0-9a-f-]{36}\\.jpg$`).test(path) || !(size > 0)) return { ok: false, error: t('uploadFailed') }
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('inspo_images')
+    .insert({ project_id: ctx.projectId, storage_path: path, size_bytes: Math.round(size), uploaded_by: ctx.userId, uploaded_by_couple: true })
+    .select('id')
+    .single()
+  if (error || !data) {
+    await admin.storage.from(INSPO_BUCKET).remove([path])
+    return { ok: false, error: t('uploadFailed') }
+  }
+  const signed = await admin.storage.from(INSPO_BUCKET).createSignedUrl(path, 3600)
+  revalidatePath('/client/inspo')
+  return { ok: true, item: { id: data.id as string, url: signed.data?.signedUrl ?? '', path, byCouple: true, canDelete: true } }
+}
+
+/** The couple can remove only the pictures they added themselves. */
+export async function removeInspo(imageId: string): Promise<Done> {
+  const t = await getTranslations('Inspo')
+  const { ctx } = await couple()
+  if (!ctx) return { ok: false, error: t('notSignedIn') }
+  const admin = createAdminClient()
+  const { data: row } = await admin
+    .from('inspo_images')
+    .select('id, storage_path')
+    .eq('id', imageId)
+    .eq('project_id', ctx.projectId)
+    .eq('uploaded_by_couple', true)
+    .maybeSingle()
+  if (!row) return { ok: false, error: t('removeFailed') }
+  const { error } = await admin.from('inspo_images').delete().eq('id', imageId)
+  if (error) return { ok: false, error: t('removeFailed') }
+  await admin.storage.from(INSPO_BUCKET).remove([row.storage_path as string])
+  revalidatePath('/client/inspo')
+  return { ok: true }
 }

@@ -300,6 +300,9 @@
     "modeStandingLower": "de pie"
   },
   "Hub": {
+    "inspo": "Inspiración",
+    "inspoNone": "Aún no hay imágenes",
+    "inspoCount": "{count, plural, one {# imagen} other {# imágenes}}",
     "backToProjects": "← Mis proyectos",
     "noEventDate": "Sin fecha de evento",
     "noGuestsYet": "Todavía no hay invitados",
@@ -2619,6 +2622,7 @@
     "linkInvalidTitle": "Este enlace no funciona"
   },
   "CoupleArea": {
+    "tabInspo": "Inspiración",
     "menu": "Vuestra boda",
     "signedInAs": "Has entrado como {name}",
     "tabSeating": "Mesas",
@@ -2627,7 +2631,7 @@
     "tabBudget": "Presupuesto",
     "tabDocuments": "Pagos y documentos",
     "noProject": "No se ha encontrado vuestro proyecto. Preguntad a vuestro Planner.",
-    "notSignedIn": "Vuelve a iniciar sesión.",
+    "notSignedIn": "No has iniciado sesión.",
     "somethingWrong": "Algo ha salido mal. Inténtalo de nuevo.",
     "seatingTitle": "Distribución de asientos",
     "seatingHint": "Elige un invitado, toca una mesa y luego la silla. Las mesas las coloca vuestro Planner.",
@@ -2785,5 +2789,29 @@
     "upcomingPayments": "Próximos pagos",
     "noPaymentsDue": "No hay pagos pendientes.",
     "openCalendar": "Abrir el calendario →"
+  },
+  "Inspo": {
+    "title": "Inspiración",
+    "hint": "Imágenes con el estilo y el ambiente del día. Las ve todo el que está en el proyecto, incluida la pareja.",
+    "coupleHint": "Añadid imágenes que muestren el estilo que os gusta. Vuestro planner también las ve.",
+    "dropHere": "Suelta aquí las imágenes (JPG, PNG o WebP, hasta 10 MB cada una)",
+    "addPictures": "Añadir imágenes",
+    "uploading": "{count, plural, one {Subiendo # imagen…} other {Subiendo # imágenes…}}",
+    "empty": "Aún no hay imágenes.",
+    "pictureAlt": "Imagen de inspiración {n}",
+    "viewer": "Visor de imágenes",
+    "remove": "Eliminar",
+    "close": "Cerrar",
+    "previous": "Imagen anterior",
+    "next": "Imagen siguiente",
+    "confirmRemove": "Esta imagen se eliminará del tablero.",
+    "removeFailed": "No se ha podido eliminar la imagen.",
+    "uploadFailed": "No se ha podido subir la imagen.",
+    "loadError": "No se ha podido cargar el tablero.",
+    "notSignedIn": "No has iniciado sesión.",
+    "tooBig": "La imagen supera los {max} MB.",
+    "badType": "Solo imágenes JPG, PNG o WebP.",
+    "unreadable": "No se ha podido leer la imagen.",
+    "boardFull": "El tablero admite hasta {max} imágenes."
   }
 }

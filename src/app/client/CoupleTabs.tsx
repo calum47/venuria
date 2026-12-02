@@ -10,6 +10,7 @@ const TABS = [
   { href: '/client/guests', key: 'tabGuests' },
   { href: '/client/timetable', key: 'tabTimetable' },
   { href: '/client/budget', key: 'tabBudget' },
+  { href: '/client/inspo', key: 'tabInspo' },
   { href: '/client/documents', key: 'tabDocuments' },
 ] as const
 

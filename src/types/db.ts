@@ -526,3 +526,14 @@ export type DbProjectRoomSetting = {
   created_at: string
   updated_at: string
 }
+
+/** inspo_images (migration 084). The file lives in the private `inspo-board` bucket, path {team_id}/{project_id}/{uuid}.jpg. */
+export type DbInspoImage = {
+  id: string
+  project_id: string
+  storage_path: string
+  size_bytes: number
+  uploaded_by: string | null
+  uploaded_by_couple: boolean
+  created_at: string
+}

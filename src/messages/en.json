@@ -300,6 +300,9 @@
     "modeStandingLower": "standing"
   },
   "Hub": {
+    "inspo": "Inspo Board",
+    "inspoNone": "No pictures yet",
+    "inspoCount": "{count, plural, one {# picture} other {# pictures}}",
     "backToProjects": "← My projects",
     "noEventDate": "No event date set",
     "noGuestsYet": "No guests yet",
@@ -2619,6 +2622,7 @@
     "linkInvalidTitle": "This link doesn't work"
   },
   "CoupleArea": {
+    "tabInspo": "Inspo",
     "menu": "Your wedding",
     "signedInAs": "Signed in as {name}",
     "tabSeating": "Seating",
@@ -2785,5 +2789,29 @@
     "upcomingPayments": "Upcoming payments",
     "noPaymentsDue": "No payments to pay.",
     "openCalendar": "Open the calendar →"
+  },
+  "Inspo": {
+    "title": "Inspo Board",
+    "hint": "Pictures for the look and feel of the day. Everyone on the project, including the couple, sees them.",
+    "coupleHint": "Add pictures that show the look and feel you love. Your planner sees them too.",
+    "dropHere": "Drop pictures here (JPG, PNG or WebP, up to 10 MB each)",
+    "addPictures": "Add pictures",
+    "uploading": "{count, plural, one {Uploading # picture…} other {Uploading # pictures…}}",
+    "empty": "No pictures yet.",
+    "pictureAlt": "Inspo picture {n}",
+    "viewer": "Picture viewer",
+    "remove": "Delete",
+    "close": "Close",
+    "previous": "Previous picture",
+    "next": "Next picture",
+    "confirmRemove": "This picture will be deleted from the board.",
+    "removeFailed": "Could not delete the picture.",
+    "uploadFailed": "Could not upload the picture.",
+    "loadError": "Could not load the board.",
+    "notSignedIn": "Please sign in again.",
+    "tooBig": "The picture is over {max} MB.",
+    "badType": "Only JPG, PNG or WebP pictures.",
+    "unreadable": "The picture could not be read.",
+    "boardFull": "The board holds up to {max} pictures."
   }
 }
