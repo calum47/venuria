@@ -857,11 +857,6 @@ export function localizedEntry(entry: ChangelogEntry, locale: Locale): { title: 
   return { title: entry.title, items: entry.items }
 }
 
-/** Newest entry visible to this role, or null if nothing applies. */
-export function latestEntryForRole(role: AuthRole): ChangelogEntry | null {
-  return entriesForRole(role)[0] ?? null
-}
-
 export function entriesForRole(role: AuthRole): ChangelogEntry[] {
   return CHANGELOG.filter((e) => !e.roles || (role !== null && e.roles.includes(role)))
 }

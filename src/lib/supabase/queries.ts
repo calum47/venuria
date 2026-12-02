@@ -329,13 +329,6 @@ export async function deleteGuest(guestId: string) {
   await deleteGuestAndPhoto(guest)
 }
 
-export async function bulkAddGuests(projectId: string, names: string[]) {
-  const rows = names.map((name) => ({ project_id: projectId, name: name.trim() }))
-  const { data, error } = await supabase.from('guests').insert(rows).select()
-  if (error) throw error
-  return data
-}
-
 // ─── Seat Assignments ─────────────────────────────────────────────────────────
 
 /** All seat assignments of a project. layout_objects are fetched separately (no FK join) to get each assignment's room, so the store can enforce one seat per guest per room. */

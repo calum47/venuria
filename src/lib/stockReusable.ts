@@ -6,16 +6,6 @@ export function isAwaitingReturn(sale: DbStockSale, item: DbStockItem | undefine
   return !item.reusable_since || new Date(sale.sold_at) >= new Date(item.reusable_since)
 }
 
-/** itemId → how many units are out with clients right now (sold, return not yet confirmed). */
-export function outNowByItem(items: DbStockItem[], sales: DbStockSale[]): Map<string, number> {
-  const itemById = new Map(items.map((i) => [i.id, i]))
-  const out = new Map<string, number>()
-  for (const s of sales) {
-    if (isAwaitingReturn(s, itemById.get(s.item_id))) out.set(s.item_id, (out.get(s.item_id) ?? 0) + s.qty)
-  }
-  return out
-}
-
 /** Revenue minus cost. For a reusable sale only items that did NOT come back cost anything; until the return is confirmed cost counts as 0. */
 export function saleProfit(sale: DbStockSale, item: DbStockItem | undefined): number {
   const revenue = sale.unit_price * sale.qty

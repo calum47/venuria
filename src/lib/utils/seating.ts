@@ -414,38 +414,6 @@ export function getTableChairConfig(tableName: string): {
   }
 }
 
-export function recalculateChairPositions(
-  tableObject: LayoutObject,
-  tableWidthCm: number,
-  tableDepthCm: number,
-  isRound: boolean,
-  chairWidthCm: number,
-  chairDepthCm: number,
-  existingChairs: LayoutObject[],
-  arrangement: ChairArrangement = 'all-sides'
-): LayoutObject[] {
-  if (!tableObject.chairCount || existingChairs.length === 0) return []
-
-  const newChairs = generateChairObjects(
-    tableObject,
-    tableWidthCm,
-    tableDepthCm,
-    isRound,
-    existingChairs.length,
-    existingChairs[0].catalogItemId,
-    chairWidthCm,
-    chairDepthCm,
-    arrangement
-  )
-
-  return existingChairs.map((chair, i) => ({
-    ...chair,
-    positionCm: newChairs[i]?.positionCm ?? chair.positionCm,
-    rotationDeg: newChairs[i]?.rotationDeg ?? chair.rotationDeg,
-    chairEdge: newChairs[i]?.chairEdge ?? chair.chairEdge,
-  }))
-}
-
 export function mirrorDragRound(
   draggedChairId: string,
   newAngleDeg: number,

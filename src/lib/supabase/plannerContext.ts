@@ -81,6 +81,3 @@ export async function getPlannerContext(supabase: SupabaseClient): Promise<Plann
     vendor: vendorRow && vendorCo?.is_vendor !== false && vendorCo?.has_vendor_stock !== false ? { companyName: vendorCompany ?? 'Vendor' } : null,
   }
 }
-
-// The role names themselves are translated: use t(role) with the "Roles" messages.
-export const PLANNER_ROLES: PlannerRole[] = ['manager', 'lead', 'member']

@@ -179,9 +179,3 @@ export function describeExtracted(p: ExtractedPayment, i: number, t: Tr): string
   return bits.join(' — ')
 }
 
-/** The vendor to put on a project-level document: the shared one if every payment agrees, else none. */
-export function commonVendor(vendors: string[]): string | null {
-  const set = new Set(vendors.map((v) => v.trim().toLowerCase()).filter(Boolean))
-  if (set.size !== 1) return null
-  return vendors.find((v) => v.trim() !== '')!.trim()
-}

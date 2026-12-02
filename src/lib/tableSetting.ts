@@ -8,15 +8,6 @@ import type { DbCatalogItem } from '@/types/db'
 /** Categories whose items can go on a table. Existing decorations opt in through their `scope`. */
 export const TABLE_SETTING_CATEGORY_ORDER = ['plates', 'cutlery', 'glassware', 'candles', 'flowers', 'decorations']
 
-export const TABLE_SETTING_CATEGORY_LABELS: Record<string, string> = {
-  plates: 'Plates',
-  cutlery: 'Cutlery',
-  glassware: 'Glassware',
-  candles: 'Candles',
-  flowers: 'Flowers',
-  decorations: 'Decorations',
-}
-
 /** Tables that "Apply to all tables in this room" skips (set one by one): Sweetheart is the couple's; cocktail and tall tables are standing, so per-seat items make no sense. */
 const INDIVIDUAL_ONLY_TABLES = ['Sweetheart Table', 'Round Cocktail Table', 'Round Tall Table']
 

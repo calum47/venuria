@@ -36,14 +36,6 @@ export function namesFromText(text: string): string[] {
   return cleanNames(text.split(/\r?\n/))
 }
 
-/** Names not already in the list (case/accent-insensitive), plus how many were skipped. */
-export function splitNew(names: string[], existing: string[]): { fresh: string[]; skipped: number } {
-  const have = new Set(existing.map(fold))
-  const fresh: string[] = []
-  for (const n of names) if (!have.has(fold(n))) fresh.push(n)
-  return { fresh, skipped: names.length - fresh.length }
-}
-
 export type ImportKind = 'text' | 'csv' | 'pdf'
 
 export function importKind(file: { name: string; type: string }): ImportKind | null {

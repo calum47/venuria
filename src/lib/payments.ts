@@ -1,6 +1,6 @@
 /** Payment tracker helpers (money and date rules). Pure. */
 import type { DbDocumentKind, DbProjectPayment } from '@/types/db'
-import { addDays, daysUntil, isIsoDate } from '@/lib/projectDates'
+import { addDays, daysUntil } from '@/lib/projectDates'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
@@ -85,10 +85,6 @@ export function sortPayments(payments: DbProjectPayment[]): DbProjectPayment[] {
     if (!!a.paid_at !== !!b.paid_at) return a.paid_at ? 1 : -1
     return a.due_date.localeCompare(b.due_date) || a.created_at.localeCompare(b.created_at)
   })
-}
-
-export function validDate(s: string): boolean {
-  return isIsoDate(s)
 }
 
 /** Early, readable PDF check: type, size and "%PDF-" magic bytes. The bucket enforces size and MIME type, but not content. */

@@ -22,7 +22,6 @@ const vars = (s) => {
       const m = body.match(/^\s*(\w+)\s*(?:,\s*(plural|select|selectordinal)\s*,(.*))?$/s)
       if (m) {
         out.add(m[1])
-        if (m[3]) for (const b of m[3].matchAll(/[\w=]+\s*\{/g)) { /* branches handled below */ }
         if (m[3]) {
           const rest = m[3]
           let k = 0
