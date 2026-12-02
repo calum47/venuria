@@ -31,6 +31,9 @@ import {
   instagramHandle,
   isTransportVendor,
   laneLayout,
+  layoutColumns,
+  participantRange,
+  readableText,
   parseTime,
   resizeEnd,
   resolveParticipantTimes,
@@ -475,6 +478,14 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                           <span className="truncate font-medium">{b.title}</span>
                         </p>
                       )}
+                      <InnerPeople
+                        people={(peopleByBlock.get(b.id) ?? []).filter((x) => !x.full_activity && x.start_min !== null && x.end_min !== null)}
+                        block={b}
+                        shift={t.start - b.start_min}
+                        top={t.start}
+                        ppm={ppm}
+                        vendorById={vendorById}
+                      />
                       <div
                         onPointerDown={(e) => onPointerDown(e, b, 'resize')}
                         onPointerMove={onPointerMove}
@@ -1161,5 +1172,47 @@ function BusIcon() {
       <rect x="4" y="3" width="16" height="15" rx="2.5" />
       <path d="M4 11h16M8 21v-3M16 21v-3" />
     </svg>
+  )
+}
+
+/**
+ * People of an activity with their own times, drawn inside its card at their time of day (not in vendor columns).
+ * They sit in the right part of the card so the title stays readable; people who overlap share that width.
+ * Pointer events pass through, so the activity can still be dragged and opened.
+ */
+function InnerPeople({ people, block, shift, top, ppm, vendorById }: { people: DbTimetableParticipant[]; block: DbTimetableBlock; shift: number; top: number; ppm: number; vendorById: Map<string, DbTeamVendor> }) {
+  if (people.length === 0) return null
+  const items = people.map((p) => {
+    const r = participantRange(p, block, shift)
+    return { p, id: p.id, start_min: r.start, end_min: r.end }
+  })
+  const layout = layoutColumns(items)
+  return (
+    <div className="pointer-events-none absolute inset-y-0 right-1 w-[58%]" aria-hidden>
+      {items.map((it) => {
+        const l = layout.get(it.id) ?? { col: 0, cols: 1 }
+        const v = it.p.vendor_id ? vendorById.get(it.p.vendor_id) : undefined
+        const bg = v ? v.colour : it.p.kind === 'guest' ? '#8b5a74' : '#64748b'
+        const h = Math.max(14, (it.end_min - it.start_min) * ppm)
+        return (
+          <div
+            key={it.id}
+            className="absolute overflow-hidden rounded px-1 text-[10px] leading-tight shadow-sm"
+            style={{
+              top: (it.start_min - top) * ppm,
+              height: h,
+              left: `${(l.col / l.cols) * 100}%`,
+              width: `calc(${100 / l.cols}% - 2px)`,
+              background: bg,
+              color: readableText(bg),
+            }}
+            title={`${it.p.label} · ${formatRange(it.start_min, it.end_min)}`}
+          >
+            <span className="font-medium">{it.p.label}</span>
+            {h >= 28 && <span className="block tabular-nums opacity-80">{formatRange(it.start_min, it.end_min)}</span>}
+          </div>
+        )
+      })}
+    </div>
   )
 }
