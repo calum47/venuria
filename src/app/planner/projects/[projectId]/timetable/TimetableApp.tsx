@@ -61,7 +61,7 @@ type Props = {
   /** Migration 084: people in activities. */
   initialParticipants?: DbTimetableParticipant[]
   /** Who can be added to an activity: the project's guests and the planner's own team. Vendors come from the team list. */
-  guestOptions?: { id: string; name: string }[]
+  guestOptions?: { id: string; name: string; couple_role?: 'bride' | 'groom' | null }[]
   teamOptions?: { id: string; name: string }[]
 }
 
@@ -611,7 +611,7 @@ function BlockPanel(p: {
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
   people: DbTimetableParticipant[]
   setParticipants: Dispatch<SetStateAction<DbTimetableParticipant[]>>
-  guestOptions: { id: string; name: string }[]
+  guestOptions: { id: string; name: string; couple_role?: 'bride' | 'groom' | null }[]
   teamOptions: { id: string; name: string }[]
   onManageVendors: () => void
   /** The Vendors dialog is open on top: Esc and the backdrop belong to it. */
@@ -635,7 +635,7 @@ function BlockPanel(p: {
   const [people, setPeople] = useState<ParticipantDraft[]>(() => draftsFrom(p.people))
   const options = useMemo<PersonOption[]>(
     () => [
-      ...p.guestOptions.map((g) => ({ kind: 'guest' as const, id: g.id, label: g.name })),
+      ...p.guestOptions.map((g) => ({ kind: 'guest' as const, id: g.id, label: g.name, role: g.couple_role ?? undefined })),
       ...p.vendors.map((v) => ({ kind: 'vendor' as const, id: v.id, label: v.name })),
       ...p.teamOptions.map((m) => ({ kind: 'team_member' as const, id: m.id, label: m.name })),
     ],

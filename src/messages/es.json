@@ -1457,6 +1457,8 @@
     "people": "Personas",
     "personVendor": "Proveedor",
     "personGuest": "Invitado",
+    "personBride": "Novia",
+    "personGroom": "Novio",
     "personTeam": "Equipo",
     "fullActivity": "Toda la actividad",
     "removePerson": "Quitar a {name}",

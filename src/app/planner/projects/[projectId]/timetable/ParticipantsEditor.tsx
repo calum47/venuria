@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import type { DbTimetableParticipant } from '@/types/db'
 import { clockText } from '@/lib/timetable'
 
-export type PersonOption = { kind: 'vendor' | 'guest' | 'team_member'; id: string; label: string }
+/** `role` marks the Bride / Groom among the guests. */
+export type PersonOption = { kind: 'vendor' | 'guest' | 'team_member'; id: string; label: string; role?: 'bride' | 'groom' }
 
 /** One person of the activity while it is being edited. Times are typed text until saved. */
 export type ParticipantDraft = {
@@ -54,12 +55,17 @@ export default function ParticipantsEditor({
   const [open, setOpen] = useState(false)
 
   const taken = useMemo(() => new Set(people.map((p) => `${p.kind}:${p.refId}`)), [people])
+  // Without a search only vendors, the couple and the team are offered; other guests appear once a name is typed.
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return options.filter((o) => !taken.has(`${o.kind}:${o.id}`) && (q === '' || o.label.toLowerCase().includes(q))).slice(0, 12)
+    const free = options.filter((o) => !taken.has(`${o.kind}:${o.id}`))
+    if (q === '') return free.filter((o) => o.kind !== 'guest' || o.role).sort((a, b) => (a.role ? 0 : 1) - (b.role ? 0 : 1)).slice(0, 40)
+    return free.filter((o) => o.label.toLowerCase().includes(q)).slice(0, 12)
   }, [options, taken, query])
 
-  const kindLabel = (k: PersonOption['kind']) => (k === 'vendor' ? tr('personVendor') : k === 'guest' ? tr('personGuest') : tr('personTeam'))
+  const roleOf = useMemo(() => new Map(options.filter((o) => o.role).map((o) => [`${o.kind}:${o.id}`, o.role] as const)), [options])
+  const kindLabel = (k: PersonOption['kind'], role?: 'bride' | 'groom') =>
+    k === 'vendor' ? tr('personVendor') : k === 'guest' ? (role ? tr(role === 'bride' ? 'personBride' : 'personGroom') : tr('personGuest')) : tr('personTeam')
   const update = (key: string, patch: Partial<ParticipantDraft>) => setPeople(people.map((p) => (p.key === key ? { ...p, ...patch } : p)))
   const add = (o: PersonOption) => {
     setPeople([...people, { key: `new-${o.kind}-${o.id}`, kind: o.kind, refId: o.id, label: o.label, full: true, startText: blockStart, endText: blockEnd }])
@@ -73,7 +79,7 @@ export default function ParticipantsEditor({
         <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200">
           {people.map((p) => (
             <li key={p.key} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1 truncate text-gray-900">{p.label}<span className="ml-1.5 text-[11px] text-gray-400">{kindLabel(p.kind)}</span></span>
+              <span className="min-w-0 flex-1 truncate text-gray-900">{p.label}<span className="ml-1.5 text-[11px] text-gray-400">{kindLabel(p.kind, roleOf.get(`${p.kind}:${p.refId}`))}</span></span>
               <button
                 type="button"
                 role="switch"
@@ -111,7 +117,7 @@ export default function ParticipantsEditor({
               <li key={`${o.kind}:${o.id}`}>
                 <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => add(o)} className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-gray-50">
                   <span className="truncate">{o.label}</span>
-                  <span className="ml-2 shrink-0 text-[11px] text-gray-400">{kindLabel(o.kind)}</span>
+                  <span className="ml-2 shrink-0 text-[11px] text-gray-400">{kindLabel(o.kind, o.role)}</span>
                 </button>
               </li>
             ))}

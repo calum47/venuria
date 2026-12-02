@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-02-timetable-people-picker': {
+    title: 'Cronograma: una lista de personas más corta',
+    items: [
+      'Al añadir personas a una actividad, la lista muestra solo tus proveedores, la novia y el novio, y tu equipo. Escribe un nombre para encontrar a cualquier otro invitado.',
+      'Los invitados marcados como novia o novio aparecen como «Novia» o «Novio» en la actividad, en lugar de «Invitado».',
+    ],
+  },
   '2026-12-02-payments-split-for-tabs': {
     title: 'Pagos: tu propia lista de «Por», pagos divididos y pestañas separadas',
     items: [

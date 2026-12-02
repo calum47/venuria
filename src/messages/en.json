@@ -1457,6 +1457,8 @@
     "people": "People",
     "personVendor": "Vendor",
     "personGuest": "Guest",
+    "personBride": "Bride",
+    "personGroom": "Groom",
     "personTeam": "Team",
     "fullActivity": "Full activity",
     "removePerson": "Remove {name}",

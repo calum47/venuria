@@ -47,9 +47,15 @@ export default async function TimetablePage({ params }: { params: Promise<Params
     supabase.from('timetable_shifts').select('*').eq('project_id', projectId).order('created_at'),
     supabase.from('team_categories').select('*').eq('team_id', ctx.team.id).order('sort_order').order('name'),
     supabase.from('timetable_participants').select('*').eq('project_id', projectId).order('position'),
-    access === 'view' ? Promise.resolve({ data: [] }) : supabase.from('guests').select('id, name').eq('project_id', projectId).order('name'),
+    access === 'view' ? Promise.resolve({ data: [], error: null }) : supabase.from('guests').select('id, name, couple_role').eq('project_id', projectId).order('name'),
     access === 'view' ? Promise.resolve({ data: [] }) : supabase.from('planners').select('id, name').eq('team_id', ctx.team.id).order('name'),
   ])
+  // couple_role (migration 090) may not exist yet on the live database: fall back to plain guests.
+  let guestRows = (guestsRes.data ?? []) as { id: string; name: string; couple_role?: 'bride' | 'groom' | null }[]
+  if (access !== 'view' && guestsRes.error) {
+    const { data } = await supabase.from('guests').select('id, name').eq('project_id', projectId).order('name')
+    guestRows = (data ?? []) as typeof guestRows
+  }
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
   const venueName = (project.venues as unknown as { name: string } | null)?.name ?? (await getTranslations('Common'))('unknownVenue')
   const title = projectTitle(project.couple_names, venueName)
@@ -96,7 +102,7 @@ export default async function TimetablePage({ params }: { params: Promise<Params
           initialVendors={(vendorsRes.data ?? []) as DbTeamVendor[]}
           categories={(categoriesRes.data ?? []) as DbTeamCategory[]}
           initialParticipants={(participantsRes.data ?? []) as DbTimetableParticipant[]}
-          guestOptions={(guestsRes.data ?? []) as { id: string; name: string }[]}
+          guestOptions={guestRows}
           teamOptions={(teamRes.data ?? []) as { id: string; name: string }[]}
         />
       </div>

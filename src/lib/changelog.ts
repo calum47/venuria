@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-timetable-people-picker',
+    date: '2026-12-02',
+    title: 'Timetable: a shorter people list',
+    roles: ['planner'],
+    items: [
+      'When adding people to an activity, the list now shows only your vendors, the Bride and Groom, and your team. Type a name to find any other guest.',
+      'Guests marked as Bride or Groom are labelled "Bride" or "Groom" in the activity instead of "Guest".',
+    ],
+  },
+  {
     id: '2026-12-02-payments-split-for-tabs',
     date: '2026-12-02',
     title: 'Payments: your own "For" list, split payments, and separate tabs',
