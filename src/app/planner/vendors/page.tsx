@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
+import NewVendorForm from './NewVendorForm'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 
 /** Vendor library: every vendor of the team, by category, with how many weddings they have worked on in Venuria. Managers and Leads only. */
@@ -30,9 +31,12 @@ export default async function VendorsPage() {
   return (
     <main className="px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-6">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{ctx.team.name}</p>
-          <h1 className="mt-1 text-4xl font-semibold tracking-tight text-gray-900">{t('title')}</h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{ctx.team.name}</p>
+            <h1 className="mt-1 text-4xl font-semibold tracking-tight text-gray-900">{t('title')}</h1>
+          </div>
+          <NewVendorForm teamId={ctx.team.id} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
         </div>
         {groups.length === 0 && <p className="text-sm text-gray-500">{t('empty')}</p>}
         <div className="grid gap-5 lg:grid-cols-2">

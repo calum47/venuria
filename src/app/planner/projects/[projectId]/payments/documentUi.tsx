@@ -13,6 +13,7 @@ export const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-
 export const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 export const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
 
+import { VendorCombo } from './VendorCombo'
 import { Labelled } from '@/components/Labelled'
 export { Labelled }
 
@@ -162,7 +163,7 @@ export function UploadForm({
         )}
         {!fixedKind && vendorPick === OTHER && (
           <Labelled label={vendorChoices && vendorChoices.length > 0 ? t('vendorNameLabel') : t('vendorOptional')}>
-            <input value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${input} w-full`} maxLength={120} />
+            <VendorCombo value={vendor} onChange={setVendor} />
           </Labelled>
         )}
       </div></div>

@@ -40,8 +40,18 @@ export async function linkDocumentToVendor(documentId: string): Promise<Result> 
   if (doc.kind === 'receipt') return { error: t('noReceipts') }
   const { data: vendors } = await supabase.from('team_vendors').select('id, name').eq('team_id', ctx.team.id)
   const key = (doc.vendor_name ?? '').trim().toLowerCase()
-  const vendor = key ? (vendors ?? []).find((v) => (v.name as string).trim().toLowerCase() === key) : undefined
-  if (!vendor) return { error: t('noVendorMatch') }
+  if (!key) return { error: t('noVendorMatch') }
+  let vendor = (vendors ?? []).find((v) => (v.name as string).trim().toLowerCase() === key)
+  if (!vendor) {
+    // A name typed on the document that is not in the vendor list yet: linking adds it.
+    const { data: created, error: createErr } = await supabase
+      .from('team_vendors')
+      .insert({ team_id: ctx.team.id, name: (doc.vendor_name ?? '').trim() })
+      .select('id, name')
+      .single()
+    if (createErr || !created) return { error: t('couldNotSave') }
+    vendor = created
+  }
   const { data: dup } = await supabase.from('team_vendor_documents').select('id, label').eq('vendor_id', vendor.id)
   if ((dup ?? []).some((d) => (d.label as string).trim().toLowerCase() === doc.label.trim().toLowerCase())) {
     return { error: t('alreadyInLibrary') }

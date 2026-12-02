@@ -41,6 +41,7 @@ import {
 import { formatDate, formatDateNoWeekday, isIsoDate, todayIso } from '@/lib/projectDates'
 import { DateField } from '@/components/DateField'
 import DocumentsSection from './DocumentsSection'
+import { TeamVendorNamesContext } from './VendorCombo'
 import PaymentForm, { type PendingPdf } from './PaymentForm'
 import PdfImportReview from './PdfImportReview'
 import { stageFromDocument, stagePdf, type StagedPdf } from './pdfStaging'
@@ -84,6 +85,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
+  const vendorNames = useMemo(() => vendorList.map((v) => v.name), [vendorList])
   const vendorNameById = useMemo(() => new Map(vendorList.map((v) => [v.id, v.name])), [vendorList])
   // Names typed that are not on the team list wait here until the planner adds or matches them.
   const [resolving, setResolving] = useState<{ names: string[]; done: (m: Map<string, VendorRef> | null) => void } | null>(null)
@@ -576,13 +578,8 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
 
   return (
     <PaymentLabelsContext.Provider value={paymentLabels}>
+    <TeamVendorNamesContext.Provider value={vendorNames}>
     <div className="space-y-6">
-      {/* Vendor suggestions for every payment form on this page; PaymentFields points its vendor input at this id. */}
-      <datalist id="team-vendor-names">
-        {vendorList.map((v) => (
-          <option key={v.id} value={v.name} />
-        ))}
-      </datalist>
       {error && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
@@ -829,6 +826,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       />
       )}
     </div>
+    </TeamVendorNamesContext.Provider>
     </PaymentLabelsContext.Provider>
   )
 }

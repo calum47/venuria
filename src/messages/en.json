@@ -2869,7 +2869,7 @@
   "VendorLibrary": {
     "title": "Vendors",
     "uncategorised": "Uncategorised",
-    "empty": "No vendors yet. They appear here once you add them to a project.",
+    "empty": "No vendors yet. Create one, or add vendors to a project.",
     "weddings": "{count, plural, =0 {No weddings} one {# wedding} other {# weddings}}",
     "contact": "Contact",
     "contactName": "Contact",
@@ -2892,8 +2892,15 @@
     "notAllowed": "You can't do that.",
     "docNotFound": "Document not found.",
     "noReceipts": "Receipts can't be saved to the library.",
-    "noVendorMatch": "Tag this document to a vendor from your vendor list first.",
+    "noVendorMatch": "Add a vendor name to this document first.",
     "alreadyInLibrary": "This vendor already has a document with that name.",
-    "couldNotSave": "Could not save that."
+    "couldNotSave": "Could not save that.",
+    "newVendor": "New vendor",
+    "vendorName": "Vendor name",
+    "category": "Category",
+    "create": "Create",
+    "cancel": "Cancel",
+    "nameRequired": "Enter a name.",
+    "alreadyExists": "You already have a vendor with that name."
   }
 }

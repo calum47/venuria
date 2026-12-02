@@ -29,6 +29,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     items: [
       'Nueva página de Proveedores (Managers y Leads): todos tus proveedores por categoría, con el número de bodas en las que ha trabajado cada uno. Ábrelo para ver sus datos de contacto, sus documentos guardados y los proyectos en los que está.',
       'En Contratos y otros documentos de un proyecto, elige «Vincular a proveedor» en el menú de un documento para guardarlo en ese proveedor, por ejemplo los Datos de pago o un Dossier.',
+      'Crea un proveedor nuevo desde la página de Proveedores. El campo Proveedor en Pagos y en Contratos y otros documentos es ahora un desplegable con tus proveedores en el que también puedes escribir un nombre nuevo.',
       'Desde la página del proveedor, añade los documentos guardados a los proyectos que elijas, o activa «Subir automáticamente a proyectos nuevos» para que lleguen a cada proyecto nuevo al que se añada el proveedor. Los documentos añadidos automáticamente quedan ocultos para la pareja hasta que los muestres.',
     ],
   },

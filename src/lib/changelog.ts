@@ -56,6 +56,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       'New Vendors page (Managers and Leads): all your vendors by category, with how many weddings each has worked on. Open one to see its contact details, its saved documents and the projects it is on.',
       'In a project\'s Contracts & other documents, choose "Link to Vendor" in a document\'s menu to save it to that vendor, for example Payment Details or a Dossier.',
+      'Create a new vendor from the Vendors page. The Vendor field in Payments and Contracts & other documents is now a dropdown of your vendors that you can still type a new name into.',
       'From the vendor\'s page, add saved documents to the projects you choose, or switch on "Auto upload to new projects" so they land in every new project the vendor is added to. Auto-added documents stay hidden from the couple until you show them.',
     ],
   },

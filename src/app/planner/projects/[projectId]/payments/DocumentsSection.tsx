@@ -30,6 +30,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import { Labelled, UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
+import { VendorCombo } from './VendorCombo'
 import SidePanel from '@/components/ui/SidePanel'
 import { EyeToggle, FileIcon } from '@/components/ui/icons'
 
@@ -673,7 +674,7 @@ function EditForm({
           </Labelled>
         ) : (
           <Labelled label={t('vendorOptional')}>
-            <input value={vendor} onChange={(e) => setVendor(e.target.value)} className={`${input} w-full`} maxLength={120} />
+            <VendorCombo value={vendor} onChange={setVendor} />
           </Labelled>
         )}
       </div>

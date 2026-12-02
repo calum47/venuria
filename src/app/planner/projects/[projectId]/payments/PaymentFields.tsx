@@ -4,6 +4,7 @@ import type { DraftField, FromPdf, PaymentDraft } from '@/lib/pdfPayments'
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { DateField } from '@/components/DateField'
+import { VendorCombo } from './VendorCombo'
 import { input } from './documentUi'
 import { ForField } from './ForField'
 
@@ -63,14 +64,14 @@ export function PaymentFields({
                 <DateField id={`${uid}-${field}`} value={value.dueDate} onChange={(iso) => onChange('dueDate', iso)} className={`${input}${tint}`} />
               ) : field === 'label' ? (
                 <ForField id={`${uid}-${field}`} value={value.label} onChange={(v) => onChange('label', v)} placeholder={t('fieldForPlaceholder')} className={tint} />
+              ) : field === 'vendor' ? (
+                <VendorCombo id={`${uid}-${field}`} value={value.vendor} onChange={(v) => onChange('vendor', v)} className={tint} />
               ) : (
                 <input
                   id={`${uid}-${field}`}
                   value={value[field]}
                   onChange={(e) => onChange(field, e.target.value)}
                   placeholder={placeholder ? t(placeholder) : ''}
-                  maxLength={field === 'vendor' ? 120 : undefined}
-                  list={field === 'vendor' ? 'team-vendor-names' : undefined}
                   className={`${input} w-full${tint}`}
                   {...extra}
                 />
