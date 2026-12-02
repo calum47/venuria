@@ -30,6 +30,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-payments-transport-charge',
+    date: '2026-12-02',
+    title: 'Payments: add a transport charge',
+    roles: ['planner'],
+    items: [
+      'Choose "Add transport charge" in a payment\'s menu to add a new payment under the same vendor. You only enter the amount and due date; "For" is set to "Transport" and can still be edited.',
+    ],
+  },
+  {
     id: '2026-12-02-payments-split-for-tabs',
     date: '2026-12-02',
     title: 'Payments: your own "For" list, split payments, and separate tabs',

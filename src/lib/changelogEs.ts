@@ -11,6 +11,12 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-02-payments-transport-charge': {
+    title: 'Pagos: añade un cargo de transporte',
+    items: [
+      'Elige «Añadir cargo de transporte» en el menú de un pago para crear un nuevo pago con el mismo proveedor. Solo indicas el importe y la fecha de vencimiento; «Por» se rellena con «Transporte» y se puede editar después.',
+    ],
+  },
   '2026-12-02-payments-split-for-tabs': {
     title: 'Pagos: tu propia lista de «Por», pagos divididos y pestañas separadas',
     items: [

@@ -1252,6 +1252,8 @@
     "fieldForPlaceholder": "Señal, primer pago, etc.",
     "forAddToList": "Añadir «{label}» a mi lista",
     "forRemoveOption": "Quitar «{label}» de mi lista",
+    "addTransportCharge": "Añadir cargo de transporte",
+    "transportLabel": "Transporte",
     "splitPayment": "Dividir pago",
     "splitPaymentTitle": "Dividir «{label}»",
     "splitConfirm": "Dividir pago",
