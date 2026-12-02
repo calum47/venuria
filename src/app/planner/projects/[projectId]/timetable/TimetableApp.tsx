@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
-import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
+import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import { applyShifts } from '@/lib/dayOf'
 import SidePanel from '@/components/ui/SidePanel'
+import ParticipantsEditor, { draftsFrom, type ParticipantDraft, type PersonOption } from './ParticipantsEditor'
 import { addDays, todayIso } from '@/lib/projectDates'
 import {
   createBlock,
@@ -19,6 +20,7 @@ import {
   updateVendor,
   type VendorInput,
   saveLaneOrder,
+  saveParticipants,
 } from '@/lib/supabase/timetableQueries'
 import {
   DRAG_SNAP_MIN,
@@ -31,6 +33,7 @@ import {
   laneLayout,
   parseTime,
   resizeEnd,
+  resolveParticipantTimes,
   resolveTimes,
   shiftBlock,
   snap,
@@ -52,6 +55,11 @@ type Props = {
   shifts?: DbTimetableShift[]
   /** Migration 074: vendor column order for this project (team vendor ids, left to right). */
   laneOrder?: string[]
+  /** Migration 084: people in activities. */
+  initialParticipants?: DbTimetableParticipant[]
+  /** Who can be added to an activity: the project's guests and the planner's own team. Vendors come from the team list. */
+  guestOptions?: { id: string; name: string }[]
+  teamOptions?: { id: string; name: string }[]
 }
 
 /** Zoom levels (px per minute): compact 60 px/h, normal 96 px/h, large 144 px/h. Remembered per browser. */
@@ -106,11 +114,17 @@ function errMsg(e: unknown, fallback: string): string {
 type Editing = { kind: 'block'; id: string } | { kind: 'new'; start: number; end: number } | null
 type Drag = { id: string; mode: 'move' | 'resize'; delta: number }
 
-export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, categories = [], readOnly = false, shifts = [], laneOrder: initialLaneOrder = [] }: Props) {
+export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, categories = [], readOnly = false, shifts = [], laneOrder: initialLaneOrder = [], initialParticipants = [], guestOptions = [], teamOptions = [] }: Props) {
   const tr = useTranslations('Timetable')
   const locale = useLocale() as Locale
   const [days, setDays] = useState<DbProjectDay[]>(initialDays)
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
+  const [participants, setParticipants] = useState<DbTimetableParticipant[]>(initialParticipants)
+  const peopleByBlock = useMemo(() => {
+    const m = new Map<string, DbTimetableParticipant[]>()
+    for (const p of participants) m.set(p.block_id, [...(m.get(p.block_id) ?? []), p])
+    return m
+  }, [participants])
   const [vendors, setVendors] = useState<DbTeamVendor[]>(initialVendors)
   const [activeDayId, setActiveDayId] = useState<string | null>(initialDays[0]?.id ?? null)
   const [editing, setEditing] = useState<Editing>(null)
@@ -452,7 +466,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                             {b.is_transport && <BusIcon />}
                             <span className="truncate">{b.title}</span>
                           </p>
-                          <p className="truncate tabular-nums opacity-70">{formatRange(t.start, t.end)}{showVendor ? ` · ${v!.name}` : ''}</p>
+                          <p className="truncate tabular-nums opacity-70">{formatRange(t.start, t.end)}{showVendor ? ` · ${v!.name}` : ''}{(peopleByBlock.get(b.id)?.length ?? 0) > 0 ? ` · ${tr('peopleCount', { count: peopleByBlock.get(b.id)!.length })}` : ''}</p>
                         </div>
                       ) : (
                         <p className={`flex items-center gap-1 truncate px-2 leading-none ${fit === 'one' ? 'h-full text-xs' : 'h-full text-[10px]'}`}>
@@ -493,6 +507,10 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           categories={categories ?? []}
           blocks={blocks}
           setBlocks={setBlocks}
+          people={editingBlock ? peopleByBlock.get(editingBlock.id) ?? [] : []}
+          setParticipants={setParticipants}
+          guestOptions={guestOptions}
+          teamOptions={teamOptions}
           onManageVendors={() => setShowVendors(true)}
           covered={showVendors}
           onClose={() => setEditing(null)}
@@ -580,6 +598,10 @@ function BlockPanel(p: {
   /** All blocks, to refuse a guest item that overlaps another one. */
   blocks: DbTimetableBlock[]
   setBlocks: Dispatch<SetStateAction<DbTimetableBlock[]>>
+  people: DbTimetableParticipant[]
+  setParticipants: Dispatch<SetStateAction<DbTimetableParticipant[]>>
+  guestOptions: { id: string; name: string }[]
+  teamOptions: { id: string; name: string }[]
   onManageVendors: () => void
   /** The Vendors dialog is open on top: Esc and the backdrop belong to it. */
   covered?: boolean
@@ -599,6 +621,15 @@ function BlockPanel(p: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [people, setPeople] = useState<ParticipantDraft[]>(() => draftsFrom(p.people))
+  const options = useMemo<PersonOption[]>(
+    () => [
+      ...p.guestOptions.map((g) => ({ kind: 'guest' as const, id: g.id, label: g.name })),
+      ...p.vendors.map((v) => ({ kind: 'vendor' as const, id: v.id, label: v.name })),
+      ...p.teamOptions.map((m) => ({ kind: 'team_member' as const, id: m.id, label: m.name })),
+    ],
+    [p.guestOptions, p.vendors, p.teamOptions],
+  )
 
   const transport = isTransportVendor(vendorId, p.vendors, p.categories)
   const vendor = p.vendors.find((v) => v.id === vendorId)
@@ -621,12 +652,33 @@ function BlockPanel(p: {
         notes: notes.trim() || null,
         guest_visible: forGuests,
       }
-      if (block) {
-        const saved = await updateBlock(block.id, fields)
-        p.setBlocks((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))
-      } else {
-        const saved = await createBlock(p.projectId, p.day.id, fields)
-        p.setBlocks((prev) => [...prev, saved])
+      // Each person's own times must sit inside the activity.
+      const rows = []
+      for (const d of people) {
+        let own: { start: number; end: number } | null = null
+        if (!d.full) {
+          own = resolveParticipantTimes(d.startText, d.endText, { id: '', start_min: t.start, end_min: t.end })
+          if (!own) {
+            setBusy(false)
+            return setError(tr('personTimesInvalid', { name: d.label, range: formatRange(t.start, t.end) }))
+          }
+        }
+        rows.push({
+          kind: d.kind,
+          vendor_id: d.kind === 'vendor' ? d.refId : null,
+          guest_id: d.kind === 'guest' ? d.refId : null,
+          planner_id: d.kind === 'team_member' ? d.refId : null,
+          label: d.label,
+          full_activity: d.full,
+          start_min: own?.start ?? null,
+          end_min: own?.end ?? null,
+        })
+      }
+      const saved = block ? await updateBlock(block.id, fields) : await createBlock(p.projectId, p.day.id, fields)
+      p.setBlocks((prev) => (block ? prev.map((x) => (x.id === saved.id ? saved : x)) : [...prev, saved]))
+      if (block || rows.length > 0) {
+        const savedPeople = await saveParticipants(p.projectId, saved.id, rows)
+        p.setParticipants((prev) => [...prev.filter((x) => x.block_id !== saved.id), ...savedPeople])
       }
       p.onClose()
     } catch (e) {
@@ -736,6 +788,8 @@ function BlockPanel(p: {
             </p>
           )}
         </div>
+
+        <ParticipantsEditor people={people} setPeople={setPeople} options={options} blockStart={start} blockEnd={end} />
 
         <div>
           <label className={fieldLabel} htmlFor="tb-person">{tr('personInCharge')}</label>

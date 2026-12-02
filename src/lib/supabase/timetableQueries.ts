@@ -1,5 +1,5 @@
 import { supabase } from './client'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant } from '@/types/db'
 
 // Timetable / Run-Down data access (migration 019). Browser client; RLS is the
 // real gate (planner_can_access_project for days and blocks, team for vendors).
@@ -67,6 +67,32 @@ export async function updateBlock(id: string, patch: BlockPatch): Promise<DbTime
 export async function deleteBlock(id: string): Promise<void> {
   const { error } = await supabase.from('timetable_blocks').delete().eq('id', id)
   if (error) throw error
+}
+
+// ── Participants (migration 084) ─────────────────────────────────────────────
+
+export type ParticipantInput = {
+  kind: DbTimetableParticipant['kind']
+  vendor_id: string | null
+  guest_id: string | null
+  planner_id: string | null
+  label: string
+  full_activity: boolean
+  start_min: number | null
+  end_min: number | null
+}
+
+/** Replaces the people of an activity with `people` (in order). The list is small, so delete + insert is simplest. */
+export async function saveParticipants(projectId: string, blockId: string, people: ParticipantInput[]): Promise<DbTimetableParticipant[]> {
+  const del = await supabase.from('timetable_participants').delete().eq('block_id', blockId)
+  if (del.error) throw del.error
+  if (people.length === 0) return []
+  const { data, error } = await supabase
+    .from('timetable_participants')
+    .insert(people.map((p, i) => ({ ...p, block_id: blockId, project_id: projectId, position: i })))
+    .select('*')
+  if (error) throw error
+  return (data as DbTimetableParticipant[]).sort((a, b) => a.position - b.position)
 }
 
 // ── Vendors ──────────────────────────────────────────────────────────────────
