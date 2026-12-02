@@ -69,7 +69,7 @@ export async function deleteBlock(id: string): Promise<void> {
   if (error) throw error
 }
 
-// ── Participants (migration 084) ─────────────────────────────────────────────
+// ── Participants (migration 086) ─────────────────────────────────────────────
 
 export type ParticipantInput = {
   kind: DbTimetableParticipant['kind']

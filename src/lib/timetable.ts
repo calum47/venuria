@@ -236,7 +236,7 @@ export function rundownRows<B extends RundownBlock>(
   blocks: B[],
   vendors: Map<string, VendorLike>,
   vendorFilter: ReadonlySet<string> | null,
-  /** Block id -> vendors taking part in that activity (migration 084): such a block also matches those vendors' filter. */
+  /** Block id -> vendors taking part in that activity (migration 086): such a block also matches those vendors' filter. */
   participantVendors?: ReadonlyMap<string, readonly string[]>,
 ): RundownRow<B>[] {
   const filtered = vendorFilter && vendorFilter.size > 0
@@ -271,7 +271,7 @@ export function isTransportVendor(vendorId: string | null | undefined, vendors: 
   return !!catId && isTransportCategoryName(categories.find((c) => c.id === catId)?.name)
 }
 
-// ── Activities (migration 084): a block with people in it ───────────────────
+// ── Activities (migration 086): a block with people in it ───────────────────
 
 export type ParticipantLike = {
   id: string

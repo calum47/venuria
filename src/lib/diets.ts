@@ -82,7 +82,7 @@ export function headcount(rows: DietRow[]): Headcount {
   }
 }
 
-/** Staff (migration 085) count like attending adults: they eat, and their dietary needs count. */
+/** Staff (migration 088) count like attending adults: they eat, and their dietary needs count. */
 export function staffToDietRow(s: { id: string; name: string; dietary: string | null; diet_ai: string | null; diet_ai_source: string | null; diet_planner: string | null; diet_planner_source: string | null }): DietRow {
   return { ...s, rsvp_status: 'attending', invitation_status: 'invited', age_group: 'adult' }
 }
