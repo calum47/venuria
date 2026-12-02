@@ -4,9 +4,9 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import { updateBlock } from '@/lib/supabase/timetableQueries'
-import { durationLabel, formatRange, readableText, rundownRows } from '@/lib/timetable'
+import { durationLabel, formatRange, participantRange, readableText, rundownRows, sortParticipants } from '@/lib/timetable'
 import { applyShifts } from '@/lib/dayOf'
 import { formatDate } from '@/lib/projectDates'
 
@@ -21,6 +21,8 @@ type Props = {
   eventDate: string | null
   days: DbProjectDay[]
   initialBlocks: DbTimetableBlock[]
+  /** Migration 084: the people in each activity. */
+  participants?: DbTimetableParticipant[]
   vendors: DbTeamVendor[]
   readOnly?: boolean
   /** Live changes on the day (migration 071): times shown include them. */
@@ -36,7 +38,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function RundownApp({ projectId, title, eventDate, days, initialBlocks, vendors, readOnly = false, timetableHref, requested, shifts = [] }: Props) {
+export default function RundownApp({ projectId, title, eventDate, days, initialBlocks, participants = [], vendors, readOnly = false, timetableHref, requested, shifts = [] }: Props) {
   const t = useTranslations('Timetable')
   const locale = useLocale() as Locale
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
@@ -44,10 +46,20 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
   const [dayFilter, setDayFilter] = useState<string>('all')
   const [error, setError] = useState<string | null>(null)
 
+  const peopleByBlock = useMemo(() => {
+    const m = new Map<string, DbTimetableParticipant[]>()
+    for (const p of participants) m.set(p.block_id, [...(m.get(p.block_id) ?? []), p])
+    return m
+  }, [participants])
+  const participantVendors = useMemo(() => {
+    const m = new Map<string, string[]>()
+    for (const [id, list] of peopleByBlock) m.set(id, list.filter((p) => p.vendor_id).map((p) => p.vendor_id as string))
+    return m
+  }, [peopleByBlock])
   const vendorById = useMemo(() => new Map(vendors.map((v) => [v.id, v])), [vendors])
   const sortedDays = useMemo(() => [...days].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at)), [days])
   const shownDays = dayFilter === 'all' ? sortedDays : sortedDays.filter((d) => d.id === dayFilter)
-  const usedVendorIds = useMemo(() => new Set(blocks.map((b) => b.vendor_id).filter((x): x is string => !!x)), [blocks])
+  const usedVendorIds = useMemo(() => new Set([...blocks.map((b) => b.vendor_id), ...participants.map((p) => p.vendor_id)].filter((x): x is string => !!x)), [blocks, participants])
   const filterVendors = vendors.filter((v) => usedVendorIds.has(v.id))
   const filtered = filter.size > 0
 
@@ -139,7 +151,8 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
       </header>
 
       {shownDays.map((d) => {
-        const rows = rundownRows(applyShifts(blocks.filter((b) => b.day_id === d.id), shifts.filter((x) => x.day_id === d.id)), vendorById, filter)
+        const dayBlocks = blocks.filter((b) => b.day_id === d.id)
+        const rows = rundownRows(applyShifts(dayBlocks, shifts.filter((x) => x.day_id === d.id)), vendorById, filter, participantVendors)
         if (rows.length === 0 && filtered) return null
         return (
           <section key={d.id} data-tour={d.id === shownDays[0]?.id ? 'rundown-list' : undefined} className="space-y-2 break-inside-avoid-page">
@@ -153,7 +166,7 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
             ) : (
               <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm print:divide-gray-200 print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
                 {rows.map((r) => (
-                  <RundownEntry key={r.block.id} row={r} vendor={r.block.vendor_id ? vendorById.get(r.block.vendor_id) : undefined} onPatch={patch} readOnly={readOnly} requested={r.block.vendor_id ? requested?.[r.block.vendor_id] : undefined} />
+                  <RundownEntry key={r.block.id} row={r} vendor={r.block.vendor_id ? vendorById.get(r.block.vendor_id) : undefined} onPatch={patch} readOnly={readOnly} requested={r.block.vendor_id ? requested?.[r.block.vendor_id] : undefined} people={peopleByBlock.get(r.block.id)} storedStart={dayBlocks.find((x) => x.id === r.block.id)?.start_min ?? r.block.start_min} vendorFilter={filter} />
                 ))}
               </ul>
             )}
@@ -170,8 +183,16 @@ function RundownEntry({
   onPatch,
   readOnly,
   requested,
+  people,
+  storedStart,
+  vendorFilter,
 }: {
   requested?: RequestedLine[]
+  people?: DbTimetableParticipant[]
+  /** The block's own start before live shifts, to move people's own times by the same amount. */
+  storedStart: number
+  /** Vendors chosen for the export; empty = everyone. */
+  vendorFilter: ReadonlySet<string>
   row: ReturnType<typeof rundownRows<DbTimetableBlock>>[number]
   vendor: DbTeamVendor | undefined
   onPatch: (b: DbTimetableBlock, f: Parameters<typeof updateBlock>[1]) => Promise<void>
@@ -214,6 +235,7 @@ function RundownEntry({
             {row.instagram && <span className="text-gray-600">{row.instagram}</span>}
           </p>
         )}
+        {people && people.length > 0 && <Participants block={b} people={people} shift={b.start_min - storedStart} vendorFilter={vendorFilter} />}
         {b.person && <p className="text-gray-700">{t('inCharge', { person: b.person })}</p>}
         {b.notes && <p className="whitespace-pre-line text-gray-600">{b.notes}</p>}
         {((requested?.length ?? 0) > 0 || b.materials.length > 0) && !editMaterials && (
@@ -283,5 +305,28 @@ function RundownEntry({
         </div>
       </div>
     </li>
+  )
+}
+
+/** The people of an activity with their times ("Full activity" or their own range). With vendors chosen for the export, only those vendors' lines. */
+function Participants({ block, people, shift, vendorFilter }: { block: DbTimetableBlock; people: DbTimetableParticipant[]; shift: number; vendorFilter: ReadonlySet<string> }) {
+  const t = useTranslations('Timetable')
+  const list = sortParticipants(vendorFilter.size > 0 ? people.filter((p) => p.vendor_id !== null && vendorFilter.has(p.vendor_id)) : people)
+  if (list.length === 0) return null
+  return (
+    <div>
+      <p className="text-xs font-medium text-gray-500">{t('people')}</p>
+      <ul className="text-gray-700">
+        {list.map((p) => {
+          const r = participantRange(p, block, shift)
+          return (
+            <li key={p.id} className="flex gap-3">
+              <span className="min-w-0 flex-1 truncate">{p.label}</span>
+              <span className="shrink-0 tabular-nums text-gray-600">{r.full ? t('fullActivity') : formatRange(r.start, r.end)}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }

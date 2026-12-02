@@ -63,6 +63,17 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    id: '2026-12-02-timetable-activities',
+    date: '2026-12-02',
+    title: 'Timetable activities with people and their own times',
+    roles: ['planner', 'rental'],
+    items: [
+      'Timetable blocks are now activities. Open one and add the vendors, guests (the Bride and Groom, say) and members of your own team who take part, as many as you like.',
+      'Each person is there for the "Full activity" or has their own start and end time inside it.',
+      'The Run-down list shows one entry per activity, with everyone in it and their times. It is separate from "Show on the guests’ schedule": people in an activity are never shown on the RSVP page.',
+    ],
+  },
+  {
     id: '2026-12-02-home-my-projects-hub',
     date: '2026-12-02',
     title: 'A new Home, a clearer My projects, and a calmer project page',

@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
-import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
+import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import RundownApp, { type RequestedLine } from './RundownApp'
 import { getProjectAccess } from '@/lib/projectAccess'
 import LiveShiftBanner from '@/components/timetable/LiveShiftBanner'
@@ -40,11 +40,12 @@ export default async function RundownPage({ params }: { params: Promise<Params> 
   if (!project) notFound()
   const access = await getProjectAccess(supabase, projectId)
 
-  const [daysRes, blocksRes, vendorsRes, shiftsRes] = await Promise.all([
+  const [daysRes, blocksRes, vendorsRes, shiftsRes, participantsRes] = await Promise.all([
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
     supabase.from('timetable_shifts').select('*').eq('project_id', projectId).order('created_at'),
+    supabase.from('timetable_participants').select('*').eq('project_id', projectId).order('position'),
   ])
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
   // What was requested from each Venuria vendor in the planner summary (pending or accepted), keyed by the team's vendor entry.
@@ -100,6 +101,7 @@ export default async function RundownPage({ params }: { params: Promise<Params> 
           eventDate={project.event_date}
           days={(daysRes.data ?? []) as DbProjectDay[]}
           initialBlocks={(blocksRes.data ?? []) as DbTimetableBlock[]}
+          participants={(participantsRes.data ?? []) as DbTimetableParticipant[]}
           vendors={teamVendors}
           requested={requested}
         />

@@ -537,6 +537,24 @@ export type DbTimetableBlock = {
 }
 
 /** A live time change (migration 071): from the block starting at `from_min` on, everything moves by `minutes`. */
+/** Migration 084: a person in a timetable activity. `label` is their name when added (vendors can't read the guest or planner tables). */
+export type DbTimetableParticipant = {
+  id: string
+  block_id: string
+  project_id: string
+  kind: 'vendor' | 'guest' | 'team_member'
+  vendor_id: string | null
+  guest_id: string | null
+  planner_id: string | null
+  label: string
+  /** Takes part for the whole activity; otherwise start_min/end_min are their own times (inside the activity). */
+  full_activity: boolean
+  start_min: number | null
+  end_min: number | null
+  position: number
+  created_at: string
+}
+
 export type DbTimetableShift = {
   id: string
   project_id: string

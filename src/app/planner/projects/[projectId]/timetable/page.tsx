@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate } from '@/lib/projectDates'
-import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
+import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import TimetableApp from './TimetableApp'
 import { getProjectAccess } from '@/lib/projectAccess'
 import LiveShiftBanner from '@/components/timetable/LiveShiftBanner'
@@ -40,12 +40,15 @@ export default async function TimetablePage({ params }: { params: Promise<Params
   if (!project) notFound()
   const access = await getProjectAccess(supabase, projectId)
 
-  const [daysRes, blocksRes, vendorsRes, shiftsRes, categoriesRes] = await Promise.all([
+  const [daysRes, blocksRes, vendorsRes, shiftsRes, categoriesRes, participantsRes, guestsRes, teamRes] = await Promise.all([
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
     supabase.from('timetable_shifts').select('*').eq('project_id', projectId).order('created_at'),
     supabase.from('team_categories').select('*').eq('team_id', ctx.team.id).order('sort_order').order('name'),
+    supabase.from('timetable_participants').select('*').eq('project_id', projectId).order('position'),
+    access === 'view' ? Promise.resolve({ data: [] }) : supabase.from('guests').select('id, name').eq('project_id', projectId).order('name'),
+    access === 'view' ? Promise.resolve({ data: [] }) : supabase.from('planners').select('id, name').eq('team_id', ctx.team.id).order('name'),
   ])
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
   const venueName = (project.venues as unknown as { name: string } | null)?.name ?? (await getTranslations('Common'))('unknownVenue')
@@ -92,6 +95,9 @@ export default async function TimetablePage({ params }: { params: Promise<Params
           initialBlocks={(blocksRes.data ?? []) as DbTimetableBlock[]}
           initialVendors={(vendorsRes.data ?? []) as DbTeamVendor[]}
           categories={(categoriesRes.data ?? []) as DbTeamCategory[]}
+          initialParticipants={(participantsRes.data ?? []) as DbTimetableParticipant[]}
+          guestOptions={(guestsRes.data ?? []) as { id: string; name: string }[]}
+          teamOptions={(teamRes.data ?? []) as { id: string; name: string }[]}
         />
       </div>
     </main>

@@ -236,10 +236,12 @@ export function rundownRows<B extends RundownBlock>(
   blocks: B[],
   vendors: Map<string, VendorLike>,
   vendorFilter: ReadonlySet<string> | null,
+  /** Block id -> vendors taking part in that activity (migration 084): such a block also matches those vendors' filter. */
+  participantVendors?: ReadonlyMap<string, readonly string[]>,
 ): RundownRow<B>[] {
   const filtered = vendorFilter && vendorFilter.size > 0
   return sortBlocks(blocks)
-    .filter((b) => !filtered || (b.vendor_id !== null && vendorFilter!.has(b.vendor_id)))
+    .filter((b) => !filtered || (b.vendor_id !== null && vendorFilter!.has(b.vendor_id)) || (participantVendors?.get(b.id) ?? []).some((id) => vendorFilter!.has(id)))
     .map((block) => {
       const v = block.vendor_id ? vendors.get(block.vendor_id) : undefined
       const contact: string[] = []
@@ -267,4 +269,51 @@ export function isTransportVendor(vendorId: string | null | undefined, vendors: 
   if (!vendorId) return false
   const catId = vendors.find((v) => v.id === vendorId)?.category_id
   return !!catId && isTransportCategoryName(categories.find((c) => c.id === catId)?.name)
+}
+
+// ── Activities (migration 084): a block with people in it ───────────────────
+
+export type ParticipantLike = {
+  id: string
+  kind: 'vendor' | 'guest' | 'team_member'
+  label: string
+  full_activity: boolean
+  start_min: number | null
+  end_min: number | null
+  position: number
+}
+
+/** The participant's own range inside the block, or the block's range for "Full activity". `shift` = minutes the block moved live. */
+export function participantRange(p: ParticipantLike, block: BlockLike, shift = 0): { start: number; end: number; full: boolean } {
+  if (p.full_activity || p.start_min === null || p.end_min === null) return { start: block.start_min, end: block.end_min, full: true }
+  return { start: p.start_min + shift, end: p.end_min + shift, full: false }
+}
+
+const KIND_ORDER = { guest: 0, vendor: 1, team_member: 2 } as const
+
+/** Guests first, then vendors, then the planner's team; each in the order they were added. */
+export function sortParticipants<P extends ParticipantLike>(list: P[]): P[] {
+  return [...list].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.position - b.position || a.label.localeCompare(b.label))
+}
+
+/**
+ * Turns typed clock times into minutes inside the block ("21:00" → 1260). A time earlier than the block's start means
+ * after midnight. Null when it can't be parsed or falls outside the block.
+ */
+export function resolveParticipantTimes(startText: string, endText: string, block: BlockLike): { start: number; end: number } | null {
+  const s = parseTime(startText)
+  const e = parseTime(endText)
+  if (s === null || e === null) return null
+  let start = s
+  while (start < block.start_min) start += MIN_PER_DAY
+  let end = e
+  while (end <= start) end += MIN_PER_DAY
+  if (start >= block.end_min || end > block.end_min) return null
+  return { start, end }
+}
+
+/** "18:30" without a "(+1)" suffix, so it round-trips through parseTime. */
+export function clockText(min: number): string {
+  const m = ((min % MIN_PER_DAY) + MIN_PER_DAY) % MIN_PER_DAY
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 }

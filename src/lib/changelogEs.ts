@@ -35,6 +35,14 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'La pareja tiene una pestaña Inspiración en su área y también puede añadir imágenes. Ve todas y solo puede eliminar las suyas. Los planners no asignados a un proyecto público pueden ver el tablero, pero no cambiarlo.',
     ],
   },
+  '2026-12-02-timetable-activities': {
+    title: 'Actividades en el cronograma, con personas y sus propias horas',
+    items: [
+      'Los bloques del cronograma ahora son actividades. Abre una y añade los proveedores, invitados (los novios, por ejemplo) y miembros de tu equipo que participan, todos los que quieras.',
+      'Cada persona está durante «Toda la actividad» o tiene su propia hora de inicio y fin dentro de ella.',
+      'El guion del día muestra una sola entrada por actividad, con todos los participantes y sus horas. Es independiente de «Mostrar en el horario de los invitados»: las personas de una actividad nunca se muestran en la página de RSVP.',
+    ],
+  },
   '2026-12-02-home-my-projects-hub': {
     title: 'Un nuevo Inicio, Mis proyectos más claro y una página de proyecto más tranquila',
     items: [
