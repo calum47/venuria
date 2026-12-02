@@ -103,6 +103,34 @@ export function runLabel(r: StayRun, locale: Locale): string {
   return r.from === r.to ? `${r.hotel} · ${shortDate(r.from, locale)}` : `${r.hotel} · ${shortDate(r.from, locale)}–${shortDate(r.to, locale)}`
 }
 
+export type StaySuggestion = { hotel: string; from: string; to: string; nights: string[]; fromName: string }
+
+/**
+ * Hotel stays a guest could share with a partner or a parent/kid who already has one booked.
+ * Only nights this guest has no hotel for are offered, and anything already denied is left out.
+ */
+export function staySuggestions(
+  guestId: string,
+  relatives: { id: string; name: string }[],
+  stays: (Stay & { guest_id: string })[],
+  dismissed: { guest_id: string; hotel: string; from_night: string; to_night: string }[],
+): StaySuggestion[] {
+  const mine = new Set(stays.filter((s) => s.guest_id === guestId).map((s) => s.night))
+  const out = new Map<string, StaySuggestion>()
+  for (const rel of relatives) {
+    const free = stays.filter((s) => s.guest_id === rel.id && !mine.has(s.night))
+    for (const run of stayRuns(free)) {
+      const key = `${run.hotel}|${run.from}|${run.to}`
+      if (out.has(key)) continue
+      if (dismissed.some((d) => d.guest_id === guestId && d.hotel === run.hotel && d.from_night === run.from && d.to_night === run.to)) continue
+      const nights: string[] = []
+      for (let d = run.from; d <= run.to; d = addDays(d, 1)) nights.push(d)
+      out.set(key, { hotel: run.hotel, from: run.from, to: run.to, nights, fromName: rel.name })
+    }
+  }
+  return [...out.values()].sort((a, b) => a.from.localeCompare(b.from))
+}
+
 /** One line for the table: runs joined, empty string when no stays. */
 export function staySummary(stays: Stay[], locale: Locale): string {
   return stayRuns(stays).map((r) => runLabel(r, locale)).join(' · ')

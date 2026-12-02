@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-guest-staff-hotel-couple',
+    date: '2026-12-02',
+    title: 'Staff in the guest list, hotel suggestions, and Bride / Groom',
+    roles: ['planner'],
+    items: [
+      'New "Staff" tab in the Guest List: add the people your vendors bring, grouped by vendor, with their dietary needs. They are included in the Diet count and the headcount for the caterer.',
+      'If a partner, parent or kid already has a hotel booked, the guest\'s Hotel section now suggests the same stay. Accept it or deny it; a denied suggestion does not come back.',
+      'Guests can now be marked Bride or Groom, next to VIP. Two in total per project (so both can be Bride, or both Groom); once they are taken, the options stop showing for other guests.',
+    ],
+  },
+  {
     id: '2026-12-02-home-my-projects-hub',
     date: '2026-12-02',
     title: 'A new Home, a clearer My projects, and a calmer project page',

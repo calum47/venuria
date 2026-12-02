@@ -3,17 +3,18 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
-export type GuestsTab = 'guests' | 'rsvp' | 'diets'
+export type GuestsTab = 'guests' | 'staff' | 'rsvp' | 'diets'
 
 /**
  * Tabs shared by the guest list page and the Diet count page. Guests ⇄ RSVP setup switch in place (nothing reloads,
  * nothing typed is lost) when `onSwitch` is given; Diet count is its own page.
  */
-export default function GuestsTabs({ projectId, active, onSwitch, unsaved = false }: { projectId: string; active: GuestsTab; onSwitch?: (tab: 'guests' | 'rsvp') => void; unsaved?: boolean }) {
+export default function GuestsTabs({ projectId, active, onSwitch, unsaved = false }: { projectId: string; active: GuestsTab; onSwitch?: (tab: 'guests' | 'staff' | 'rsvp') => void; unsaved?: boolean }) {
   const t = useTranslations('Guests')
   const base = `/planner/projects/${projectId}`
   const tabs: { key: GuestsTab; label: string; href: string }[] = [
     { key: 'guests', label: t('tabGuests'), href: `${base}/guests` },
+    { key: 'staff', label: t('tabStaff'), href: `${base}/guests?tab=staff` },
     { key: 'rsvp', label: t('tabRsvpSetup'), href: `${base}/guests?tab=rsvp` },
     { key: 'diets', label: t('tabDietCount'), href: `${base}/diets` },
   ]
@@ -25,7 +26,7 @@ export default function GuestsTabs({ projectId, active, onSwitch, unsaved = fals
         const on = x.key === active
         const dot = x.key === 'rsvp' && unsaved && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" title={t('unsavedShort')} aria-label={t('unsavedShort')} />
         return onSwitch && x.key !== 'diets' ? (
-          <button key={x.key} type="button" aria-current={on ? 'page' : undefined} onClick={() => onSwitch(x.key as 'guests' | 'rsvp')} className={cls(on)}>
+          <button key={x.key} type="button" aria-current={on ? 'page' : undefined} onClick={() => onSwitch(x.key as 'guests' | 'staff' | 'rsvp')} className={cls(on)}>
             {x.label}
             {dot}
           </button>

@@ -1011,7 +1011,20 @@
     "unsavedDetails": "Cambios sin guardar",
     "allSaved": "Todo guardado",
     "discard": "Descartar",
-    "unsavedShort": "Sin guardar"
+    "unsavedShort": "Sin guardar",
+    "tabStaff": "Staff",
+    "noVendor": "Sin proveedor",
+    "staffCount": "{count, plural, =0 {Aún no hay staff} one {# persona de staff} other {# personas de staff}}",
+    "staffName": "Nombre",
+    "staffVendor": "Proveedor",
+    "staffRole": "Función (opcional)",
+    "noStaff": "Aún no hay staff. Añade a las personas que traen tus proveedores: cuentan para el catering.",
+    "bride": "Novia",
+    "groom": "Novio",
+    "staySuggestion": "Sugerencia: {hotel} del {from} al {to}",
+    "stayFrom": "(como {name})",
+    "accept": "Aceptar",
+    "deny": "Rechazar"
   },
   "Rsvp": {
     "couldNotCopy": "No se ha podido copiar. Selecciona el enlace y cópialo a mano.",
@@ -2572,7 +2585,10 @@
     "age_adult": "Adultos",
     "age_teen": "Adolescentes",
     "age_child": "Niños",
-    "age_baby": "Bebés"
+    "age_baby": "Bebés",
+    "staffIncluded": "{count, plural, one {incl. # persona de staff} other {incl. # personas de staff}}",
+    "staffTag": "Staff",
+    "headcountStaffNote": "Incluye al staff de la pestaña Staff."
   },
   "Couple": {
     "title": "Acceso de la pareja",

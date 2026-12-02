@@ -1011,7 +1011,20 @@
     "unsavedDetails": "Unsaved changes",
     "allSaved": "All saved",
     "discard": "Discard",
-    "unsavedShort": "Unsaved"
+    "unsavedShort": "Unsaved",
+    "tabStaff": "Staff",
+    "noVendor": "No vendor",
+    "staffCount": "{count, plural, =0 {No staff yet} one {# staff member} other {# staff members}}",
+    "staffName": "Name",
+    "staffVendor": "Vendor",
+    "staffRole": "Role (optional)",
+    "noStaff": "No staff yet. Add the people your vendors bring: they count for the caterer.",
+    "bride": "Bride",
+    "groom": "Groom",
+    "staySuggestion": "Suggestion: {hotel} from {from} to {to}",
+    "stayFrom": "(like {name})",
+    "accept": "Accept",
+    "deny": "Deny"
   },
   "Rsvp": {
     "couldNotCopy": "Could not copy. Select the link and copy it by hand.",
@@ -2572,7 +2585,10 @@
     "age_adult": "Adults",
     "age_teen": "Teens",
     "age_child": "Children",
-    "age_baby": "Babies"
+    "age_baby": "Babies",
+    "staffIncluded": "{count, plural, one {incl. # staff member} other {incl. # staff members}}",
+    "staffTag": "Staff",
+    "headcountStaffNote": "Staff from the Staff tab are included."
   },
   "Couple": {
     "title": "Couple access",

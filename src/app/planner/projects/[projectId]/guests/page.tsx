@@ -11,7 +11,7 @@ import { formatDate } from '@/lib/projectDates'
 import { GUEST_PHOTOS_BUCKET, buildSeatIndex, type SeatInfo } from '@/lib/guests'
 import { buildSeatIndex as buildTableIndex, tableName, type RawCatalog, type RawObject, type RawRoom } from '@/lib/seatFinder'
 import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
-import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import { DEFAULT_TIMEZONE } from '@/lib/dayOf'
 import GuestsApp from './GuestsApp'
 import { getProjectAccess } from '@/lib/projectAccess'
@@ -54,7 +54,7 @@ export default async function GuestsPage({
   if (!project) notFound()
   const access = await getProjectAccess(supabase, projectId)
 
-  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes, linksRes, versionsRes, daysRes, blocksRes] = await Promise.all([
+  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes, linksRes, versionsRes, daysRes, blocksRes, staffRes, vendorsRes, dismissalsRes] = await Promise.all([
     supabase.from('guests').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_families').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_stays').select('*').eq('project_id', projectId).order('night'),
@@ -71,6 +71,9 @@ export default async function GuestsPage({
     supabase.from('guest_rsvp_versions').select('*').eq('project_id', projectId).order('id', { ascending: false }).limit(5000),
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
+    supabase.from('project_staff').select('*').eq('project_id', projectId).order('name'),
+    supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
+    supabase.from('guest_stay_dismissals').select('*').eq('project_id', projectId),
   ])
 
   const objects = objectsRes.data ?? []
@@ -111,7 +114,7 @@ export default async function GuestsPage({
   }
 
   const loadError =
-    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? linksRes.error ?? versionsRes.error ?? daysRes.error ?? blocksRes.error ?? catalogRes.error
+    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? linksRes.error ?? versionsRes.error ?? daysRes.error ?? blocksRes.error ?? staffRes.error ?? vendorsRes.error ?? dismissalsRes.error ?? catalogRes.error
   const rsvpCfg = (rsvpRes.data ?? null) as DbProjectRsvp | null
   const rsvpPhotos = (rsvpPhotosRes.data ?? []) as DbRsvpPhoto[]
   const rsvpHotels = (rsvpHotelsRes.data ?? []) as DbRsvpHotel[]
@@ -159,11 +162,14 @@ export default async function GuestsPage({
           initialGuests={guests}
           initialFamilies={(familiesRes.data ?? []) as DbGuestFamily[]}
           initialStays={(staysRes.data ?? []) as DbGuestStay[]}
+          initialStaff={(staffRes.data ?? []) as DbStaff[]}
+          vendors={(vendorsRes.data ?? []) as DbTeamVendor[]}
+          initialDismissals={(dismissalsRes.data ?? []) as DbGuestStayDismissal[]}
           initialLinks={(linksRes.data ?? []) as DbGuestLink[]}
           initialVersions={(versionsRes.data ?? []) as DbGuestRsvpVersion[]}
           seats={seats}
           initialSelectedId={guests.some((g) => g.id === preselect) ? preselect : null}
-          initialTab={tabParam === 'rsvp' ? 'rsvp' : 'guests'}
+          initialTab={tabParam === 'rsvp' ? 'rsvp' : tabParam === 'staff' ? 'staff' : 'guests'}
           initialPhotoUrls={photoUrls}
           initialRsvp={rsvpCfg}
           initialRsvpPhotos={rsvpPhotos}

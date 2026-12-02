@@ -80,6 +80,8 @@ export type DbGuest = {
   gives_speech: boolean
   dietary: string | null
   age_group: DbAgeGroup
+  /** Migration 084: at most two guests per project are marked Bride or Groom. */
+  couple_role: 'bride' | 'groom' | null
   family_id: string | null
   /** Path in the private `guest-photos` bucket: {team_id}/{project_id}/{uuid}.jpg */
   photo_path: string | null
@@ -252,6 +254,32 @@ export type DbGuestFamily = {
 }
 
 /** One night of one guest's stay. `night` = the evening of that date. */
+/** Migration 085: a vendor's staff member, counted for the caterer. */
+export type DbStaff = {
+  id: string
+  project_id: string
+  vendor_id: string | null
+  name: string
+  notes: string | null
+  dietary: string | null
+  diet_ai: string | null
+  diet_ai_source: string | null
+  diet_planner: string | null
+  diet_planner_source: string | null
+  created_at: string
+}
+
+/** Migration 086: a hotel suggestion the planner denied (first and last night). */
+export type DbGuestStayDismissal = {
+  id: string
+  project_id: string
+  guest_id: string
+  hotel: string
+  from_night: string
+  to_night: string
+  created_at: string
+}
+
 export type DbGuestStay = {
   id: string
   project_id: string

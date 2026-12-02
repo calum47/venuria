@@ -1,5 +1,5 @@
 import { supabase } from './client'
-import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestStay } from '@/types/db'
+import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestStay, DbGuestStayDismissal, DbStaff } from '@/types/db'
 import { GUEST_PHOTOS_BUCKET } from '@/lib/guests'
 import type { Tr } from '@/i18n/types'
 
@@ -11,6 +11,7 @@ export type GuestPatch = Partial<{
   name: string
   notes: string | null
   is_vip: boolean
+  couple_role: 'bride' | 'groom' | null
   gives_speech: boolean
   dietary: string | null
   age_group: DbAgeGroup
@@ -201,6 +202,42 @@ export async function saveStays(
 export async function deleteStays(ids: string[]): Promise<void> {
   if (ids.length === 0) return
   const { error } = await supabase.from('guest_stays').delete().in('id', ids)
+  if (error) throw error
+}
+
+/** "No" to a suggested stay: remembered so it does not come back. */
+export async function dismissStay(projectId: string, guestId: string, s: { hotel: string; from: string; to: string }): Promise<DbGuestStayDismissal> {
+  const { data, error } = await supabase
+    .from('guest_stay_dismissals')
+    .upsert({ project_id: projectId, guest_id: guestId, hotel: s.hotel, from_night: s.from, to_night: s.to }, { onConflict: 'guest_id,hotel,from_night,to_night' })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as DbGuestStayDismissal
+}
+
+// ── Staff (migration 085) ────────────────────────────────────────────────────
+
+export type StaffPatch = Partial<{ name: string; vendor_id: string | null; notes: string | null; dietary: string | null }>
+
+export async function createStaff(projectId: string, name: string, vendorId: string | null): Promise<DbStaff> {
+  const { data, error } = await supabase
+    .from('project_staff')
+    .insert({ project_id: projectId, name: name.trim(), vendor_id: vendorId })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as DbStaff
+}
+
+export async function updateStaff(id: string, patch: StaffPatch): Promise<DbStaff> {
+  const { data, error } = await supabase.from('project_staff').update(patch).eq('id', id).select('*').single()
+  if (error) throw error
+  return data as DbStaff
+}
+
+export async function deleteStaff(id: string): Promise<void> {
+  const { error } = await supabase.from('project_staff').delete().eq('id', id)
   if (error) throw error
 }
 
