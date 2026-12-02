@@ -91,7 +91,8 @@
     "plannerVendor": "Planner ⇄ Vendor",
     "menu": "Menu",
     "vendorProjects": "Vendor projects",
-    "myTasks": "My tasks"
+    "myTasks": "My tasks",
+    "vendors": "Vendors"
   },
   "Bell": {
     "ariaNew": "Notifications, {count} new",
@@ -1451,7 +1452,9 @@
     "filesN": "{count, plural, one {# file} other {# files}}",
     "editPayment": "Edit payment",
     "attachReceiptFor": "Attach a receipt · {label}",
-    "editDocument": "Edit document"
+    "editDocument": "Edit document",
+    "linkToVendor": "Link to Vendor",
+    "linkedToVendor": "Saved to the vendor library."
   },
   "Timetable": {
     "people": "People",
@@ -2858,5 +2861,35 @@
     "badType": "Only JPG, PNG or WebP pictures.",
     "unreadable": "The picture could not be read.",
     "boardFull": "The board holds up to {max} pictures."
+  },
+  "VendorLibrary": {
+    "title": "Vendors",
+    "uncategorised": "Uncategorised",
+    "empty": "No vendors yet. They appear here once you add them to a project.",
+    "weddings": "{count, plural, =0 {No weddings} one {# wedding} other {# weddings}}",
+    "contact": "Contact",
+    "contactName": "Contact",
+    "phone": "Phone",
+    "email": "Email",
+    "instagram": "Instagram",
+    "notes": "Notes",
+    "documents": "Documents",
+    "noDocs": "Save a document here with Link to Vendor, in a project's Contracts & other documents.",
+    "autoAdd": "Auto upload to new projects",
+    "remove": "Remove",
+    "confirmDelete": "“{label}” will be removed from the library. Copies already in projects stay.",
+    "projects": "Projects",
+    "upcoming": "Current",
+    "past": "Past",
+    "noProjects": "Not on any project yet.",
+    "alreadyAdded": "added",
+    "addSelected": "{count, plural, one {Add # document} other {Add # documents}}",
+    "addedCount": "{count, plural, =0 {Nothing new to add.} one {# document added.} other {# documents added.}}",
+    "notAllowed": "You can't do that.",
+    "docNotFound": "Document not found.",
+    "noReceipts": "Receipts can't be saved to the library.",
+    "noVendorMatch": "Tag this document to a vendor from your vendor list first.",
+    "alreadyInLibrary": "This vendor already has a document with that name.",
+    "couldNotSave": "Could not save that."
   }
 }

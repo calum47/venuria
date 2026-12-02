@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-vendor-library',
+    date: '2026-12-03',
+    title: 'A Vendors page for your whole team',
+    roles: ['planner'],
+    items: [
+      'New Vendors page (Managers and Leads): all your vendors by category, with how many weddings each has worked on. Open one to see its contact details, its saved documents and the projects it is on.',
+      'In a project\'s Contracts & other documents, choose "Link to Vendor" in a document\'s menu to save it to that vendor, for example Payment Details or a Dossier.',
+      'From the vendor\'s page, add saved documents to the projects you choose, or switch on "Auto upload to new projects" so they land in every new project the vendor is added to. Auto-added documents stay hidden from the couple until you show them.',
+    ],
+  },
+  {
     id: '2026-12-02-payments-split-for-tabs',
     date: '2026-12-02',
     title: 'Payments: your own "For" list, split payments, and separate tabs',
