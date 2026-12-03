@@ -14,6 +14,11 @@ import { runDemo } from '@/lib/tour/demo'
 const STATE_KEY = 'planner_tour'
 /** Pause before a demo starts, so the planner has read the card and is looking at the page when the cursor moves. */
 const DEMO_DELAY_MS = 2500
+/**
+ * Switched off (Dec 2026): the "Getting started" card on the planner home is the first-run guide now, and two
+ * first-run prompts at once compete. The tour stays available from Settings → Tutorial.
+ */
+const AUTO_OFFER = false
 
 type Run = { steps: TourStep[]; ctx: TourCtx; index: number }
 type Box = { top: number; left: number; width: number; height: number }
@@ -154,7 +159,7 @@ export default function TourGuide() {
 
   // Offer the tour once, on the planner home, to a planner who hasn't answered yet.
   useEffect(() => {
-    if (pathname !== '/planner' || offerChecked.current) return
+    if (!AUTO_OFFER || pathname !== '/planner' || offerChecked.current) return
     offerChecked.current = true
     ;(async () => {
       const { data: { user } } = await supabase.auth.getUser()

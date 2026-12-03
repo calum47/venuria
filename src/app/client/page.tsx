@@ -6,6 +6,10 @@ import { budgetFigures } from '@/lib/budget'
 import { daysUntil, formatDateNoWeekday } from '@/lib/projectDates'
 import { madridToday } from '@/lib/rsvp'
 import { requireCouple, loadCoupleProject } from './data'
+import { createClient } from '@/lib/supabase/server'
+import GettingStarted from '@/components/onboarding/GettingStarted'
+import { coupleGuide } from '@/lib/gettingStartedServer'
+import { roleState } from '@/lib/gettingStarted'
 
 type GuestRow = { id: string; rsvp_status: string | null; invitation_status: string | null; link_sent_at: string | null }
 type PayRow = { amount: number; paid_at: string | null }
@@ -31,6 +35,10 @@ export default async function CoupleHomePage() {
     admin.from('timetable_blocks').select('day_id, start_min, end_min').eq('project_id', ctx.projectId),
     admin.from('team_vendors').select('id, name').eq('team_id', project.teamId),
   ])
+
+  const { data: { user } } = await (await createClient()).auth.getUser()
+  const guide = roleState(user?.user_metadata, 'couple')
+  const guideSteps = guide.hidden ? [] : await coupleGuide(admin, ctx.projectId, guide)
 
   const money = (n: number) => formatMoney(n, project.currency, locale)
   const today = madridToday()
@@ -107,6 +115,8 @@ export default async function CoupleHomePage() {
           </p>
         )}
       </section>
+
+      {guideSteps.length > 0 && <GettingStarted role="couple" steps={guideSteps} initial={guide} />}
 
       {/* Guests */}
       <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">

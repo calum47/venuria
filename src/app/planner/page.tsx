@@ -13,6 +13,9 @@ import { daysUntil } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
 import { formatMoney, paymentStatus } from '@/lib/payments'
 import { attentionText, buildAttention, loadOverview, sortProjectsByDate } from '@/lib/plannerOverview'
+import GettingStarted from '@/components/onboarding/GettingStarted'
+import { plannerGuide } from '@/lib/gettingStartedServer'
+import { roleState } from '@/lib/gettingStarted'
 
 /**
  * Home: where signing in and the Venuria logo lead. A 12-month line of weddings, what needs attention,
@@ -36,7 +39,12 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
     )
   }
 
-  const o = await loadOverview(supabase, ctx, assigneeParam, tx)
+  const { data: { user } } = await supabase.auth.getUser()
+  const guide = roleState(user?.user_metadata, 'planner')
+  const [o, guideSteps] = await Promise.all([
+    loadOverview(supabase, ctx, assigneeParam, tx),
+    guide.hidden ? Promise.resolve([]) : plannerGuide(supabase, ctx),
+  ])
   const money = (n: number) => formatMoney(n, ctx.team.currency, locale)
 
   const upcoming = o.rows.filter((r) => r.event_date !== null && daysUntil(r.event_date, o.today) >= 0)
@@ -48,7 +56,9 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
   return (
     <main className="px-4 sm:px-6 py-8 sm:py-10">
       <div className="mx-auto max-w-5xl space-y-6 3xl:max-w-[88rem]">
-        <section data-tour="new-project">
+        {guideSteps.length > 0 && <GettingStarted role="planner" steps={guideSteps} initial={guide} name={ctx.planner.name} />}
+
+        <section id="new-project" data-tour="new-project" className="scroll-mt-4">
           <h1 className="mb-3 text-3xl font-semibold text-gray-900">{to('homeTitle')}</h1>
           <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0}>
             {o.canAssign && <AssigneeFilter teammates={o.teammates} value={o.assigneeFilter} meId={ctx.planner.id} basePath="/planner" />}

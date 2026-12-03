@@ -20,6 +20,7 @@ import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import { BigCard, SmallCard, HubSection } from './HubParts'
 import type { DbStockOrder } from '@/types/db'
+import OpenHashDetails from '@/components/onboarding/OpenHashDetails'
 
 type Params = { projectId: string }
 
@@ -164,6 +165,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
   return (
     <main className="px-4 sm:px-6 py-10">
+      <OpenHashDetails />
       <div className="mx-auto max-w-5xl space-y-6 3xl:max-w-[88rem]">
         <div>
           <Link href="/planner/projects" className="text-sm text-gray-500 hover:text-gray-900">{th('backToProjects')}</Link>
@@ -267,6 +269,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           {!viewOnly && (
             <HubSection
               dataTour="couple-access"
+              id="couple-access"
               title={tcouple('title')}
               status={coupleRow ? (coupleRow.password_set_at ? tcouple('passwordSet') : tcouple('waitingForPassword')) : undefined}
             >

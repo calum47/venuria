@@ -54,6 +54,7 @@ export function HubSection({
   status,
   statusClass = 'text-gray-400',
   dataTour,
+  id,
   children,
 }: {
   title: string
@@ -61,10 +62,12 @@ export function HubSection({
   status?: string
   statusClass?: string
   dataTour?: string
+  /** Anchor, so a link can open this section (see OpenHashDetails). */
+  id?: string
   children: React.ReactNode
 }) {
   return (
-    <details data-tour={dataTour} className="group border-b border-gray-100 last:border-b-0">
+    <details id={id} data-tour={dataTour} className="group border-b border-gray-100 last:border-b-0">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-serif text-lg font-semibold text-gray-900">{title}</span>

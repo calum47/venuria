@@ -3,6 +3,9 @@ import VenueHeader from '@/components/venue/VenueHeader'
 import RoomFloorPlanManager from '@/components/venue/RoomFloorPlanManager'
 import { DbRoom } from '@/types/db'
 import { getTranslations } from 'next-intl/server'
+import GettingStarted from '@/components/onboarding/GettingStarted'
+import { venueGuide } from '@/lib/gettingStartedServer'
+import { roleState } from '@/lib/gettingStarted'
 
 export default async function VenuePage() {
   const t = await getTranslations('Venue')
@@ -46,7 +49,12 @@ export default async function VenuePage() {
           {!venueId ? (
             <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{t('noVenueIsLinkedTo')}</p>
           ) : (
-            <RoomFloorPlanManager venueId={venueId} rooms={rooms} />
+            <>
+              <GettingStarted role="venue" steps={venueGuide(rooms)} initial={roleState(user.user_metadata, 'venue')} />
+              <div id="venue-areas" className="scroll-mt-4">
+                <RoomFloorPlanManager venueId={venueId} rooms={rooms} />
+              </div>
+            </>
           )}
         </div>
       </main>
