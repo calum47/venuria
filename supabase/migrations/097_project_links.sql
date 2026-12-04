@@ -1,11 +1,10 @@
 -- 097: website links per project (Overview > Links), each optionally shared with the couple and
 -- optionally holding a password for that site (asked for by Calum, 4 Dec 2026).
 --
--- Passwords are NEVER stored in plain text here. The app encrypts them on the server (AES-256-GCM,
--- key in the LINK_SECRET_KEY env var, never in the database) and stores only the result in
--- `password_cipher`. So a database dump, the SQL editor, a backup or a future RLS mistake shows only
--- ciphertext. Decryption happens server-side, one link at a time, when someone presses "show" or "copy".
--- password_cipher is null = the site needs no password.
+-- Passwords are stored as plain text (decided by Calum, 4 Dec 2026: no encryption key to manage). They are
+-- protected only by the access rules below, so anyone with database access (SQL editor, backups, service
+-- role) can read them. The app still sends a password to the browser only when someone presses Show or Copy.
+-- password is null = the site needs no password.
 --
 -- Access:
 --   * Planners with edit access to the project (planner_can_access_project). Unassigned planners on a
@@ -22,7 +21,7 @@ create table public.project_links (
   label              text not null check (char_length(btrim(label)) between 1 and 120),
   url                text not null check (url ~* '^https?://' and char_length(url) <= 2000),
   shared_with_couple boolean not null default false,
-  password_cipher    text check (password_cipher is null or password_cipher like 'v1:%'),
+  password           text check (password is null or char_length(password) between 1 and 500),
   position           integer not null default 0,
   created_by         uuid references auth.users (id) on delete set null default auth.uid(),
   created_at         timestamptz not null default now(),

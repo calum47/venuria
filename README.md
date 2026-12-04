@@ -14,9 +14,7 @@ npm run dev
 ```
 
 Needs a `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-(server only), optionally `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` for the AI reading features, and `LINK_SECRET_KEY`
-(32 random bytes as base64, `openssl rand -base64 32`) to save website passwords on project links. Never change it once set:
-saved passwords become unreadable. Never commit it.
+(server only), and optionally `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` for the AI reading features. Never commit it.
 
 ## Checks
 

@@ -73,9 +73,9 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
     supabase.from('project_vendor_threads').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('project_rsvp').select('enabled').eq('project_id', projectId).maybeSingle(),
     // RLS returns nothing to view-only planners; the card is hidden for them anyway.
-    supabase.from('project_links').select('id, label, url, shared_with_couple, password_cipher').eq('project_id', projectId).order('position').order('created_at'),
+    supabase.from('project_links').select('id, label, url, shared_with_couple, password').eq('project_id', projectId).order('position').order('created_at'),
   ])
-  const links: LinkItem[] = (linkRows ?? []).map((r) => ({ id: r.id, label: r.label, url: r.url, shared: r.shared_with_couple, hasPassword: r.password_cipher !== null }))
+  const links: LinkItem[] = (linkRows ?? []).map((r) => ({ id: r.id, label: r.label, url: r.url, shared: r.shared_with_couple, hasPassword: r.password !== null }))
 
   const usedItemIds = [...new Set((objectRows ?? []).map((o) => o.catalog_item_id).filter((x): x is string => !!x))]
   const { data: catRows } = usedItemIds.length

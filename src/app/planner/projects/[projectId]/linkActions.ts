@@ -3,18 +3,17 @@
 import { revalidatePath } from 'next/cache'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
-import { MAX_LINK_LABEL, normaliseUrl, type LinkItem } from '@/lib/projectLinks'
-import { MAX_LINK_PASSWORD, decryptLinkPassword, encryptLinkPassword, linkSecretsReady } from '@/lib/linkSecretsServer'
+import { MAX_LINK_LABEL, MAX_LINK_PASSWORD, normaliseUrl, type LinkItem } from '@/lib/projectLinks'
 
 // Website links (migration 097). Every call runs with the planner's own session, so RLS decides who may
-// read or change a link (edit access to the project only). Passwords are encrypted here before they are
-// stored and decrypted here one at a time; the browser never gets the stored value.
+// read or change a link (edit access to the project only). A password goes to the browser only through
+// revealLinkPassword (Show / Copy), never in the page or list data.
 
 type Fail = { ok: false; error: string }
-const COLS = 'id, label, url, shared_with_couple, password_cipher'
-type Row = { id: string; label: string; url: string; shared_with_couple: boolean; password_cipher: string | null }
+const COLS = 'id, label, url, shared_with_couple, password'
+type Row = { id: string; label: string; url: string; shared_with_couple: boolean; password: string | null }
 
-const toItem = (r: Row): LinkItem => ({ id: r.id, label: r.label, url: r.url, shared: r.shared_with_couple, hasPassword: r.password_cipher !== null })
+const toItem = (r: Row): LinkItem => ({ id: r.id, label: r.label, url: r.url, shared: r.shared_with_couple, hasPassword: r.password !== null })
 
 function refresh(projectId: string) {
   revalidatePath(`/planner/projects/${projectId}`)
@@ -44,16 +43,15 @@ export async function saveLink(projectId: string, input: LinkInput): Promise<{ o
   const patch: Record<string, unknown> = { label, url, shared_with_couple: input.shared }
 
   if (!input.needsPassword) {
-    patch.password_cipher = null
+    patch.password = null
   } else if (password) {
-    if (!linkSecretsReady()) return { ok: false, error: t('errNoKey') }
-    patch.password_cipher = encryptLinkPassword(password)
+    patch.password = password
   } else if (!input.id) {
     return { ok: false, error: t('errPasswordMissing') }
   } else {
     // Ticked, left empty, existing link: keep the saved password, but only if there is one.
-    const { data: current } = await supabase.from('project_links').select('password_cipher').eq('id', input.id).eq('project_id', projectId).maybeSingle()
-    if (!current?.password_cipher) return { ok: false, error: t('errPasswordMissing') }
+    const { data: current } = await supabase.from('project_links').select('password').eq('id', input.id).eq('project_id', projectId).maybeSingle()
+    if (!current?.password) return { ok: false, error: t('errPasswordMissing') }
   }
 
   const query = input.id
@@ -87,8 +85,7 @@ export async function deleteLink(projectId: string, id: string): Promise<{ ok: t
 export async function revealLinkPassword(projectId: string, id: string): Promise<{ ok: true; password: string } | Fail> {
   const t = await getTranslations('Links')
   const supabase = await createClient()
-  const { data } = await supabase.from('project_links').select('password_cipher').eq('id', id).eq('project_id', projectId).maybeSingle()
-  const plain = data?.password_cipher ? decryptLinkPassword(data.password_cipher) : null
-  if (plain === null) return { ok: false, error: t('errReveal') }
-  return { ok: true, password: plain }
+  const { data } = await supabase.from('project_links').select('password').eq('id', id).eq('project_id', projectId).maybeSingle()
+  if (!data?.password) return { ok: false, error: t('errReveal') }
+  return { ok: true, password: data.password }
 }

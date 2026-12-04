@@ -10,6 +10,7 @@ export type LinkItem = {
 }
 
 export const MAX_LINK_LABEL = 120
+export const MAX_LINK_PASSWORD = 500
 
 /** "example.com/x" → "https://example.com/x". Null when it isn't a usable http(s) address. */
 export function normaliseUrl(input: string): string | null {

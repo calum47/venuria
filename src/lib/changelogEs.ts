@@ -14,7 +14,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-12-04-project-links': {
     title: 'Enlaces en cada boda',
     items: [
-      'El Resumen de cada proyecto tiene una lista de Enlaces para webs (la web de la boda, una galería, el portal de un proveedor…). Marca «¿Necesita contraseña?» para guardarla con el enlace; se guarda cifrada y solo se muestra al pulsar Ver o Copiar.',
+      'El Resumen de cada proyecto tiene una lista de Enlaces para webs (la web de la boda, una galería, el portal de un proveedor…). Marca «¿Necesita contraseña?» para guardarla con el enlace; solo se muestra al pulsar Ver o Copiar.',
       'Los enlaces son privados para los planners del proyecto. Pulsa el ojo para compartir uno con la pareja: lo verá, con su contraseña, en su página de inicio.',
     ],
   },

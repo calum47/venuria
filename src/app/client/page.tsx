@@ -37,10 +37,10 @@ export default async function CoupleHomePage() {
     admin.from('timetable_blocks').select('day_id, start_min, end_min').eq('project_id', ctx.projectId),
     admin.from('team_vendors').select('id, name').eq('team_id', project.teamId),
     // Only links the planner shared; the password itself is fetched on "show" / "copy".
-    admin.from('project_links').select('id, label, url, password_cipher').eq('project_id', ctx.projectId).eq('shared_with_couple', true).order('position').order('created_at'),
+    admin.from('project_links').select('id, label, url, password').eq('project_id', ctx.projectId).eq('shared_with_couple', true).order('position').order('created_at'),
   ])
-  const links: LinkItem[] = ((linksRes.data ?? []) as { id: string; label: string; url: string; password_cipher: string | null }[]).map((r) => ({
-    id: r.id, label: r.label, url: r.url, shared: true, hasPassword: r.password_cipher !== null,
+  const links: LinkItem[] = ((linksRes.data ?? []) as { id: string; label: string; url: string; password: string | null }[]).map((r) => ({
+    id: r.id, label: r.label, url: r.url, shared: true, hasPassword: r.password !== null,
   }))
 
   const { data: { user } } = await (await createClient()).auth.getUser()

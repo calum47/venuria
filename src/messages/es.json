@@ -3144,7 +3144,6 @@
     "errUrl": "Esa dirección web no parece correcta.",
     "errPasswordMissing": "Escribe la contraseña.",
     "errPasswordLong": "Esa contraseña es demasiado larga.",
-    "errNoKey": "Aún no se pueden guardar contraseñas: falta configurar la clave de cifrado.",
     "errSave": "No se ha podido guardar el enlace.",
     "errDelete": "No se ha podido eliminar el enlace.",
     "errReveal": "No se ha podido leer la contraseña."

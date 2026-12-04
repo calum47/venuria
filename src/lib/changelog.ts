@@ -35,7 +35,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Links on each wedding',
     roles: ['planner'],
     items: [
-      'The Overview of each project has a Links list for websites (the couple\'s wedding page, a gallery, a supplier portal…). Tick "Needs a password?" to save the password with it; it is stored encrypted and shown only when you press Show or Copy.',
+      'The Overview of each project has a Links list for websites (the couple\'s wedding page, a gallery, a supplier portal…). Tick "Needs a password?" to save the password with it; it is shown only when you press Show or Copy.',
       'Links are private to the planners on the project. Press the eye to share one with the couple: they see it, and its password, on their home page.',
     ],
   },
