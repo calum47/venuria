@@ -104,6 +104,8 @@ export type VendorInput = {
   phone: string | null
   email: string | null
   instagram: string | null
+  /** Optional: omit to leave it unchanged. The database adds https:// when missing. */
+  website?: string | null
   notes: string | null
   /** Team category (migration 075). Omit to leave it unchanged. */
   category_id?: string | null

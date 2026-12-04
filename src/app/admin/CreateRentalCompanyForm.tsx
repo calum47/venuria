@@ -49,6 +49,20 @@ export function CreateRentalCompanyForm() {
           <label className={labelCls}>{t('contactEmailOptional')}</label>
           <input name="contactEmail" type="email" className={field} />
         </div>
+        <div className="min-w-[9rem] space-y-1">
+          <label className={labelCls}>{t('companyType')}</label>
+          <select name="kind" defaultValue="vendor" className={field}>
+            <option value="vendor">{t('kindVendor')}</option>
+            <option value="rental">{t('kindRental')}</option>
+          </select>
+        </div>
+        <div className="min-w-[9rem] space-y-1">
+          <label className={labelCls}>{t('furnitureToRentQuestion')}</label>
+          <select name="hasFurniture" defaultValue="no" className={field}>
+            <option value="no">{t('answerNo')}</option>
+            <option value="yes">{t('answerYes')}</option>
+          </select>
+        </div>
         <button type="submit" disabled={isLoading} className={primary}>{isLoading ? tc('creating') : t('createRentalCompany')}</button>
       </div>
     </form>

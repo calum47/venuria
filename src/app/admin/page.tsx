@@ -30,7 +30,7 @@ export default async function AdminPage() {
         .order('created_at', { ascending: false }),
       supabase
         .from('rental_companies')
-        .select('id, name, contact_email, created_at, is_vendor, has_vendor_stock')
+        .select('id, name, contact_email, created_at, is_vendor, has_vendor_stock, kind')
         .order('created_at', { ascending: false }),
       supabase
         .from('rental_managers')
@@ -60,6 +60,7 @@ export default async function AdminPage() {
       logins: (rentalManagers ?? []).filter((m) => m.rental_company_id === rc.id).map((m) => `${m.name} — ${m.email}`),
       isVendor: rc.is_vendor as boolean,
       hasVendorStock: rc.has_vendor_stock as boolean,
+      kind: (rc.kind as string) === 'rental' ? ('rental' as const) : ('vendor' as const),
     }))
     .sort((a, b) => a.name.localeCompare(b.name))
   const resettable: ResettableAccount[] = [...byUser.entries()]

@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import { formatDate } from '@/lib/projectDates'
-import { respondToRequest } from './actions'
+import { respondToRequest, setRequestDates } from './actions'
 
 export type RequestItem = {
   projectId: string
@@ -12,11 +12,14 @@ export type RequestItem = {
   itemName: string
   projectTitle: string
   eventDate: string | null
+  /** Delivery and pickup (migration 100). Null = the event date. */
+  outDate: string | null
+  backDate: string | null
   requested: number
   granted: number
   status: 'pending' | 'accepted' | 'declined'
   stock: number
-  /** Promised to other events on the same date. */
+  /** Held by other events and reservations over this request's dates. */
   bookedElsewhere: number
 }
 
@@ -27,6 +30,18 @@ export default function RequestRow({ r }: { r: RequestItem }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const free = Math.max(0, r.stock - r.bookedElsewhere)
+  const [editingDates, setEditingDates] = useState(false)
+  const [out, setOut] = useState(r.outDate ?? r.eventDate ?? '')
+  const [back, setBack] = useState(r.backDate ?? r.eventDate ?? '')
+  const saveDates = () => {
+    setError(null)
+    startTransition(async () => {
+      const res = await setRequestDates(r.projectId, r.itemId, out || null, back || null)
+      if (res.error) setError(res.error)
+      else setEditingDates(false)
+    })
+  }
+  const custom = !!(r.outDate || r.backDate)
   const overFree = qty > free
 
   const answer = (n: number) => {
@@ -58,7 +73,27 @@ export default function RequestRow({ r }: { r: RequestItem }) {
           {r.status === 'declined' && t('statusDeclined')}
         </span>
       </div>
-      <p className="text-[11px] text-gray-400">{r.eventDate ? t('availability', { stock: r.stock, booked: r.bookedElsewhere, free }) : t('noDate', { stock: r.stock })}</p>
+      <p className="text-[11px] text-gray-400">{r.eventDate || custom ? t('availability', { stock: r.stock, booked: r.bookedElsewhere, free }) : t('noDate', { stock: r.stock })}</p>
+      {editingDates ? (
+        <div className="flex flex-wrap items-end gap-2 text-xs">
+          <label className="text-gray-500">
+            {t('outDate')}
+            <input type="date" value={out} onChange={(e) => { setOut(e.target.value); if (back && back < e.target.value) setBack(e.target.value) }} className="mt-0.5 block rounded-lg border border-gray-200 px-2 py-1 text-sm" />
+          </label>
+          <label className="text-gray-500">
+            {t('backDate')}
+            <input type="date" value={back} min={out || undefined} onChange={(e) => setBack(e.target.value)} className="mt-0.5 block rounded-lg border border-gray-200 px-2 py-1 text-sm" />
+          </label>
+          <button type="button" disabled={pending} onClick={saveDates} className="rounded-full bg-brand-600 px-3 py-1 text-white hover:bg-brand-700 disabled:opacity-40">{t('saveDates')}</button>
+          <button type="button" onClick={() => setEditingDates(false)} className="px-1 text-gray-500 hover:text-gray-900">{t('cancelDates')}</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setEditingDates(true)} className="text-xs text-gray-500 hover:text-brand-700 hover:underline">
+          {custom && r.outDate && r.backDate
+            ? t('outAndBack', { out: formatDate(r.outDate, locale), back: formatDate(r.backDate, locale) })
+            : t('setOutAndBack')}
+        </button>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="number" min={1} max={r.requested} value={qty}

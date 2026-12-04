@@ -65,7 +65,8 @@ export async function loadOverview(
   const [{ data: venues }, { data: projects }, { data: teammates }, { data: assigneeRows }, { data: paymentRows }, { data: taskRows }] =
     await Promise.all([
       supabase.from('venues').select('id, name').order('name'),
-      supabase.from('projects').select('id, status, event_date, due_by, created_at, planner_id, visibility, couple_names, venues(name)'),
+      // Own team only: a login that is also a vendor can read projects it was added to as a vendor (RLS), but those belong on the vendor side.
+      supabase.from('projects').select('id, status, event_date, due_by, created_at, planner_id, visibility, couple_names, venues(name)').eq('team_id', ctx.team.id),
       supabase.from('planners').select('id, name').eq('team_id', ctx.team.id).order('name'),
       supabase.from('project_assignees').select('project_id, planner_id'),
       supabase.from('project_payments').select('id, project_id, vendor_name, label, amount, due_date, paid_at'),

@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
-import StockSection from './StockSection'
+import StockSection, { plannerStockOwner } from './StockSection'
 import { getTranslations } from 'next-intl/server'
 
 /**
@@ -27,7 +27,7 @@ export default async function StockPage() {
           <h1 className="text-3xl font-semibold text-gray-900">{t('myStock')}</h1>
           <p className="mt-0.5 text-sm text-gray-500">{t('subtitle', { currency: ctx.team.currency })}</p>
         </div>
-        <StockSection supabase={supabase} ctx={ctx} />
+        <StockSection supabase={supabase} owner={plannerStockOwner(ctx)} />
       </div>
     </main>
   )

@@ -83,6 +83,7 @@ const loadPlannerContext = cache(async (): Promise<PlannerContext | null> => {
     // The Planner ⇄ Vendor switch and the Vendor page exist only for a vendor with Vendor stock switched on
     // (admin → Vendor access). A tag-only vendor is a plain planner here: nothing to switch to.
     vendorTag: !!vendorRow && vendorCo?.is_vendor !== false,
-    vendor: vendorRow && vendorCo?.is_vendor !== false && vendorCo?.has_vendor_stock !== false ? { companyName: vendorCompany ?? 'Vendor' } : null,
+    // Every vendor has a vendor side now (migration 099); Furniture to rent only adds the Furniture page there.
+    vendor: vendorRow && vendorCo?.is_vendor !== false ? { companyName: vendorCompany ?? 'Vendor' } : null,
   }
 })

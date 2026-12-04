@@ -38,14 +38,19 @@ export async function createRentalCompany(formData: FormData) {
 
   const name = formData.get('name') as string
   const contactEmail = formData.get('contactEmail') as string
+  const kind = formData.get('kind') === 'rental' ? 'rental' : 'vendor'
+  const hasFurniture = formData.get('hasFurniture') === 'yes'
 
   if (!name) {
     return { error: t('rentalCompanyNameIsRequired') }
   }
 
+  // A stock team of its own is created by the database (migration 099).
   const { error } = await supabase.from('rental_companies').insert({
     name,
     contact_email: contactEmail || null,
+    kind,
+    has_vendor_stock: hasFurniture,
   })
 
   if (error) {
@@ -66,7 +71,7 @@ export async function addVendorRole(formData: FormData) {
   if (!plannerId) return { error: t('chooseThePlanner') }
   if (!companyName) return { error: t('vendorCompanyNameIsRequired') }
 
-  const { data: planner } = await supabase.from('planners').select('id, user_id, name, email').eq('id', plannerId).maybeSingle()
+  const { data: planner } = await supabase.from('planners').select('id, user_id, name, email, team_id').eq('id', plannerId).maybeSingle()
   if (!planner) return { error: t('thatPlannerWasNotFound') }
 
   const { data: existing } = await supabase.from('rental_managers').select('id').eq('user_id', planner.user_id).maybeSingle()
@@ -74,7 +79,8 @@ export async function addVendorRole(formData: FormData) {
 
   const { data: company, error: cErr } = await supabase
     .from('rental_companies')
-    .insert({ name: companyName, contact_email: planner.email || null })
+    // One shared stock for a login that is both: the company uses the planner's team stock (migration 099).
+    .insert({ name: companyName, contact_email: planner.email || null, team_id: planner.team_id })
     .select('id')
     .single()
   if (cErr || !company) return { error: cErr?.message ?? t('couldNotCreateTheCompany') }
@@ -92,13 +98,13 @@ export async function addVendorRole(formData: FormData) {
   return { success: true }
 }
 
-/** Admin switches for a vendor: the "Vendor" tag and Vendor stock access. Hide-only, nothing is deleted. A non-admin's update changes no rows, which we report. */
-export async function setVendorAccess(companyId: string, isVendor: boolean, hasVendorStock: boolean) {
+/** Admin switches for a vendor: type, the "Vendor" tag and Furniture to rent. Hide-only, nothing is deleted. A non-admin's update changes no rows, which we report. */
+export async function setVendorAccess(companyId: string, isVendor: boolean, hasVendorStock: boolean, kind: 'rental' | 'vendor') {
   const t = await getTranslations('Errors')
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('rental_companies')
-    .update({ is_vendor: isVendor, has_vendor_stock: hasVendorStock })
+    .update({ is_vendor: isVendor, has_vendor_stock: hasVendorStock, kind: kind === 'rental' ? 'rental' : 'vendor' })
     .eq('id', companyId)
     .select('id')
   if (error) return { error: error.message }
@@ -117,18 +123,37 @@ export async function addPlannerRole(formData: FormData) {
   const managerId = formData.get('rentalManagerId') as string
   if (!managerId) return { error: t('chooseTheVendorLogin') }
 
-  const { data: manager } = await supabase.from('rental_managers').select('id, user_id, name, email').eq('id', managerId).maybeSingle()
+  const { data: manager } = await supabase
+    .from('rental_managers')
+    .select('id, user_id, name, email, rental_companies(team_id)')
+    .eq('id', managerId)
+    .maybeSingle()
   if (!manager) return { error: t('thatVendorLoginWasNotFound') }
 
   const { data: existing } = await supabase.from('planners').select('id').eq('user_id', manager.user_id).maybeSingle()
   if (existing) return { error: t('nameIsAlreadyAPlanner', { name: manager.name }) }
 
-  const { data: team, error: teamError } = await supabase
-    .from('teams')
-    .insert({ name: t('nameSTeam', { name: String(manager.name).trim() }) })
-    .select('id')
-    .single()
-  if (teamError || !team) return { error: teamError?.message ?? t('failedToCreateTheTeam') }
+  // The vendor's own stock team (migration 099) becomes its planner team, so its Stock carries over as Team stock.
+  // It only qualifies while no planner is in it yet.
+  const stockTeamId = (manager.rental_companies as unknown as { team_id: string | null } | null)?.team_id ?? null
+  let reusedTeam = false
+  if (stockTeamId) {
+    const { count } = await supabase.from('planners').select('id', { count: 'exact', head: true }).eq('team_id', stockTeamId)
+    reusedTeam = (count ?? 0) === 0
+  }
+  let team: { id: string } | null = reusedTeam ? { id: stockTeamId as string } : null
+  if (reusedTeam) {
+    await supabase.from('teams').update({ name: t('nameSTeam', { name: String(manager.name).trim() }) }).eq('id', stockTeamId as string)
+  } else {
+    const { data: created, error: teamError } = await supabase
+      .from('teams')
+      .insert({ name: t('nameSTeam', { name: String(manager.name).trim() }) })
+      .select('id')
+      .single()
+    if (teamError || !created) return { error: teamError?.message ?? t('failedToCreateTheTeam') }
+    team = created
+  }
+  if (!team) return { error: t('failedToCreateTheTeam') }
 
   const { error: pErr } = await supabase.from('planners').insert({
     user_id: manager.user_id,
@@ -139,7 +164,7 @@ export async function addPlannerRole(formData: FormData) {
     role: 'manager',
   })
   if (pErr) {
-    await supabase.from('teams').delete().eq('id', team.id)
+    if (!reusedTeam) await supabase.from('teams').delete().eq('id', team.id)
     return { error: pErr.message }
   }
 

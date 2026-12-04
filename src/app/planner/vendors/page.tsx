@@ -23,7 +23,7 @@ export default async function VendorsPage() {
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
     supabase.from('team_categories').select('*').eq('team_id', ctx.team.id).order('sort_order').order('name'),
     supabase.rpc('team_vendor_links'),
-    supabase.from('projects').select('id, event_date'),
+    supabase.from('projects').select('id, event_date').eq('team_id', ctx.team.id),
   ])
   const vendors = (vendorRows ?? []) as DbTeamVendor[]
   const categories = (categoryRows ?? []) as DbTeamCategory[]

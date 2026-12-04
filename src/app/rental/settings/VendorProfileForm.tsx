@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { saveVendorProfile } from './actions'
 
 type Handle = { handle: string; main: boolean }
-type Initial = { contactName: string; phone: string; email: string; instagrams: Handle[] }
+type Initial = { contactName: string; phone: string; email: string; website: string; instagrams: Handle[] }
 
 export default function VendorProfileForm({ initial }: { initial: Initial }) {
   const t = useTranslations('VendorSettings')
@@ -49,6 +49,10 @@ export default function VendorProfileForm({ initial }: { initial: Initial }) {
         <label className="space-y-1 text-xs text-gray-500">
           {t('email')}
           <input name="email" type="email" defaultValue={initial.email} maxLength={120} className={field} />
+        </label>
+        <label className="space-y-1 text-xs text-gray-500 sm:col-span-3">
+          {t('website')}
+          <input name="website" type="text" inputMode="url" defaultValue={initial.website} maxLength={300} placeholder="https://" className={field} />
         </label>
       </div>
       <fieldset className="space-y-2">

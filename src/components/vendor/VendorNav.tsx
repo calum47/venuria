@@ -11,11 +11,12 @@ type Props = {
   companyName: string
   isPlanner: boolean
   hasVendorStock: boolean
+  kind: 'rental' | 'vendor'
   pendingCount: number
 }
 
 /** The vendor's header: same look as the planner's, with the current page highlighted. */
-export default function VendorNav({ companyName, isPlanner, hasVendorStock, pendingCount }: Props) {
+export default function VendorNav({ companyName, isPlanner, hasVendorStock, kind, pendingCount }: Props) {
   const pathname = usePathname()
   const t = useTranslations('VendorProjects')
   const item = (href: string, active: boolean, children: React.ReactNode) => (
@@ -36,7 +37,10 @@ export default function VendorNav({ companyName, isPlanner, hasVendorStock, pend
         {/* On phones the links drop to their own scrollable row under the logo. */}
         <nav className="order-last flex w-full items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none] md:order-none md:w-auto md:overflow-visible md:pb-0 [&::-webkit-scrollbar]:hidden">
           {item('/rental/projects', pathname.startsWith('/rental/projects'), t('myProjects'))}
-          {hasVendorStock && item('/rental', pathname === '/rental', t('vendorPage'))}
+          {/* A rental company leads with its furniture, a vendor with its stock of products. */}
+          {kind === 'rental' && hasVendorStock && item('/rental/furniture', pathname.startsWith('/rental/furniture'), t('furniturePage'))}
+          {item('/rental/stock', pathname.startsWith('/rental/stock'), t('stockPage'))}
+          {kind !== 'rental' && hasVendorStock && item('/rental/furniture', pathname.startsWith('/rental/furniture'), t('furniturePage'))}
           {item('/rental/requests', pathname.startsWith('/rental/requests'),
             <>
               {t('requests')}
