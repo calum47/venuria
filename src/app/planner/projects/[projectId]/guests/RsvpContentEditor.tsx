@@ -29,7 +29,7 @@ import { formatDateNoWeekday } from '@/lib/projectDates'
 import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_EDGE, normalizeWebUrl } from '@/lib/rsvpContent'
 import { mobileViewOf, viewOf, type CoverView } from '@/lib/coverFrame'
 import CoverEditor from './CoverEditor'
-import type { RsvpSectionKey } from '@/lib/rsvpSections'
+import type { RsvpItem } from '@/lib/rsvpSections'
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
@@ -75,11 +75,12 @@ type Props = {
   welcome: string
   onWelcome: (v: string) => void
   onSaveWelcome: () => Promise<void>
-  /** Order of the page's blocks; a move is saved straight away. */
-  order: RsvpSectionKey[]
-  onMove: (key: RsvpSectionKey, dir: -1 | 1) => Promise<void>
-  /** Opens another tab of RSVP setup (the answer form's settings live on Answers, the live schedule on On the day). */
-  onGoTab: (tab: 'answers' | 'page' | 'day') => void
+  /** The part being edited; the others stay mounted (hidden) so nothing typed is lost when switching. */
+  selected: RsvpItem
+  /** Opens another part (e.g. the wedding-day schedule points to the day-of view). */
+  onGoTab: (item: RsvpItem) => void
+  /** Which parts have typed changes not saved yet, for the outline. */
+  onSectionDirty?: (m: Partial<Record<RsvpItem, boolean>>) => void
 }
 
 /** A button that opens the file picker; resets so the same file can be picked twice. */
@@ -110,7 +111,7 @@ function Thumb({ url, alt, className }: { url: string | undefined; alt: string; 
 }
 
 /** Content of the RSVP page: cover, programme, big day, area and hotels. Each section can be switched off without losing its text. */
-export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName, onDirty, welcome, onWelcome, onSaveWelcome, order, onMove, onGoTab }: Props) {
+export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, coupleNames, venueName, onDirty, welcome, onWelcome, onSaveWelcome, selected, onGoTab, onSectionDirty }: Props) {
   const locale = useLocale() as Locale
   const t = useTranslations('Rsvp')
   const tg = useTranslations('Guests')
@@ -130,8 +131,6 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [addingHotel, setAddingHotel] = useState(false)
-  // Which sections are expanded. Their content stays mounted when collapsed, so nothing typed is lost.
-  const [openSecs, setOpenSecs] = useState<Record<string, boolean>>({})
   const [editingHotel, setEditingHotel] = useState<string | null>(null)
 
   const showDetails = cfg?.show_details ?? true
@@ -153,6 +152,9 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
   useEffect(() => {
     onDirty?.(anyDirty)
   }, [anyDirty, onDirty])
+  useEffect(() => {
+    onSectionDirty?.({ top: welcomeDirty, details: eventsOpen, schedule: scheduleDirty, area: areaDirty, hotels: hotelsOpen, map: mapAddressDirty })
+  }, [welcomeDirty, eventsOpen, scheduleDirty, areaDirty, hotelsOpen, mapAddressDirty, onSectionDirty])
 
   const run = async (key: string, fn: () => Promise<void>) => {
     setError(null)
@@ -381,35 +383,21 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
     </button>
   )
 
-  /** One row of the page's block list: open/close, name, unsaved tag, shown switch, and ↑ ↓ to reorder (saved at once). */
-  const secHeader = (key: string, title: string, toggleEl: ReactNode, tip?: string, unsaved = false, move?: RsvpSectionKey) => {
-    const i = move ? order.indexOf(move) : -1
-    return (
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <button
-          type="button"
-          onClick={() => setOpenSecs((o) => ({ ...o, [key]: !o[key] }))}
-          aria-expanded={!!openSecs[key]}
-          title={tip}
-          className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-gray-900"
-        >
-          <span aria-hidden className={`text-[10px] text-gray-400 transition-transform ${openSecs[key] ? 'rotate-90' : ''}`}>▶</span>
-          <span className="truncate">{title}</span>
-        </button>
+  /** The editor's heading: the part's name, an unsaved tag and whether it shows on the guest page (saved at once). */
+  const secHeader = (title: string, toggleEl: ReactNode, help?: string, unsaved = false) => (
+    <div className="mb-4 space-y-1 border-b border-gray-100 pb-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h3 className="font-serif text-xl font-semibold text-gray-900">{title}</h3>
         {unsaved && <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200">{tg('unsavedShort')}</span>}
-        {toggleEl}
         <span className="flex-1" />
-        {move && (
-          <span className="flex shrink-0 items-center">
-            <button type="button" aria-label={t('moveUp', { name: title })} disabled={busy !== null || i <= 0} onClick={() => run('order', () => onMove(move, -1))} className="rounded px-1.5 py-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-25">↑</button>
-            <button type="button" aria-label={t('moveDown', { name: title })} disabled={busy !== null || i < 0 || i >= order.length - 1} onClick={() => run('order', () => onMove(move, 1))} className="rounded px-1.5 py-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-25">↓</button>
-          </span>
-        )}
+        {toggleEl}
       </div>
-    )
-  }
-  const body = (key: string) => (openSecs[key] ? 'space-y-3 pt-3' : 'hidden')
-  const row = 'rounded-2xl border border-gray-200 bg-white px-4 py-3'
+      {help && <p className="text-xs text-gray-500">{help}</p>}
+    </div>
+  )
+  const body = 'space-y-3'
+  const row = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'
+  const pane = (key: RsvpItem) => (selected === key ? row : 'hidden')
 
   /** A small "⋯" menu (native <details>, closes when an item is picked). */
   const menu = (items: ReactNode, label: string) => (
@@ -421,20 +409,11 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
     </details>
   )
 
-  const blocks: Record<RsvpSectionKey, ReactNode> = {
-    form: (
-      <div key="form" className={row}>
-        {secHeader('form', tg('section_form'), null, undefined, false, 'form')}
-        <p className="mt-1 text-xs text-gray-500">
-          {t('formRowHelp')}{' '}
-          <button type="button" onClick={() => onGoTab('answers')} className="text-brand-700 hover:underline">{t('goToAnswers')} →</button>
-        </p>
-      </div>
-    ),
+  const blocks: Record<'details' | 'schedule' | 'area' | 'hotels', ReactNode> = {
     details: (
-      <div key="details" className={row}>
-        {secHeader('events', t('dayByDayCount', { count: events.length, max: MAX_EVENTS }), shownSwitch(showDetails, (v) => toggle('show_details', v), t('showOnPage')), t('dayByDayHelp'), eventsOpen, 'details')}
-        <div className={body('events')}>
+      <div key="details" className={pane('details')}>
+        {secHeader(t('dayByDayCount', { count: events.length, max: MAX_EVENTS }), shownSwitch(showDetails, (v) => toggle('show_details', v), t('showOnPage')), t('dayByDayHelp'), eventsOpen)}
+        <div className={body}>
           {events.map((e) =>
             editingEvent === e.id ? (
               <EventForm key={e.id} initial={e} defaultDate={eventDate} busy={busy === 'event'} onSave={(d) => saveEvent(e.id, d)} onCancel={() => setEditingEvent(null)} />
@@ -463,9 +442,9 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
       </div>
     ),
     schedule: (
-      <div key="schedule" className={row}>
-        {secHeader('schedule', t('weddingDaySchedule'), shownSwitch(showSchedule, (v) => toggle('show_schedule', v), t('showOnPage')), undefined, scheduleDirty, 'schedule')}
-        <div className={body('schedule')}>
+      <div key="schedule" className={pane('schedule')}>
+        {secHeader(t('weddingDaySchedule'), shownSwitch(showSchedule, (v) => toggle('show_schedule', v), t('showOnPage')), undefined, scheduleDirty)}
+        <div className={body}>
           <label className="block text-xs text-gray-600">
             {t('scheduleTitle')}
             <input value={scheduleTitle} onChange={(e) => setScheduleTitle(e.target.value)} maxLength={60} placeholder={t('scheduleTitlePlaceholder')} className={input + ' mt-1 block w-full'} />
@@ -487,9 +466,9 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
       </div>
     ),
     area: (
-      <div key="area" className={row}>
-        {secHeader('area', t('gettingThere'), shownSwitch(showArea, (v) => toggle('show_area', v), t('showOnPage')), undefined, areaDirty, 'area')}
-        <div className={body('area')}>
+      <div key="area" className={pane('area')}>
+        {secHeader(t('gettingThere'), shownSwitch(showArea, (v) => toggle('show_area', v), t('showOnPage')), undefined, areaDirty)}
+        <div className={body}>
           <label className="block text-xs text-gray-600">
             {t('areaText')}
             <textarea value={areaText} onChange={(e) => setAreaText(e.target.value)} maxLength={2000} rows={5} className={input + ' mt-1 block w-full'} />
@@ -527,10 +506,10 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
       </div>
     ),
     hotels: (
-      <div key="hotels" className="space-y-2">
-        <div className={row}>
-          {secHeader('hotels', t('hotelsCount', { count: hotels.length, max: MAX_HOTELS }), shownSwitch(showHotels, (v) => toggle('show_hotels', v), t('showOnPage')), t('hotelsHelp'), hotelsOpen, 'hotels')}
-          <div className={body('hotels')}>
+      <div key="hotels">
+        <div className={pane('hotels')}>
+          {secHeader(t('hotelsCount', { count: hotels.length, max: MAX_HOTELS }), shownSwitch(showHotels, (v) => toggle('show_hotels', v), t('showOnPage')), t('hotelsHelp'), hotelsOpen)}
+          <div className={body}>
             {hotels.map((h) =>
               editingHotel === h.id ? (
                 <HotelForm key={h.id} initial={h} busy={busy === 'hotel'} onSave={(d) => saveHotel(h.id, d)} onCancel={() => setEditingHotel(null)} />
@@ -563,9 +542,9 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
         </div>
 
         {/* The map is shown inside the hotels block on the guest page, so it moves with it. */}
-        <div className={row + ' ml-4'}>
-          {secHeader('map', t('mapSection'), shownSwitch(showMap, toggleMap, t('mapShow')), t('mapHelp'), mapAddressDirty)}
-          <div className={body('map')}>
+        <div className={pane('map')}>
+          {secHeader(t('mapSection'), shownSwitch(showMap, toggleMap, t('mapShow')), t('mapHelp'), mapAddressDirty)}
+          <div className={body}>
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-0 flex-1 text-xs text-gray-600">
                 {t('mapVenueAddress')}
@@ -584,20 +563,13 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs text-gray-500" title={t('sectionsIntro')}>{t('pageIntro')}</p>
-        <span className="flex-1" />
-        {!cfg && <span className="text-xs text-gray-500">{t('saveToPreview')}</span>}
-        <button type="button" className={btn} title={t('translateIntro')} disabled={busy !== null || translating} onClick={translateNow}>{translating ? t('translating') : t('translateNow')}</button>
-      </div>
-
+    <div className="space-y-3">
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       {notice && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">{notice}</p>}
 
       {/* Always at the top of the guest page: cover photo, names, welcome note. */}
-      <div className={row + ' space-y-3'}>
-        <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{t('topOfPage')}</p>
+      <div className={selected === 'top' ? row + ' space-y-3' : 'hidden'}>
+        {secHeader(t('topOfPage'), null, undefined, welcomeDirty)}
         <div className="flex flex-wrap items-center gap-3" title={t('coverHelp')}>
           {cfg?.cover_path ? <Thumb url={urls[cfg.cover_path]} alt={t('coverPhoto')} className="h-14 w-24 rounded-lg" /> : <span className="flex h-14 w-24 items-center justify-center rounded-lg bg-gray-100 text-[10px] text-gray-400">{t('noPhoto')}</span>}
           <div className="space-y-1">
@@ -638,10 +610,15 @@ export default function RsvpContentEditor({ projectId, teamId, cfg, onCfg, initi
         </div>
       </div>
 
-      {/* The blocks below the top, in the order guests see them. */}
-      <div className="space-y-2">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{t('blocksInOrder')}</p>
-        {order.map((k) => blocks[k])}
+      {blocks.details}
+      {blocks.schedule}
+      {blocks.area}
+      {blocks.hotels}
+
+      <div className="flex flex-wrap items-center gap-2 px-1">
+        {!cfg && <span className="text-xs text-gray-500">{t('saveToPreview')}</span>}
+        <span className="flex-1" />
+        <button type="button" className="text-xs text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline disabled:opacity-50" title={t('translateIntro')} disabled={busy !== null || translating} onClick={translateNow}>{translating ? t('translating') : t('translateNow')}</button>
       </div>
     </div>
   )

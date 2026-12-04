@@ -35,8 +35,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'A simpler planner area',
     roles: ['planner'],
     items: [
-      'Every project page, including the floor plan, now has a sidebar with all its sections: Overview, Floor plan, Guests, RSVP page, Timetable, Vendors, Money, Tasks and Inspo. Any section is one click from any other.',
-      'Home and My projects are now one page. The chips on each wedding open what they are about, and an overdue payment can be marked paid right from Needs attention.',
+      'Every project page, including the floor plan, now has a sidebar with all its sections: Overview, Floor plan, Guests, RSVP page, Timetable, Vendors, Money, Tasks and Inspo. Any section is one click from any other. Fold it to icons with the button at its top; hover an icon to see its name.',
+      'Home and My projects are now one page: the year\'s weddings on top, then Needs attention and the next payments side by side (See more opens the full list), then your projects. An overdue payment can be marked paid right from Needs attention.',
+      'The RSVP page is laid out like the guest page itself: pick a part on the left (cover, answer form, day by day, hotels…) to edit it on the right, and move parts up or down there.',
+      'Vendors is a searchable list of cards by category. Each vendor\'s page lets you edit their contact details, upload a PDF or image, and add them to a wedding.',
       'The top bar has a project switcher (recent weddings first) and Search (Ctrl+K) for weddings, guests and vendors. Settings, your team and sign out are in the round menu on the right.',
       'Vendors on a project, their requests, proposals and documents are together under Vendors. Payments and Budget are together under Money. Run-down and Live day are views of the Timetable.',
       'Export PDF is at the top of every project page. Names, dates, assignees, the couple\'s login and Delete are in Project settings.',

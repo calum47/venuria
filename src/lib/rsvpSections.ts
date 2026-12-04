@@ -29,3 +29,6 @@ export function moveSection(order: RsvpSectionKey[], key: RsvpSectionKey, dir: -
   ;[next[i], next[j]] = [next[j], next[i]]
   return next
 }
+
+/** What the RSVP page editor can show on its right: the top of the page, one block, the map (inside Hotels on the guest page), or the day-of view. */
+export type RsvpItem = 'top' | RsvpSectionKey | 'map' | 'day'

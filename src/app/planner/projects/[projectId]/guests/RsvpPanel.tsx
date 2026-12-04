@@ -1,8 +1,8 @@
 'use client'
 
 import { LANGS, LANG_NAME, type Lang } from '@/lib/rsvpText'
-import { moveSection, normalizeSectionOrder, type RsvpSectionKey } from '@/lib/rsvpSections'
-import { useEffect, useState } from 'react'
+import { moveSection, normalizeSectionOrder, type RsvpItem, type RsvpSectionKey } from '@/lib/rsvpSections'
+import { Fragment, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import Link from 'next/link'
@@ -70,7 +70,8 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   const [seatTime, setSeatTime] = useState(initial?.seat_finder_from?.slice(0, 5) ?? '20:00')
   const seatFrom = seatOn && seatTime ? seatTime : ''
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
-  const [tab, setTab] = useState<'answers' | 'page' | 'day'>('answers')
+  const [item, setItem] = useState<RsvpItem>('top')
+  const [secDirty, setSecDirty] = useState<Partial<Record<RsvpItem, boolean>>>({})
   const tg = useTranslations('Guests')
   const [cfg, setCfg] = useState<DbProjectRsvp | null>(initial)
   const [enabled, setEnabled] = useState(initial?.enabled ?? false)
@@ -168,186 +169,237 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
     })
 
   const status = !cfg?.enabled ? 'off' : deadlinePassed ? 'closed' : 'open'
+  const shown: Record<RsvpSectionKey | 'map', boolean> = {
+    form: true,
+    details: cfg?.show_details ?? true,
+    schedule: cfg?.show_schedule ?? true,
+    area: cfg?.show_area ?? true,
+    hotels: cfg?.show_hotels ?? true,
+    map: cfg?.show_map ?? false,
+  }
+  const labelOf = (k: RsvpItem) =>
+    k === 'top' ? t('outlineTop') : k === 'day' ? t('outlineDayOf') : k === 'map' ? t('mapSection') : tg(`section_${k}`)
+  const answersDirty =
+    plusOne !== (cfg?.allow_plus_one ?? true) ||
+    answerOthers !== (cfg?.allow_answer_for_others ?? true) ||
+    [...ageBands].sort().join() !== [...(cfg?.age_bands ?? ['baby', 'child', 'teen'])].sort().join() ||
+    (companionNote.trim() || null) !== (cfg?.companion_note ?? null)
+  const dayDirty = dayOfMode !== (cfg?.day_of_mode ?? 'wedding') || (seatFrom || null) !== (cfg?.seat_finder_from?.slice(0, 5) ?? null)
+  const dirtyOf = (k: RsvpItem) => (k === 'form' ? answersDirty : k === 'day' ? dayDirty : !!secDirty[k])
+
+  const move = (k: RsvpSectionKey, dir: -1 | 1) => run('order', () => savePageSetting({ section_order: moveSection(order, k, dir) }))
+
+  /** One line of the outline: pick it to edit it; page blocks also move up and down here (saved at once). */
+  const outlineRow = (k: RsvpItem, opts: { movable?: boolean; sub?: boolean } = {}) => {
+    const on = item === k
+    const i = opts.movable ? order.indexOf(k as RsvpSectionKey) : -1
+    const hidden = k !== 'top' && k !== 'day' && !shown[k as RsvpSectionKey | 'map']
+    return (
+      <li key={k} className="group flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setItem(k)}
+          aria-current={on ? 'true' : undefined}
+          className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${opts.sub ? 'ml-4' : ''} ${on ? 'bg-brand-50 font-medium text-brand-800' : 'text-gray-700 hover:bg-gray-50'}`}
+        >
+          <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${hidden ? 'bg-gray-300' : 'bg-emerald-500'}`} />
+          <span className={`truncate ${hidden ? 'text-gray-400 line-through decoration-gray-300' : ''}`}>{labelOf(k)}</span>
+          {dirtyOf(k) && <span aria-label={tg('unsavedShort')} className="ml-auto h-2 w-2 shrink-0 rounded-full bg-amber-400" />}
+        </button>
+        {opts.movable && !readOnly && (
+          <span className={`flex shrink-0 ${on ? '' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}`}>
+            <button type="button" aria-label={t('moveUp', { name: labelOf(k) })} disabled={busy !== null || i <= 0} onClick={() => move(k as RsvpSectionKey, -1)} className="rounded px-1 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-25">↑</button>
+            <button type="button" aria-label={t('moveDown', { name: labelOf(k) })} disabled={busy !== null || i < 0 || i >= order.length - 1} onClick={() => move(k as RsvpSectionKey, 1)} className="rounded px-1 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-25">↓</button>
+          </span>
+        )}
+      </li>
+    )
+  }
+
+  const card = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'
+  const heading = (title: string, help?: string) => (
+    <div className="mb-4 space-y-1 border-b border-gray-100 pb-3">
+      <h3 className="font-serif text-xl font-semibold text-gray-900">{title}</h3>
+      {help && <p className="text-xs text-gray-500">{help}</p>}
+    </div>
+  )
+
   return (
-    <section data-tour="rsvp-panel" className="rounded-2xl border border-gray-200 bg-white">
-      {/* The link and whether it takes answers. Counts live on the Guests tab. */}
-      <div className="space-y-4 px-4 py-4 sm:px-5">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-2xl text-gray-900">{t('linkTitle')}</h2>
+    <div data-tour="rsvp-panel" className="space-y-4">
+      {/* The link: status, copy, preview, and the three settings that decide whether answers come in. */}
+      <section className={card}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h2 className="font-serif text-xl font-semibold text-gray-900">{t('linkTitle')}</h2>
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status === 'open' ? 'bg-emerald-50 text-emerald-800' : status === 'closed' ? 'bg-amber-50 text-amber-800' : 'bg-gray-100 text-gray-600'}`}>
             {status === 'open' ? t('open') : status === 'closed' ? t('deadlinePassed') : t('off')}
           </span>
-          {sum.needsReview > 0 && <span className="text-xs text-blue-700">{t('toReviewCount', { count: sum.needsReview }).replace(/^\s*·\s*/, '')}</span>}
+          {sum.needsReview > 0 && (
+            <Link href={`/planner/projects/${projectId}/guests`} className="text-xs text-blue-700 hover:underline">{t('toReviewCount', { count: sum.needsReview }).replace(/^\s*·\s*/, '')}</Link>
+          )}
         </div>
-          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
 
-          {!hasContactEmail && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              {t('noContactEmail')}
-            </p>
-          )}
-
-          {cfg && (
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={input + ' min-w-0 flex-1 font-mono text-xs'} aria-label={t('linkAria')} />
-                <button type="button" onClick={copy} className={btn}>{copied ? t('copied') : t('copy')}</button>
-                <a href={`${url}?preview=1`} target="_blank" rel="noopener noreferrer" className={btn}>{t('previewShort')} ↗</a>
-              </div>
-              <p className="text-[11px] text-gray-400" title={t('matchHelp')}>
-                {t('oneLink')}{' '}
-                {!confirmNew && <button type="button" onClick={() => setConfirmNew(true)} className="underline hover:text-gray-700">{t('createNewLinkDots')}</button>}
-              </p>
-              {!cfg.enabled && <p className="text-xs text-amber-700">{t('linkIsOff')}</p>}
-              {confirmNew && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-                  <span>{t('newLinkWarning')}</span>
-                  <button type="button" onClick={newLink} disabled={busy !== null} className={btn}>{busy === 'token' ? t('creating') : t('createNewLink')}</button>
-                  <button type="button" onClick={() => setConfirmNew(false)} className={btn}>{t('cancel')}</button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Three tabs instead of one long page. */}
-          <div className="flex gap-1 border-b border-gray-100" role="tablist" aria-label={t('linkTitle')}>
-            {(['answers', 'page', 'day'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === k ? 'border-brand-600 font-medium text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
-              >
-                {t(k === 'answers' ? 'tabAnswers' : k === 'page' ? 'tabPage' : 'tabDay')}
-              </button>
-            ))}
+        {cfg && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={input + ' min-w-0 flex-1 font-mono text-xs'} aria-label={t('linkAria')} />
+            <button type="button" onClick={copy} className={btn}>{copied ? t('copied') : t('copy')}</button>
+            <a href={`${url}?preview=1`} target="_blank" rel="noopener noreferrer" className={btn}>{t('previewShort')} ↗</a>
+            {!confirmNew && <button type="button" onClick={() => setConfirmNew(true)} title={t('oneLink')} className="px-1 text-[11px] text-gray-400 underline hover:text-gray-700">{t('createNewLinkDots')}</button>}
           </div>
+        )}
+        {confirmNew && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+            <span>{t('newLinkWarning')}</span>
+            <button type="button" onClick={newLink} disabled={busy !== null} className={btn}>{busy === 'token' ? t('creating') : t('createNewLink')}</button>
+            <button type="button" onClick={() => setConfirmNew(false)} className={btn}>{t('cancel')}</button>
+          </div>
+        )}
 
-          {tab === 'answers' && (
-            <div className="space-y-3">
-              <div className="divide-y divide-gray-100 rounded-2xl border border-gray-200 px-3">
-                <SettingSwitch on={enabled} onChange={setEnabled} label={t('acceptAnswers')} help={t('acceptAnswersHelp')} />
+        <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3 border-t border-gray-100 pt-3">
+          <div className="min-w-[16rem] flex-1">
+            <SettingSwitch on={enabled} onChange={setEnabled} label={t('acceptAnswers')} help={t('acceptAnswersHelp')} />
+          </div>
+          <label className="text-xs text-gray-600">
+            {t('answerBy')}
+            <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
+          </label>
+          <label className="text-xs text-gray-600" title={t('canSwitchLanguage')}>
+            {t('pageLanguage')}
+            <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
+              {LANGS.map((l) => (
+                <option key={l} value={l}>{LANG_NAME[l]}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {error && <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+        {!hasContactEmail && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{t('noContactEmail')}</p>}
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        {/* The guest page as an outline, in the order guests see it. */}
+        <nav aria-label={t('pageTitle')} className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm lg:sticky lg:top-4">
+          <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('outlineGuestPage')}</p>
+          <ul className="space-y-0.5">
+            {outlineRow('top')}
+            {order.map((k) => (
+              <Fragment key={k}>
+                {outlineRow(k, { movable: true })}
+                {k === 'hotels' && outlineRow('map', { sub: true })}
+              </Fragment>
+            ))}
+          </ul>
+          <p className="mt-3 px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('outlineEventDays')}</p>
+          <ul>{outlineRow('day')}</ul>
+        </nav>
+
+        <div className="min-w-0 space-y-3">
+          {item === 'form' && (
+            <section className={card}>
+              {heading(t('answerFormTitle'), t('answerFormHelp'))}
+              <div className="divide-y divide-gray-100">
                 <SettingSwitch on={answerOthers} onChange={setAnswerOthers} label={t('allowAnswerForOthers')} help={t('allowAnswerForOthersHelp')} />
                 <SettingSwitch on={plusOne} onChange={setPlusOne} label={t('allowPlusOne')} help={t('allowPlusOneHelp')} />
               </div>
-              <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-                <label className="text-xs text-gray-600">
-                  {t('answerBy')}
-                  <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={input + ' mt-1 block'} />
-                </label>
-                <label className="text-xs text-gray-600" title={t('canSwitchLanguage')}>
-                  {t('pageLanguage')}
-                  <select value={defaultLang} onChange={(e) => setDefaultLang(e.target.value as Lang)} className={input + ' mt-1 block'}>
-                    {LANGS.map((l) => (
-                      <option key={l} value={l}>{LANG_NAME[l]}</option>
-                    ))}
-                  </select>
+              <div className="mt-4 space-y-3 border-t border-gray-100 pt-4">
+                <p className="text-sm font-medium text-gray-900">{t('childrenCompanions')}</p>
+                <fieldset className="flex flex-wrap items-center gap-2">
+                  <legend className="mb-1 text-xs text-gray-600" title={t('ageBandsHelp')}>{t('ageBandsLabel')}</legend>
+                  {(['baby', 'child', 'teen'] as const).map((b) => {
+                    const on = ageBands.includes(b)
+                    return (
+                      <button key={b} type="button" aria-pressed={on} onClick={() => setAgeBands(on ? ageBands.filter((x) => x !== b) : [...ageBands, b])} className={toggleCls(on)}>
+                        {on && '✓ '}{t(`ageBand_${b}`)}
+                      </button>
+                    )
+                  })}
+                </fieldset>
+                <label className="block text-xs text-gray-600" title={t('companionNoteHelp')}>
+                  {t('companionNoteLabel')}
+                  <textarea value={companionNote} onChange={(e) => setCompanionNote(e.target.value)} maxLength={500} rows={2} placeholder={t('companionNotePlaceholder')} className={input + ' mt-1 block w-full'} />
                 </label>
               </div>
-              <details className="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
-                <summary className="cursor-pointer select-none font-medium text-gray-700">
-                  {t('childrenCompanions')}{' '}
-                  <span className="font-normal text-gray-400">· {ageBands.length > 0 ? ageBands.map((b) => t(`ageBand_${b}`)).join(', ') : t('noAgeQuestion')}</span>
-                </summary>
-                <div className="mt-2 space-y-2">
-                  <fieldset className="flex flex-wrap items-center gap-2">
-                    <legend className="mb-1 text-xs font-medium text-gray-700" title={t('ageBandsHelp')}>{t('ageBandsLabel')}</legend>
-                    {(['baby', 'child', 'teen'] as const).map((b) => {
-                      const on = ageBands.includes(b)
-                      return (
-                        <button key={b} type="button" aria-pressed={on} onClick={() => setAgeBands(on ? ageBands.filter((x) => x !== b) : [...ageBands, b])} className={toggleCls(on)}>
-                          {on && '✓ '}{t(`ageBand_${b}`)}
-                        </button>
-                      )
-                    })}
-                  </fieldset>
-                  <label className="block text-xs font-medium text-gray-700" title={t('companionNoteHelp')}>
-                    {t('companionNoteLabel')}
-                    <textarea value={companionNote} onChange={(e) => setCompanionNote(e.target.value)} maxLength={500} rows={2} placeholder={t('companionNotePlaceholder')} className={input + ' mt-1 block w-full'} />
-                  </label>
-                </div>
-              </details>
-            </div>
+            </section>
           )}
 
-          {tab === 'day' && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                {(['wedding', 'all', 'off'] as const).map((m) => (
-                  <button key={m} type="button" aria-pressed={dayOfMode === m} onClick={() => setDayOfMode(m)} className={toggleCls(dayOfMode === m)}>
-                    {dayOfMode === m && '✓ '}{td(`mode_${m}`)}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-gray-400">{td('modeHelp', { tz: timezone })}</p>
-              {dayOfMode !== 'off' && (
+          {item === 'day' && (
+            <section className={card}>
+              {heading(td('sectionTitle'), t('dayOfHelp'))}
+              <div className="space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" role="switch" aria-checked={seatOn} onClick={() => setSeatOn(!seatOn)} className={toggleCls(seatOn)} title={seatOn && seatTime ? td('seatFinderHelp', { time: seatTime }) : td('seatFinderOffHelp')}>
-                    {seatOn && '✓ '}{td('seatFinderToggle')}
-                  </button>
-                  {seatOn && (
-                    <label className="flex items-center gap-2 text-xs text-gray-600">
-                      {td('seatFinderFrom')}
-                      <input type="time" value={seatTime} onChange={(e) => setSeatTime(e.target.value)} className={input} />
-                    </label>
-                  )}
+                  {(['wedding', 'all', 'off'] as const).map((m) => (
+                    <button key={m} type="button" aria-pressed={dayOfMode === m} onClick={() => setDayOfMode(m)} className={toggleCls(dayOfMode === m)}>
+                      {dayOfMode === m && '✓ '}{td(`mode_${m}`)}
+                    </button>
+                  ))}
                 </div>
-              )}
-              {dayOfMode !== 'off' && (
-                <details className="text-xs text-gray-600">
-                  <summary className="cursor-pointer select-none font-medium text-gray-700">
-                    {td('itemsTitle')} <span className="font-normal text-gray-400">· {td('itemsCount', { count: blocks.filter((b) => b.guest_visible).length })}</span>
-                  </summary>
-                  <p className="mb-2 mt-1 text-[11px] text-gray-500">{td('itemsHelp')}</p>
-                  <DayOfItemsEditor projectId={projectId} days={days} blocks={blocks} onBlocks={setBlocks} readOnly={readOnly} />
-                </details>
-              )}
-              <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                <Link href={`/planner/projects/${projectId}/live`} className="text-brand-700 underline underline-offset-2 hover:text-brand-900">{td('openLive')}</Link>
-                {cfg && eventDate && (
-                  <a href={`${rsvpPath(cfg.token)}?preview=1&at=${eventDate}T16:00`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline underline-offset-2 hover:text-brand-900">
-                    {td('previewDay')} ↗
-                  </a>
+                <p className="text-[11px] text-gray-400">{td('modeHelp', { tz: timezone })}</p>
+                {dayOfMode !== 'off' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" role="switch" aria-checked={seatOn} onClick={() => setSeatOn(!seatOn)} className={toggleCls(seatOn)} title={seatOn && seatTime ? td('seatFinderHelp', { time: seatTime }) : td('seatFinderOffHelp')}>
+                      {seatOn && '✓ '}{td('seatFinderToggle')}
+                    </button>
+                    {seatOn && (
+                      <label className="flex items-center gap-2 text-xs text-gray-600">
+                        {td('seatFinderFrom')}
+                        <input type="time" value={seatTime} onChange={(e) => setSeatTime(e.target.value)} className={input} />
+                      </label>
+                    )}
+                  </div>
                 )}
-              </p>
-            </div>
+                {dayOfMode !== 'off' && (
+                  <div className="border-t border-gray-100 pt-4">
+                    <p className="text-sm font-medium text-gray-900">
+                      {td('itemsTitle')} <span className="font-normal text-gray-400">· {td('itemsCount', { count: blocks.filter((b) => b.guest_visible).length })}</span>
+                    </p>
+                    <p className="mb-2 mt-1 text-[11px] text-gray-500">{td('itemsHelp')}</p>
+                    <DayOfItemsEditor projectId={projectId} days={days} blocks={blocks} onBlocks={setBlocks} readOnly={readOnly} />
+                  </div>
+                )}
+                <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  <Link href={`/planner/projects/${projectId}/live`} className="text-brand-700 underline underline-offset-2 hover:text-brand-900">{td('openLive')}</Link>
+                  {cfg && eventDate && (
+                    <a href={`${rsvpPath(cfg.token)}?preview=1&at=${eventDate}T16:00`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline underline-offset-2 hover:text-brand-900">
+                      {td('previewDay')} ↗
+                    </a>
+                  )}
+                </p>
+              </div>
+            </section>
           )}
 
-          {/* Settings from every tab are saved together; the bar shows only when something changed. */}
-          {dirty && (
-            <div className="sticky bottom-2 z-10 flex flex-wrap items-center gap-3 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 shadow-sm backdrop-blur">
-              <span className="text-xs text-amber-800">{t('unsaved')}</span>
-              <span className="flex-1" />
-              <button type="button" onClick={save} disabled={busy !== null} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{busy === 'save' ? t('saving') : t('save')}</button>
-            </div>
-          )}
-
-          {tab === 'page' && (
-            <RsvpContentEditor
-              projectId={projectId}
-              teamId={teamId}
-              origin={origin}
-              cfg={cfg}
-              onCfg={setCfg}
-              onDirty={setContentDirty}
-              welcome={welcome}
-              onWelcome={setWelcome}
-              onSaveWelcome={() => savePageSetting({ welcome_message: welcome.trim() || null })}
-              order={order}
-              onMove={(k, dir) => savePageSetting({ section_order: moveSection(order, k, dir) })}
-              onGoTab={setTab}
-              initialPhotos={initialPhotos}
-              initialHotels={initialHotels}
-              initialEvents={initialEvents}
-              eventDate={eventDate}
-              initialUrls={initialUrls}
-              coupleNames={coupleNames}
-              venueName={venueName}
-            />
-          )}
+          <RsvpContentEditor
+            projectId={projectId}
+            teamId={teamId}
+            origin={origin}
+            cfg={cfg}
+            onCfg={setCfg}
+            onDirty={setContentDirty}
+            onSectionDirty={setSecDirty}
+            welcome={welcome}
+            onWelcome={setWelcome}
+            onSaveWelcome={() => savePageSetting({ welcome_message: welcome.trim() || null })}
+            selected={item}
+            onGoTab={setItem}
+            initialPhotos={initialPhotos}
+            initialHotels={initialHotels}
+            initialEvents={initialEvents}
+            eventDate={eventDate}
+            initialUrls={initialUrls}
+            coupleNames={coupleNames}
+            venueName={venueName}
+          />
+        </div>
       </div>
-    </section>
+
+      {/* Link, answer-form and day-of settings save together; the bar shows only when one of them changed. */}
+      {dirty && (
+        <div className="sticky bottom-3 z-10 mx-auto flex max-w-xl flex-wrap items-center gap-3 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 shadow-sm backdrop-blur">
+          <span className="text-xs text-amber-800">{t('unsaved')}</span>
+          <span className="flex-1" />
+          <button type="button" onClick={save} disabled={busy !== null} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">{busy === 'save' ? t('saving') : t('save')}</button>
+        </div>
+      )}
+    </div>
   )
 }

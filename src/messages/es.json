@@ -185,11 +185,14 @@
     "myProjects": "Mis proyectos",
     "noProjectsYet": "Todavía no hay proyectos.",
     "noPublicProjectsFromTeammates": "No hay proyectos públicos de tus compañeros.",
-    "mine": "Míos",
+    "mine": "Tus proyectos",
     "teamProjects": "Proyectos del equipo",
     "teammatesPrivateProjects": "Proyectos privados de tus compañeros",
     "payments": "Pagos",
-    "visibleAsRole": "Los ves por ser {role}. No se muestran a los miembros normales."
+    "visibleAsRole": "Los ves por ser {role}. No se muestran a los miembros normales.",
+    "projectsTitle": "Proyectos",
+    "allPaymentsTitle": "Pagos",
+    "backHome": "Inicio"
   },
   "Payments": {
     "paidOn": "Pagado el {date}",
@@ -1223,7 +1226,14 @@
     "acceptAnswersHelp": "Desactivado: la página se abre, pero el formulario está cerrado.",
     "allowAnswerForOthersHelp": "Un invitado puede responder también por personas de la lista, p. ej. su pareja.",
     "allowPlusOneHelp": "Un invitado puede añadir acompañantes que no están en la lista; llegan marcados «Por revisar».",
-    "pageTitle": "Página RSVP"
+    "pageTitle": "Página RSVP",
+    "outlineGuestPage": "Página de invitados, de arriba abajo",
+    "outlineEventDays": "Los días del evento",
+    "outlineTop": "Portada y bienvenida",
+    "outlineDayOf": "Vista del día",
+    "answerFormTitle": "Formulario de respuesta",
+    "answerFormHelp": "Lo que pueden hacer los invitados al responder.",
+    "dayOfHelp": "El día de la boda el enlace muestra el horario y el buscador de asiento en lugar del formulario."
   },
   "Pay": {
     "readFromPdf": "leído del PDF",
@@ -2872,7 +2882,9 @@
     "upcomingPayments": "Próximos pagos",
     "noPaymentsDue": "No hay pagos pendientes.",
     "openCalendar": "Abrir el calendario →",
-    "openLiveDay": "Día en directo"
+    "openLiveDay": "Día en directo",
+    "seeMore": "Ver más",
+    "seeAllCount": "Ver los {count}"
   },
   "Inspo": {
     "title": "Inspiración",
@@ -2933,7 +2945,33 @@
     "create": "Crear",
     "cancel": "Cancelar",
     "nameRequired": "Escribe un nombre.",
-    "alreadyExists": "Ya tienes un proveedor con ese nombre."
+    "alreadyExists": "Ya tienes un proveedor con ese nombre.",
+    "search": "Buscar proveedores",
+    "all": "Todos",
+    "noMatches": "Ningún proveedor coincide.",
+    "nextWedding": "Próxima: {date}",
+    "vendorCount": "{count, plural, one {# proveedor} other {# proveedores}}",
+    "edit": "Editar",
+    "save": "Guardar",
+    "colour": "Color",
+    "fromAccount": "Los datos vienen de la cuenta de Venuria del proveedor.",
+    "noContact": "Aún no hay datos de contacto.",
+    "addContact": "Añadir datos de contacto",
+    "weddingsTitle": "Bodas",
+    "addToWedding": "Añadir a una boda",
+    "pickWedding": "Elige una boda",
+    "add": "Añadir",
+    "takeOff": "Quitar de esta boda",
+    "linkedVia": "En esta boda por pagos o el cronograma",
+    "upload": "Subir PDF o imagen",
+    "docName": "Nombre del documento",
+    "docType": "Tipo",
+    "uploading": "Subiendo…",
+    "uploadType": "Solo archivos PDF, JPG, PNG o WebP.",
+    "uploadTooBig": "Los archivos pueden ocupar hasta 10 MB.",
+    "noDocsYet": "Aún no hay documentos. Sube una tarifa, un contrato o una foto para reutilizarlos en cada boda.",
+    "addDocsTo": "Añadir documentos a esta boda",
+    "docsLeadsOnly": "Los documentos los gestionan los Leads y el Manager."
   },
   "ProjectNav": {
     "overview": "Resumen",
@@ -2956,7 +2994,9 @@
     "viewRundown": "Guion del día",
     "viewLive": "Día en directo",
     "viewPayments": "Pagos",
-    "viewBudget": "Presupuesto"
+    "viewBudget": "Presupuesto",
+    "collapse": "Contraer barra lateral",
+    "expand": "Expandir barra lateral"
   },
   "ProjectSettings": {
     "title": "Ajustes del proyecto",

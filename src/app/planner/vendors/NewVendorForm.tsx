@@ -43,7 +43,7 @@ export default function NewVendorForm({ teamId, categories }: { teamId: string; 
         notes: null,
         category_id: categoryId || null,
       })
-      router.push(`/planner/vendors/${v.id}`)
+      router.push(`/planner/vendors/${v.id}?new=1`)
     } catch (err) {
       const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: string }).code : undefined
       setError(code === '23505' ? t('alreadyExists') : t('couldNotSave'))

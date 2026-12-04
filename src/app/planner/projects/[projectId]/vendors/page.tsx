@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
@@ -20,18 +21,34 @@ export default async function ProjectVendorsPage({ params }: { params: Promise<{
   if (!ctx) notFound()
   if ((await getProjectAccessCached(projectId)) !== 'edit') redirect(`/planner/projects/${projectId}`)
 
-  const [{ data: project }, { data: vendorOptions }, { data: vendorRows }, d] = await Promise.all([
+  const [{ data: project }, { data: vendorOptions }, { data: vendorRows }, d, { data: links }, { data: teamVendors }] = await Promise.all([
     supabase.from('projects').select('id, event_date').eq('id', projectId).maybeSingle(),
     supabase.from('rental_companies').select('id, name').eq('is_vendor', true).order('name'),
     supabase.from('project_vendors').select('rental_company_id').eq('project_id', projectId),
     loadPaymentsData(supabase, projectId, ctx),
+    supabase.rpc('team_vendor_links'),
+    supabase.from('team_vendors').select('id, name, colour').eq('team_id', ctx.team.id).order('name'),
   ])
+  const onThis = new Set(((links ?? []) as { vendor_id: string; project_id: string }[]).filter((l) => l.project_id === projectId).map((l) => l.vendor_id))
+  const teamOnProject = ((teamVendors ?? []) as { id: string; name: string; colour: string }[]).filter((v) => onThis.has(v.id))
   if (!project) notFound()
 
   return (
     <main className="px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
+        {teamOnProject.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {teamOnProject.map((v) => (
+              <li key={v.id}>
+                <Link href={`/planner/vendors/${v.id}`} className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 hover:border-brand-200 hover:text-gray-900">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: v.colour }} aria-hidden />
+                  {v.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         <ProjectVendors
           projectId={projectId}
           teamId={ctx.team.id}

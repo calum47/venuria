@@ -52,7 +52,7 @@ export default async function RsvpPage({ params }: { params: Promise<{ projectId
   return (
     <main className="px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
-        <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
+        <h1 className="font-serif text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
         {readOnly && <ViewOnlyBanner />}
         <RsvpPageApp
           projectId={projectId}

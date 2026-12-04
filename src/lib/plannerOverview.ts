@@ -102,9 +102,9 @@ export async function loadOverview(
     canAssign && typeof assigneeParam === 'string' && (teammates ?? []).some((t) => t.id === assigneeParam) ? assigneeParam : ''
   const rows = assigneeFilter ? allRows.filter((r) => r.assignees.some((a) => a.id === assigneeFilter)) : allRows
 
-  // Payments are only readable on projects you can edit (RLS). The Manager edits every project of the team,
-  // so their payments always cover all of them, whatever the assignee filter shows; others follow the filter.
-  const paymentProjects = (ctx.planner.role === 'manager' ? allRows : rows).filter((r) => r.access === 'edit')
+  // Payments are only readable on projects you can edit (RLS). The assignee filter narrows the project lists only:
+  // payments, the timeline and "Needs attention" always cover every project you can see.
+  const paymentProjects = allRows.filter((r) => r.access === 'edit')
   const titleById = new Map(paymentProjects.map((r) => [r.id, projectTitle(r.coupleNames, r.venueName)]))
   const payments: OverviewPayment[] = (paymentRows ?? [])
     .filter((p) => titleById.has(p.project_id))
@@ -122,7 +122,7 @@ export async function loadOverview(
   const openTasks: OpenTask[] = (taskRows ?? []).map((t) => ({ projectId: t.project_id as string, assigneeId: t.assignee_id as string, dueDate: (t.due_date as string | null) ?? null }))
 
   // Per-project numbers shown on the cards. Guests are counted (not downloaded) for upcoming projects only.
-  const upcoming = rows.filter((r) => r.event_date === null || daysUntil(r.event_date, today) >= 0).slice(0, STATS_LIMIT)
+  const upcoming = [...allRows].filter((r) => r.event_date === null || daysUntil(r.event_date, today) >= 0).sort(byDate).slice(0, STATS_LIMIT)
   // One paged read of three small columns for all upcoming projects, instead of three count queries per project
   // (up to 120 requests before). Pages of 1000 rows: the API's row cap.
   const guestCounts = new Map<string, { guests: number; attending: number; toReview: number }>()
@@ -155,7 +155,7 @@ export async function loadOverview(
   // A project with no guests yet still shows "0 / 0" the way the per-project counts did.
   for (const r of upcoming) if (!guestCounts.has(r.id)) guestCounts.set(r.id, { guests: 0, attending: 0, toReview: 0 })
 
-  for (const r of rows) {
+  for (const r of allRows) {
     const g = guestCounts.get(r.id)
     const mineP = payments.filter((p) => p.projectId === r.id && !p.paid_at)
     const stats: ProjectStats = {

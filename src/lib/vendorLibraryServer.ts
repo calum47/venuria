@@ -115,3 +115,18 @@ export async function signLibraryUrl(path: string): Promise<string | null> {
   const { data } = await createAdminClient().storage.from(BUCKET).createSignedUrl(path, 120)
   return data?.signedUrl ?? null
 }
+
+/** A signed upload slot in a vendor's library folder (the file goes straight from the browser to storage). */
+export async function signLibraryUpload(teamId: string, vendorId: string, ext: string): Promise<{ path: string; token: string } | null> {
+  const path = `${teamId}/library/${vendorId}/${crypto.randomUUID()}.${ext}`
+  const { data, error } = await createAdminClient().storage.from(BUCKET).createSignedUploadUrl(path)
+  return error || !data ? null : { path, token: data.token }
+}
+
+/** Size of an uploaded library file, read from storage (never trusted from the browser). */
+export async function libraryObjectSize(path: string): Promise<number | null> {
+  const slash = path.lastIndexOf('/')
+  const { data } = await createAdminClient().storage.from(BUCKET).list(path.slice(0, slash), { search: path.slice(slash + 1), limit: 1 })
+  const size = (data?.[0]?.metadata as { size?: number } | undefined)?.size
+  return typeof size === 'number' ? size : null
+}

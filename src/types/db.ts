@@ -472,6 +472,14 @@ export type DbStockOrder = {
 
 // Migration 019 — Timetable & Run-Down
 
+/** A team vendor put on a project by hand from the vendor's page (migration 094). */
+export type DbProjectTeamVendor = {
+  project_id: string
+  vendor_id: string
+  added_by: string | null
+  added_at: string
+}
+
 export type DbTeamVendor = {
   id: string
   team_id: string

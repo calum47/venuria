@@ -1,58 +1,66 @@
 'use client'
 
-import Link from 'next/link'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { formatBytes } from '@/lib/payments'
+import { formatBytes, PROJECT_DOC_KINDS } from '@/lib/payments'
 import { FileIcon } from '@/components/ui/icons'
-import { addLibraryDocsToProjects, deleteLibraryDoc, openLibraryDoc, setLibraryAutoAdd } from '../actions'
+import { supabase } from '@/lib/supabase/client'
+import { deleteLibraryDoc, finishLibraryUpload, openLibraryDoc, setLibraryAutoAdd, startLibraryUpload } from '../actions'
 
 export type LibraryDocView = { id: string; label: string; kind: string; sizeBytes: number; autoAdd: boolean }
-export type LibraryProject = { id: string; title: string; date: string | null; dateLabel: string | null; has: string[]; upcoming: boolean }
 
-const card = 'rounded-2xl border border-gray-200 bg-white p-4'
+const BUCKET = 'project-documents'
+const field = 'rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900'
 
-export default function VendorDocs({ docs, projects }: { docs: LibraryDocView[]; projects: LibraryProject[] }) {
+/** The vendor's standard documents (Leads and Managers): upload a PDF or image, open, auto-add to new weddings, remove. */
+export default function VendorDocs({ vendorId, docs }: { vendorId: string; docs: LibraryDocView[] }) {
   const t = useTranslations('VendorLibrary')
   const tPay = useTranslations('Pay')
   const router = useRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [picked, setPicked] = useState<Set<string>>(new Set()) // `${projectId}|${docId}`
+  const [file, setFile] = useState<File | null>(null)
+  const [label, setLabel] = useState('')
+  const [kind, setKind] = useState('other')
+  const [uploading, setUploading] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
 
-  const run = (fn: () => Promise<{ error?: string; added?: number } | void>) =>
+  const run = (fn: () => Promise<{ error: string } | { success: true } | void>) =>
     start(async () => {
       setError(null)
-      setNotice(null)
       const r = await fn()
       if (r && 'error' in r && r.error) setError(r.error)
       else router.refresh()
     })
 
-  const toggle = (key: string) =>
-    setPicked((cur) => {
-      const next = new Set(cur)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
+  const pick = (f: File | null) => {
+    setError(null)
+    setFile(f)
+    if (f) setLabel(f.name.replace(/\.[^.]+$/, ''))
+  }
 
-  const addPicked = () =>
-    run(async () => {
-      // One call per document so each goes only to the projects it was ticked for.
-      let added = 0
-      for (const doc of docs) {
-        const ids = projects.filter((p) => picked.has(`${p.id}|${doc.id}`)).map((p) => p.id)
-        if (ids.length === 0) continue
-        const r = await addLibraryDocsToProjects([doc.id], ids)
-        if ('error' in r) return r
-        added += r.added ?? 0
-      }
-      setPicked(new Set())
-      setNotice(t('addedCount', { count: added }))
-    })
+  const upload = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!file) return
+    setUploading(true)
+    setError(null)
+    try {
+      const slot = await startLibraryUpload(vendorId, file.type, file.size)
+      if ('error' in slot) return setError(slot.error)
+      const { error: upErr } = await supabase.storage.from(BUCKET).uploadToSignedUrl(slot.path, slot.token, file, { contentType: file.type })
+      if (upErr) return setError(t('couldNotSave'))
+      const r = await finishLibraryUpload(vendorId, slot.path, label, kind)
+      if ('error' in r) return setError(r.error)
+      setFile(null)
+      setLabel('')
+      setKind('other')
+      if (input.current) input.current.value = ''
+      router.refresh()
+    } finally {
+      setUploading(false)
+    }
+  }
 
   const open = (id: string) =>
     run(async () => {
@@ -61,90 +69,64 @@ export default function VendorDocs({ docs, projects }: { docs: LibraryDocView[];
       window.open(r.url, '_blank', 'noopener')
     })
 
-  const groups = [
-    { key: 'upcoming', title: t('upcoming'), items: projects.filter((p) => p.upcoming) },
-    { key: 'past', title: t('past'), items: projects.filter((p) => !p.upcoming) },
-  ].filter((g) => g.items.length > 0)
-
   return (
-    <div className="space-y-5">
-      {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">{notice}</p>}
+    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-serif text-xl font-semibold text-gray-900">{t('documents')}</h2>
+        <label className="cursor-pointer rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm text-brand-800 hover:bg-brand-100">
+          + {t('upload')}
+          <input ref={input} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
+        </label>
+      </div>
 
-      <section className={card}>
-        <h2 className="font-serif text-xl text-gray-900">{t('documents')}</h2>
-        {docs.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">{t('noDocs')}</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-gray-100">
-            {docs.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50"><FileIcon className="h-4 w-4 text-brand-600" /></span>
-                <div className="min-w-0 flex-1">
-                  <button onClick={() => open(d.id)} disabled={pending} className="truncate text-left font-medium text-gray-900 hover:text-brand-600 hover:underline">{d.label}</button>
-                  <p className="text-xs text-gray-500">{tPay(`docKind_${d.kind}` as 'docKind_other')} · {formatBytes(d.sizeBytes)}</p>
-                </div>
-                <label className="flex items-center gap-1.5 text-xs text-gray-600">
-                  <input type="checkbox" checked={d.autoAdd} disabled={pending} onChange={() => run(() => setLibraryAutoAdd(d.id, !d.autoAdd))} />
-                  {t('autoAdd')}
-                </label>
-                <button
-                  onClick={() => { if (window.confirm(t('confirmDelete', { label: d.label }))) run(() => deleteLibraryDoc(d.id)) }}
-                  disabled={pending}
-                  className="text-xs text-red-600 hover:underline"
-                >
-                  {t('remove')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {file && (
+        <form onSubmit={upload} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
+          <label className="min-w-0 flex-1 text-xs text-gray-500">
+            {t('docName')}
+            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} required className={`${field} mt-1 w-full`} />
+          </label>
+          <label className="text-xs text-gray-500">
+            {t('docType')}
+            <select value={kind} onChange={(e) => setKind(e.target.value)} className={`${field} mt-1 block`}>
+              {PROJECT_DOC_KINDS.map((k) => <option key={k} value={k}>{tPay(`docKind_${k}` as 'docKind_other')}</option>)}
+            </select>
+          </label>
+          <button disabled={uploading || !label.trim()} className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">
+            {uploading ? t('uploading') : t('save')}
+          </button>
+          <button type="button" onClick={() => { pick(null); if (input.current) input.current.value = '' }} className="px-1 py-1.5 text-sm text-gray-500 hover:text-gray-900">{t('cancel')}</button>
+          <p className="w-full truncate text-xs text-gray-400">{file.name} · {formatBytes(file.size)}</p>
+        </form>
+      )}
 
-      <section className={card}>
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-serif text-xl text-gray-900">{t('projects')}</h2>
-          {picked.size > 0 && (
-            <button onClick={addPicked} disabled={pending} className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50">
-              {t('addSelected', { count: picked.size })}
-            </button>
-          )}
-        </div>
-        {projects.length === 0 && <p className="mt-2 text-sm text-gray-500">{t('noProjects')}</p>}
-        {groups.map((g) => (
-          <div key={g.key} className="mt-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{g.title}</p>
-            <ul className="mt-1 divide-y divide-gray-100">
-              {g.items.map((p) => (
-                <li key={p.id} className="py-2.5 text-sm">
-                  <div className="flex items-baseline gap-2">
-                    <Link href={`/planner/projects/${p.id}`} className="font-medium text-gray-900 hover:text-brand-600 hover:underline">{p.title}</Link>
-                    {p.dateLabel && <span className="text-xs text-gray-500">{p.dateLabel}</span>}
-                  </div>
-                  {docs.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-                      {docs.map((d) => {
-                        const there = p.has.includes(d.id)
-                        return (
-                          <label key={d.id} className={`flex items-center gap-1.5 text-xs ${there ? 'text-gray-400' : 'text-gray-700'}`}>
-                            <input
-                              type="checkbox"
-                              checked={there || picked.has(`${p.id}|${d.id}`)}
-                              disabled={there || pending}
-                              onChange={() => toggle(`${p.id}|${d.id}`)}
-                            />
-                            {d.label}{there ? ` · ${t('alreadyAdded')}` : ''}
-                          </label>
-                        )
-                      })}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-    </div>
+      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+
+      {docs.length === 0 ? (
+        !file && <p className="mt-3 text-sm text-gray-400">{t('noDocsYet')}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-gray-100">
+          {docs.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50"><FileIcon className="h-4 w-4 text-brand-600" /></span>
+              <div className="min-w-0 flex-1">
+                <button onClick={() => open(d.id)} disabled={pending} className="max-w-full truncate text-left font-medium text-gray-900 hover:text-brand-600 hover:underline">{d.label}</button>
+                <p className="text-xs text-gray-500">{tPay(`docKind_${d.kind}` as 'docKind_other')} · {formatBytes(d.sizeBytes)}</p>
+              </div>
+              <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                <input type="checkbox" checked={d.autoAdd} disabled={pending} onChange={() => run(() => setLibraryAutoAdd(d.id, !d.autoAdd))} />
+                {t('autoAdd')}
+              </label>
+              <button
+                onClick={() => { if (window.confirm(t('confirmDelete', { label: d.label }))) run(() => deleteLibraryDoc(d.id)) }}
+                disabled={pending}
+                className="text-xs text-red-600 hover:underline"
+              >
+                {t('remove')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

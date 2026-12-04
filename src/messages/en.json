@@ -185,11 +185,14 @@
     "myProjects": "My projects",
     "noProjectsYet": "No projects yet.",
     "noPublicProjectsFromTeammates": "No public projects from teammates.",
-    "mine": "Mine",
+    "mine": "Your projects",
     "teamProjects": "Team projects",
     "teammatesPrivateProjects": "Teammates’ private projects",
     "payments": "Payments",
-    "visibleAsRole": "Visible to you as {role}. Not shown to regular members."
+    "visibleAsRole": "Visible to you as {role}. Not shown to regular members.",
+    "projectsTitle": "Projects",
+    "allPaymentsTitle": "Payments",
+    "backHome": "Home"
   },
   "Payments": {
     "paidOn": "Paid {date}",
@@ -1223,7 +1226,14 @@
     "acceptAnswersHelp": "Off: the page still opens, but the form is closed.",
     "allowAnswerForOthersHelp": "A guest can also answer for people already on the list, e.g. a partner.",
     "allowPlusOneHelp": "A guest can add companions who are not on the list; they arrive marked “To review”.",
-    "pageTitle": "RSVP page"
+    "pageTitle": "RSVP page",
+    "outlineGuestPage": "Guest page, top to bottom",
+    "outlineEventDays": "On event days",
+    "outlineTop": "Cover & welcome",
+    "outlineDayOf": "Day-of view",
+    "answerFormTitle": "Answer form",
+    "answerFormHelp": "What guests can do when they answer.",
+    "dayOfHelp": "On the wedding day the link shows the schedule and seat finder instead of the form."
   },
   "Pay": {
     "readFromPdf": "read from the PDF",
@@ -2872,7 +2882,9 @@
     "upcomingPayments": "Upcoming payments",
     "noPaymentsDue": "No payments to pay.",
     "openCalendar": "Open the calendar →",
-    "openLiveDay": "Live day"
+    "openLiveDay": "Live day",
+    "seeMore": "See more",
+    "seeAllCount": "See all {count}"
   },
   "Inspo": {
     "title": "Inspo Board",
@@ -2933,7 +2945,33 @@
     "create": "Create",
     "cancel": "Cancel",
     "nameRequired": "Enter a name.",
-    "alreadyExists": "You already have a vendor with that name."
+    "alreadyExists": "You already have a vendor with that name.",
+    "search": "Search vendors",
+    "all": "All",
+    "noMatches": "No vendors match.",
+    "nextWedding": "Next: {date}",
+    "vendorCount": "{count, plural, one {# vendor} other {# vendors}}",
+    "edit": "Edit",
+    "save": "Save",
+    "colour": "Colour",
+    "fromAccount": "Details come from this vendor's own Venuria account.",
+    "noContact": "No contact details yet.",
+    "addContact": "Add contact details",
+    "weddingsTitle": "Weddings",
+    "addToWedding": "Add to a wedding",
+    "pickWedding": "Choose a wedding",
+    "add": "Add",
+    "takeOff": "Remove from this wedding",
+    "linkedVia": "On this wedding through payments or the timetable",
+    "upload": "Upload PDF or image",
+    "docName": "Document name",
+    "docType": "Type",
+    "uploading": "Uploading…",
+    "uploadType": "Only PDF, JPG, PNG or WebP files.",
+    "uploadTooBig": "Files can be up to 10 MB.",
+    "noDocsYet": "No documents yet. Upload a price list, contract or photo to reuse on every wedding.",
+    "addDocsTo": "Add documents to this wedding",
+    "docsLeadsOnly": "Documents are managed by Leads and the Manager."
   },
   "ProjectNav": {
     "overview": "Overview",
@@ -2956,7 +2994,9 @@
     "viewRundown": "Run-down",
     "viewLive": "Live day",
     "viewPayments": "Payments",
-    "viewBudget": "Budget"
+    "viewBudget": "Budget",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "ProjectSettings": {
     "title": "Project settings",

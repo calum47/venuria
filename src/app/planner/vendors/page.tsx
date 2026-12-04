@@ -1,62 +1,77 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
+import type { Locale } from '@/i18n/config'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
+import { formatDate, todayIso } from '@/lib/projectDates'
 import NewVendorForm from './NewVendorForm'
+import VendorDirectory, { type DirectoryVendor } from './VendorDirectory'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 
-/** Vendor library: every vendor of the team, by category, with how many weddings they have worked on in Venuria. Everyone in the team can look vendors up; the document library on each vendor stays with Managers and Leads. */
+/**
+ * The team's vendors: search, filter by category, one card per vendor (contact at a glance, weddings, next date).
+ * A card opens the vendor's own page. Everyone in the team can use it; documents stay with Managers and Leads.
+ */
 export default async function VendorsPage() {
   const t = await getTranslations('VendorLibrary')
+  const locale = (await getLocale()) as Locale
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
   if (!ctx) redirect('/planner')
 
-  const [{ data: vendorRows }, { data: categoryRows }, { data: links }] = await Promise.all([
+  const [{ data: vendorRows }, { data: categoryRows }, { data: links }, { data: projectRows }] = await Promise.all([
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
     supabase.from('team_categories').select('*').eq('team_id', ctx.team.id).order('sort_order').order('name'),
     supabase.rpc('team_vendor_links'),
+    supabase.from('projects').select('id, event_date'),
   ])
   const vendors = (vendorRows ?? []) as DbTeamVendor[]
   const categories = (categoryRows ?? []) as DbTeamCategory[]
-  const counts = new Map<string, number>()
-  for (const l of (links ?? []) as { vendor_id: string }[]) counts.set(l.vendor_id, (counts.get(l.vendor_id) ?? 0) + 1)
+  const dateOf = new Map((projectRows ?? []).map((p) => [p.id as string, (p.event_date as string | null) ?? null]))
+  const today = todayIso()
 
-  const groups = [
-    ...categories.map((c) => ({ id: c.id, name: c.name, items: vendors.filter((v) => v.category_id === c.id) })),
-    { id: 'none', name: t('uncategorised'), items: vendors.filter((v) => !v.category_id || !categories.some((c) => c.id === v.category_id)) },
-  ].filter((g) => g.items.length > 0)
+  const byVendor = new Map<string, string[]>()
+  for (const l of (links ?? []) as { vendor_id: string; project_id: string }[]) {
+    if (!dateOf.has(l.project_id)) continue
+    byVendor.set(l.vendor_id, [...(byVendor.get(l.vendor_id) ?? []), l.project_id])
+  }
+  const catName = new Map(categories.map((c) => [c.id, c.name]))
+
+  const list: DirectoryVendor[] = vendors.map((v) => {
+    const projects = byVendor.get(v.id) ?? []
+    const next = projects.map((id) => dateOf.get(id)).filter((d): d is string => !!d && d >= today).sort()[0]
+    return {
+      id: v.id,
+      name: v.name,
+      colour: v.colour,
+      categoryId: v.category_id && catName.has(v.category_id) ? v.category_id : null,
+      categoryName: v.category_id ? catName.get(v.category_id) ?? null : null,
+      contactName: v.contact_name,
+      phone: v.phone,
+      email: v.email,
+      instagram: v.instagram,
+      weddings: projects.length,
+      next: next ? formatDate(next, locale) : null,
+    }
+  })
 
   return (
-    <main className="px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-6">
+    <main className="px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{ctx.team.name}</p>
-            <h1 className="mt-1 text-4xl font-semibold tracking-tight text-gray-900">{t('title')}</h1>
+            <h1 className="font-serif text-3xl font-semibold text-gray-900">
+              {t('title')} <span className="font-sans text-base font-normal text-gray-400">{vendors.length}</span>
+            </h1>
           </div>
           <NewVendorForm teamId={ctx.team.id} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
         </div>
-        {groups.length === 0 && <p className="text-sm text-gray-500">{t('empty')}</p>}
-        <div className="grid gap-5 lg:grid-cols-2">
-          {groups.map((g) => (
-            <section key={g.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-              <h2 className="font-serif text-xl text-gray-900">{g.name}</h2>
-              <ul className="mt-2 divide-y divide-gray-100">
-                {g.items.map((v) => (
-                  <li key={v.id}>
-                    <Link href={`/planner/vendors/${v.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-brand-600">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: v.colour }} />
-                      <span className="min-w-0 flex-1 truncate font-medium text-gray-900">{v.name}</span>
-                      <span className="shrink-0 text-xs text-gray-500">{t('weddings', { count: counts.get(v.id) ?? 0 })}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
+        {vendors.length === 0 ? (
+          <p className="rounded-2xl border border-gray-200 bg-white px-5 py-6 text-sm text-gray-500 shadow-sm">{t('empty')}</p>
+        ) : (
+          <VendorDirectory vendors={list} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
+        )}
       </div>
     </main>
   )

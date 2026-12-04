@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Locale } from '@/i18n/config'
 import { getProjectHeader } from '@/lib/projectHeader'
 import { projectTitle } from '@/lib/projectTitle'
 import { countdownLabel, daysUntil, formatDate } from '@/lib/projectDates'
 import ProjectSidebar from '@/components/project/ProjectSidebar'
+import { SIDEBAR_COOKIE } from '@/lib/projectNav'
 
 /**
  * Every project page: one header (names, date, countdown, Export PDF) and the section sidebar, so any section
@@ -23,10 +25,11 @@ export default async function ProjectLayout({ children, params }: { children: Re
   const title = projectTitle(project.coupleNames, venue)
   const days = project.eventDate ? daysUntil(project.eventDate) : null
   const viewOnly = project.access === 'view'
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === 'collapsed'
 
   return (
     <div className="lg:flex">
-      <ProjectSidebar projectId={projectId} viewOnly={viewOnly} />
+      <ProjectSidebar projectId={projectId} viewOnly={viewOnly} initialCollapsed={collapsed} />
       <div className="min-w-0 flex-1">
         <header className="border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
           <div className="mx-auto flex max-w-6xl items-center gap-4 3xl:max-w-[100rem]">

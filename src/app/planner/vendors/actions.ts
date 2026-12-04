@@ -5,11 +5,15 @@ import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { getProjectAccess } from '@/lib/projectAccess'
+import { PROJECT_DOC_KINDS } from '@/lib/payments'
 import {
   LIBRARY_COLUMNS,
   copyIntoLibrary,
   copyLibraryDocsToProject,
+  autoApplyLibraryDocs,
+  libraryObjectSize,
   removeLibraryObject,
+  signLibraryUpload,
   signLibraryUrl,
   type LibraryDoc,
 } from '@/lib/vendorLibraryServer'
@@ -129,4 +133,79 @@ export async function openLibraryDoc(docId: string): Promise<{ url: string } | {
   const { data } = await c.supabase.from('team_vendor_documents').select('storage_path').eq('id', docId).maybeSingle()
   const url = data ? await signLibraryUrl(data.storage_path as string) : null
   return url ? { url } : { error: t('docNotFound') }
+}
+
+// ── Upload straight to a vendor's library ───────────────────────────────────
+
+const UPLOAD_TYPES: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+const MAX_BYTES = 10 * 1024 * 1024
+
+/** Step 1: a signed upload slot for one PDF or image (the bucket allows PDF, JPG, PNG, WebP up to 10 MB). */
+export async function startLibraryUpload(vendorId: string, mime: string, size: number): Promise<{ path: string; token: string } | { error: string }> {
+  const t = await getTranslations('VendorLibrary')
+  const c = await libraryContext()
+  if (!c) return { error: t('notAllowed') }
+  const ext = UPLOAD_TYPES[mime]
+  if (!ext) return { error: t('uploadType') }
+  if (size > MAX_BYTES) return { error: t('uploadTooBig') }
+  const { data: vendor } = await c.supabase.from('team_vendors').select('id').eq('id', vendorId).eq('team_id', c.ctx.team.id).maybeSingle()
+  if (!vendor) return { error: t('notAllowed') }
+  const slot = await signLibraryUpload(c.ctx.team.id, vendorId, ext)
+  return slot ?? { error: t('couldNotSave') }
+}
+
+/** Step 2: after the browser uploaded the file, save it as a library document. */
+export async function finishLibraryUpload(vendorId: string, path: string, label: string, kind: string): Promise<Result> {
+  const t = await getTranslations('VendorLibrary')
+  const c = await libraryContext()
+  if (!c) return { error: t('notAllowed') }
+  const prefix = `${c.ctx.team.id}/library/${vendorId}/`
+  if (!path.startsWith(prefix) || path.slice(prefix.length).includes('/')) return { error: t('notAllowed') }
+  const name = label.trim().slice(0, 120)
+  if (!name) return { error: t('nameRequired') }
+  const docKind = (PROJECT_DOC_KINDS as string[]).includes(kind) ? kind : 'other'
+  const size = await libraryObjectSize(path)
+  if (size === null) return { error: t('couldNotSave') }
+  const { data: dup } = await c.supabase.from('team_vendor_documents').select('label').eq('vendor_id', vendorId)
+  if ((dup ?? []).some((d) => (d.label as string).trim().toLowerCase() === name.toLowerCase())) {
+    await removeLibraryObject(path)
+    return { error: t('alreadyInLibrary') }
+  }
+  const { error } = await c.supabase.from('team_vendor_documents').insert({ team_id: c.ctx.team.id, vendor_id: vendorId, label: name, kind: docKind, storage_path: path, size_bytes: size })
+  if (error) {
+    await removeLibraryObject(path)
+    return { error: t('couldNotSave') }
+  }
+  revalidatePath(`/planner/vendors/${vendorId}`)
+  return { success: true }
+}
+
+// ── Put a vendor on a wedding by hand (migration 094) ────────────────────────
+
+/** Any planner who can edit the project. "Auto upload" library documents follow the vendor onto the project. */
+export async function linkVendorToProject(vendorId: string, projectId: string): Promise<Result> {
+  const t = await getTranslations('VendorLibrary')
+  const supabase = await createClient()
+  const ctx = await getPlannerContext(supabase)
+  if (!ctx) return { error: t('notAllowed') }
+  if ((await getProjectAccess(supabase, projectId)) !== 'edit') return { error: t('notAllowed') }
+  const { error } = await supabase.from('project_team_vendors').insert({ project_id: projectId, vendor_id: vendorId })
+  if (error && error.code !== '23505') return { error: t('couldNotSave') }
+  await autoApplyLibraryDocs(supabase, projectId, ctx.team.id)
+  revalidatePath(`/planner/vendors/${vendorId}`)
+  revalidatePath('/planner/vendors')
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
+  return { success: true }
+}
+
+/** Removes only the hand-made link; a vendor that is also on the project through a payment or the timetable stays listed. */
+export async function unlinkVendorFromProject(vendorId: string, projectId: string): Promise<Result> {
+  const t = await getTranslations('VendorLibrary')
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('project_team_vendors').delete().eq('vendor_id', vendorId).eq('project_id', projectId).select('vendor_id')
+  if (error || !data?.length) return { error: t('couldNotSave') }
+  revalidatePath(`/planner/vendors/${vendorId}`)
+  revalidatePath('/planner/vendors')
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
+  return { success: true }
 }
