@@ -8,6 +8,8 @@ import NotificationBell from '@/components/nav/NotificationBell'
 import { Rings } from '@/components/brand/Rings'
 import type { PlannerRole } from '@/lib/supabase/plannerContext'
 import { lastPageHref } from '@/lib/lastPage'
+import { guide } from '@/lib/pageMap'
+import PageMap from '@/components/guide/PageMap'
 
 type Props = {
   plannerName: string
@@ -47,7 +49,7 @@ export default function PlannerNav({ plannerName, role, teamName, lastProjectId,
         </Link>
 
         {/* On phones the links drop to their own scrollable row under the logo. */}
-        <nav aria-label={t('main')} data-tour="nav" className="order-last md:order-none w-full md:w-auto flex items-center gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav aria-label={t('main')} data-tour="nav" {...(pathname === '/planner' ? guide('nav') : {})} className="order-last md:order-none w-full md:w-auto flex items-center gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {lastProjectId ? (
             item(lastPageHref(lastProjectId, lastPath), t('lastProject'), false)
           ) : (
@@ -72,6 +74,7 @@ export default function PlannerNav({ plannerName, role, teamName, lastProjectId,
               {t('plannerVendor')}
             </Link>
           )}
+          <PageMap />
           <NotificationBell />
           <div className="hidden xl:block text-right leading-tight">
             <p className="text-sm text-gray-900">{plannerName}</p>

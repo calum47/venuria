@@ -52,6 +52,7 @@ import SidePanel from '@/components/ui/SidePanel'
 import { EyeIcon, EyeToggle, FileIcon } from '@/components/ui/icons'
 import { PaymentLabelsContext, type PaymentLabelsValue } from './ForField'
 import { SplitEditor, initialSplitRows, validateSplit, type SplitRow } from './SplitEditor'
+import { guide } from '@/lib/pageMap'
 import VendorResolveDialog, { vendorKey, type VendorRef } from './VendorResolveDialog'
 
 const navBtn = 'flex h-7 w-7 items-center justify-center rounded-full text-sm text-gray-600 hover:bg-gray-100'
@@ -614,7 +615,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         />
       )}
 
-      <div role="tablist" aria-label={t('tabsLabel')} className="flex gap-6 border-b border-gray-200">
+      <div {...guide('payTabs')} role="tablist" aria-label={t('tabsLabel')} className="flex gap-6 border-b border-gray-200">
         {(['payments', 'documents'] as const).map((k) => (
           <button
             key={k}
@@ -632,7 +633,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       {tab === 'payments' && (
         <>
       {/* ── Totals ── */}
-      <div className="grid grid-cols-2 divide-x divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white sm:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gray-100 sm:[&>*:nth-child(n+3)]:border-t-0">
+      <div {...guide('payTotals')} className="grid grid-cols-2 divide-x divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white sm:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-gray-100 sm:[&>*:nth-child(n+3)]:border-t-0">
         <Stat label={t('statTotal')} value={money(totals.total)} />
         <Stat label={t('statPaid')} value={money(totals.paid)} />
         <Stat label={t('statOutstanding')} value={money(totals.outstanding)} />
@@ -672,7 +673,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
             )}
           </div>
           {!importing && (
-            <div className="flex items-center gap-2">
+            <div {...guide('payAdd', payments.length === 0)} className="flex items-center gap-2">
               <input
                 ref={importInput}
                 type="file"
@@ -706,7 +707,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         )}
 
         {view === 'list' ? (
-          <div>
+          <div {...(vendorGroups.length > 0 ? guide('payList') : {})}>
             {vendorGroups.map((g) => {
               // A group with a payment being edited / marked paid / deleted stays open so its form can't be hidden.
               const busyHere = g.payments.some((p) => p.id === payingId || p.id === confirmDeleteId)

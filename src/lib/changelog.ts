@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-page-map',
+    date: '2026-12-04',
+    title: "New: \"What's on this page?\"",
+    roles: ['planner'],
+    items: [
+      'Press the ? button at the top (or the ? key) and the page you are on is labelled in place: each part is outlined and numbered, with one line on what it does.',
+      'On a new project it also shows where to start. Click anywhere to close it.',
+    ],
+  },
+  {
     id: '2026-12-02-tour-sample-timetable',
     date: '2026-12-02',
     title: "Fix: the tour's example timetable",

@@ -12,6 +12,7 @@ import type { Locale } from '@/i18n/config'
 import { daysUntil } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
 import { formatMoney, paymentStatus } from '@/lib/payments'
+import { guide } from '@/lib/pageMap'
 import { attentionText, buildAttention, loadOverview, sortProjectsByDate } from '@/lib/plannerOverview'
 
 /**
@@ -48,14 +49,14 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
   return (
     <main className="px-4 sm:px-6 py-8 sm:py-10">
       <div className="mx-auto max-w-5xl space-y-6 3xl:max-w-[88rem]">
-        <section data-tour="new-project">
+        <section data-tour="new-project" {...guide('newProject', list.length === 0)}>
           <h1 className="mb-3 text-3xl font-semibold text-gray-900">{to('homeTitle')}</h1>
           <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0}>
             {o.canAssign && <AssigneeFilter teammates={o.teammates} value={o.assigneeFilter} meId={ctx.planner.id} basePath="/planner" />}
           </NewProjectForm>
         </section>
 
-        <section className="rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-6">
+        <section {...guide('timeline')} className="rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="font-serif text-xl font-semibold text-gray-900">{to('timelineTitle')}</h2>
             {summary && <p className="text-xs text-gray-500">{summary}</p>}
@@ -68,7 +69,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="order-first xl:order-none xl:col-start-2 xl:row-span-2 xl:row-start-1">
-            <div className="xl:sticky xl:top-4">
+            <div className="xl:sticky xl:top-4" {...guide('attention')}>
               <NeedsAttention
                 title={to('attentionTitle')}
                 items={attention}
@@ -78,7 +79,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
             </div>
           </div>
 
-          <section data-tour="project-list" className="min-w-0">
+          <section data-tour="project-list" {...guide('projects')} className="min-w-0">
             <div className="mb-2 flex items-baseline justify-between gap-3">
               <h2 className="font-serif text-xl font-semibold text-gray-900">{to('projectsTitle')} <span className="font-sans text-sm font-normal text-gray-400">{list.length}</span></h2>
               <Link href="/planner/projects" className="text-xs text-brand-700 hover:underline">{to('openMyProjects')}</Link>
@@ -100,7 +101,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
             </ul>
           </section>
 
-          <section data-tour="payments-overview" className="min-w-0">
+          <section data-tour="payments-overview" {...guide('homePayments')} className="min-w-0">
             <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">{tx('payments')} <span className="font-sans text-sm font-normal text-gray-400">{o.payments.length}</span></h2>
             <PaymentsOverview payments={o.payments} currency={ctx.team.currency} />
           </section>

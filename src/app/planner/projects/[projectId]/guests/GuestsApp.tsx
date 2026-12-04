@@ -52,6 +52,7 @@ import { linksOf, storedLink, type LinkChoice, type LinkKind } from '@/lib/guest
 import RsvpPanel from './RsvpPanel'
 import StaffPanel from './StaffPanel'
 import GuestImport from '@/components/guests/GuestImport'
+import { guide } from '@/lib/pageMap'
 import { addDays, todayIso } from '@/lib/projectDates'
 import { requestBellRefresh } from '@/lib/notifications'
 
@@ -298,7 +299,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       )}
 
       {/* Answers at a glance; each card filters the list (click again to clear). */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={t('filterByRsvp')}>
+      <div {...guide('gCards')} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={t('filterByRsvp')}>
         {cards.map((c) => {
           const on = rsvpFilter === c.key
           return (
@@ -357,7 +358,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
             {readOnly ? t('hintReadOnly') : ''}
           </p>
           {!readOnly && (
-            <form onSubmit={add} data-tour="guests-add" className="flex flex-wrap items-center gap-2">
+            <form onSubmit={add} data-tour="guests-add" {...guide('gAdd', guests.length === 0)} className="flex flex-wrap items-center gap-2">
               <input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -425,13 +426,13 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       )}
 
       {guests.length === 0 ? (
-        <p data-tour="guest-list" className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
+        <p data-tour="guest-list" {...guide('gList')} className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
           {t('noGuestsYet')}
         </p>
       ) : visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">{t('noGuestsMatch')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white" data-tour="guest-list">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white" data-tour="guest-list" {...guide('gList')}>
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-100 text-[11px] uppercase tracking-wide text-gray-400">
               <tr>

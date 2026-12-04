@@ -71,6 +71,9 @@ function TourText({ text, done }: { text: string; done: boolean }) {
  * - Interactive steps (place a table, add a guest) exist only on the practice project; elsewhere they just explain, so a real project is never changed.
  *   There the tour first does the step itself with a pretend cursor (lib/tour/demo.ts); if that can't run, it asks the planner to try.
  */
+/** The tour still runs from Settings → Tutorial; only the automatic first-login offer is paused. */
+const AUTO_OFFER = false
+
 export default function TourGuide() {
   const t = useTranslations('Tour')
   const pathname = usePathname()
@@ -153,8 +156,9 @@ export default function TourGuide() {
   }, [t])
 
   // Offer the tour once, on the planner home, to a planner who hasn't answered yet.
+  // Off while the page map (components/guide/PageMap.tsx) is tried as the first-visit help, so a new planner gets one thing, not two.
   useEffect(() => {
-    if (pathname !== '/planner' || offerChecked.current) return
+    if (!AUTO_OFFER || pathname !== '/planner' || offerChecked.current) return
     offerChecked.current = true
     ;(async () => {
       const { data: { user } } = await supabase.auth.getUser()

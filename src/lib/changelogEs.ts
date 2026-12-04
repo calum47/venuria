@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-04-page-map': {
+    title: 'Nuevo: «¿Qué hay en esta página?»',
+    items: [
+      'Pulsa el botón ? de arriba (o la tecla ?) y la página en la que estás se señala en el sitio: cada parte aparece marcada y numerada, con una línea sobre para qué sirve.',
+      'En un proyecto nuevo también te indica por dónde empezar. Haz clic en cualquier sitio para cerrarlo.',
+    ],
+  },
   '2026-12-02-tour-sample-timetable': {
     title: 'Arreglo: el cronograma de ejemplo del tour',
     items: ['El proyecto de ejemplo de la visita guiada vuelve a incluir su cronograma de ejemplo del día de la boda.'],

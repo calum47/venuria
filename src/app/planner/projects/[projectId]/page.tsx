@@ -19,6 +19,7 @@ import ProjectVendors, { type VendorThread } from './ProjectVendors'
 import { getProjectAccess } from '@/lib/projectAccess'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import { BigCard, SmallCard, HubSection } from './HubParts'
+import { guide } from '@/lib/pageMap'
 import type { DbStockOrder } from '@/types/db'
 
 type Params = { projectId: string }
@@ -160,6 +161,8 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
   if (!viewOnly && overdue > 0) attention.push({ key: 'pay', text: th('attOverdue', { count: overdue }), href: `/planner/projects/${projectId}/payments`, red: true })
   if (needSeat > 0) attention.push({ key: 'seat', text: th('attNeedSeat', { count: needSeat }), href: `/planner/projects/${projectId}/guests`, red: false })
   if (overCount > 0) attention.push({ key: 'over', text: th('attOverCapacity', { count: overCount }), href: `/editor/${projectId}`, red: false })
+  // Page map: the one card to begin with on a new project (guests, then the plan, then the timetable).
+  const startCard = invited.length === 0 ? 'guests' : (objectRows ?? []).length === 0 ? 'plan' : !blockCount ? 'timetable' : null
   const paidShare = all.length ? Math.round(((all.length - unpaid) / all.length) * 100) : undefined
 
   return (
@@ -207,12 +210,12 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
 
         <div data-tour="hub" className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <BigCard href={`/editor/${projectId}`} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
-            <BigCard href={`/planner/projects/${projectId}/timetable`} icon="timetable" title={th('timetable')} hint={timetableHint} />
-            {!viewOnly && <BigCard href={`/planner/projects/${projectId}/payments`} icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} progress={paidShare} />}
-            <BigCard href={`/planner/projects/${projectId}/guests`} icon="guests" title={th('guestDetails')} hint={guestsHint} progress={invited.length ? Math.round((answered / invited.length) * 100) : undefined} />
+            <BigCard href={`/editor/${projectId}`} guideKey="hubPlan" start={!viewOnly && startCard === 'plan'} icon="editor" title={th('projectEditor')} hint={th('projectEditorHint')} />
+            <BigCard href={`/planner/projects/${projectId}/timetable`} guideKey="hubTimetable" start={!viewOnly && startCard === 'timetable'} icon="timetable" title={th('timetable')} hint={timetableHint} />
+            {!viewOnly && <BigCard href={`/planner/projects/${projectId}/payments`} guideKey="hubPayments" icon="payments" title={th('paymentsDocs')} hint={paymentsHint} hintClass={overdue > 0 ? 'text-red-600' : 'text-gray-500'} progress={paidShare} />}
+            <BigCard href={`/planner/projects/${projectId}/guests`} guideKey="hubGuests" start={!viewOnly && startCard === 'guests'} icon="guests" title={th('guestDetails')} hint={guestsHint} progress={invited.length ? Math.round((answered / invited.length) * 100) : undefined} />
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div {...guide('hubMore')} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <SmallCard href={`/editor/${projectId}/summary`} icon="summary" title={th('layoutSummary')} hint={th('layoutSummaryHint')} />
             <SmallCard href={`/planner/projects/${projectId}/tasks`} icon="tasks" title={th('tasks')} hint={tasksHint} />
             {!viewOnly && <SmallCard href={`/planner/projects/${projectId}/budget`} icon="budget" title={th('budget')} hint={budgetHint} />}
@@ -225,6 +228,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
           <HubSection
             dataTour="areas"
+            guideKey="hubAreas"
             title={th('areasTitle')}
             helper={th('areasHelper')}
             status={areas.length === 0 ? undefined : overCount > 0 ? th('areasOver', { count: areas.length, over: overCount }) : th('areasCount', { count: areas.length })}
@@ -252,7 +256,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           </HubSection>
 
           {!viewOnly && (
-            <HubSection title={tv('title')} helper={tv('helper')} status={tv('summary', { vendors: addedVendorCount, requests: (vendorThreadRows ?? []).length })}>
+            <HubSection guideKey="hubVendors" title={tv('title')} helper={tv('helper')} status={tv('summary', { vendors: addedVendorCount, requests: (vendorThreadRows ?? []).length })}>
               <ProjectVendors
                 embedded
                 projectId={projectId}
@@ -267,6 +271,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<Param
           {!viewOnly && (
             <HubSection
               dataTour="couple-access"
+              guideKey="hubCouple"
               title={tcouple('title')}
               status={coupleRow ? (coupleRow.password_set_at ? tcouple('passwordSet') : tcouple('waitingForPassword')) : undefined}
             >

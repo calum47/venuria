@@ -19,6 +19,8 @@ import AutoArrangeModal from '@/components/canvas/AutoArrangeModal'
 import TableSettingModal from '@/components/canvas/TableSettingModal'
 import ProjectActivityModal from '@/components/changelog/ProjectActivityModal'
 import ZonePanel from '@/components/zones/ZonePanel'
+import PageMap from '@/components/guide/PageMap'
+import { guide } from '@/lib/pageMap'
 import EditorNavMenu from '@/components/nav/EditorNavMenu'
 import { useZoneStore } from '@/stores/zoneStore'
 
@@ -413,7 +415,7 @@ export default function EditorPage() {
 
       {/* Left sidebar — item catalog (hidden in guest and zone modes) */}
       {!viewOnly && !isGuestMode && !zoneMode && (
-        <div className="flex-shrink-0" data-tour="catalog">
+        <div className="flex-shrink-0" data-tour="catalog" {...guide('edCatalog', layoutObjects.length === 0)}>
           <CatalogSidebar catalogItems={catalogItems} />
         </div>
       )}
@@ -427,7 +429,7 @@ export default function EditorPage() {
           ) : (<>
           <EditorNavMenu />
           <Link href={`/planner/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          <Link href={`/editor/${projectId}/summary`} data-tour="summary-link" className={toolBtn}>
+          <Link href={`/editor/${projectId}/summary`} data-tour="summary-link" {...guide('edSummary')} className={toolBtn}>
             <ToolIcon name="summary" />{te('summary')}
           </Link>
           </>)}
@@ -436,7 +438,7 @@ export default function EditorPage() {
           )}
           <Divider />
           {/* Room tabs */}
-          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5" data-tour="rooms">
+          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5" data-tour="rooms" {...guide('edRooms')}>
             {rooms.map((room) => (
               <button
                 key={room.id}
@@ -454,7 +456,7 @@ export default function EditorPage() {
           </div>
 
           {/* Area capacity: seated / standing choice, load vs the venue's limit, over-the-limit warning */}
-          <fieldset disabled={viewOnly} data-tour="capacity" className="m-0 min-w-0 border-0 p-0">
+          <fieldset disabled={viewOnly} data-tour="capacity" {...guide('edCapacity')} className="m-0 min-w-0 border-0 p-0">
           <RoomCapacity
             projectId={projectId}
             room={currentRoom}
@@ -468,6 +470,7 @@ export default function EditorPage() {
             {!viewOnly && (
               <button
                 data-tour="auto-arrange"
+                {...guide('edArrange')}
                 onClick={() => setShowAutoArrange(true)}
                 disabled={!currentRoom || isGuestMode}
                 className={toolBtn}
@@ -490,6 +493,7 @@ export default function EditorPage() {
             {/* Seating plan toggle (seat guests at tables) */}
             <button
               data-tour="seating"
+              {...guide('edSeating')}
               onClick={() => { if (!isGuestMode) setZoneMode(false); setGuestMode(!isGuestMode) }}
               className={`${modeBtn} ${
                 isGuestMode
@@ -503,6 +507,7 @@ export default function EditorPage() {
             {/* Zone mode toggle */}
             <button
               data-tour="zones"
+              {...guide('edZones')}
               onClick={toggleZoneMode}
               disabled={!currentRoom}
               className={`${modeBtn} ${
@@ -525,11 +530,12 @@ export default function EditorPage() {
             {!isSwitchingRoom && isSaving && te('saving')}
             {!isSwitchingRoom && !isSaving && lastSaved && te('saved', { time: lastSaved.toLocaleTimeString(INTL_TAG[locale]) })}
           </div>
+          {!vendorMode && <PageMap />}
         </div>
 
         {/* Canvas + side panels */}
         <div className="flex-1 flex min-w-0 min-h-0">
-          <div className="flex-1 overflow-hidden min-w-0" data-tour="canvas">
+          <div className="flex-1 overflow-hidden min-w-0" data-tour="canvas" {...guide('edCanvas')}>
             <FloorPlanCanvas
               exportRef={exportJpgRef}
               getExportBranding={() => loadExportBrandingForProject(supabase, projectId)}

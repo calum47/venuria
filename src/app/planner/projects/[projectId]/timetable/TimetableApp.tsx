@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { guide } from '@/lib/pageMap'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import { applyShifts } from '@/lib/dayOf'
@@ -292,7 +293,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       {/* Day switcher */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div {...guide('ttDays', sortedDays.length === 0)} className="flex flex-wrap items-center gap-2">
         {sortedDays.map((d) => {
           const active = d.id === day?.id
           const editOpen = editDayId === d.id
@@ -330,7 +331,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
         {!readOnly && <button type="button" onClick={addDay} disabled={busy} className={btn}>{tr('addDay')}</button>}
         <span className="flex-1" />
         {!readOnly && <button type="button" onClick={() => setShowVendors(true)} className={btn}>{tr('vendorsCount', { count: vendors.length })}</button>}
-        {!readOnly && day && <button type="button" onClick={() => setEditing({ kind: 'new', start: 18 * 60, end: 19 * 60 })} className={btnPrimary}>{tr('addBlock')}</button>}
+        {!readOnly && day && <button type="button" onClick={() => setEditing({ kind: 'new', start: 18 * 60, end: 19 * 60 })} {...guide('ttAdd')} className={btnPrimary}>{tr('addBlock')}</button>}
       </div>
 
       {!day ? (
@@ -364,7 +365,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
 
           {!readOnly && <DayBar key={day.id} open={editDayId === day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
 
-          <div data-tour="timetable-grid" className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <div data-tour="timetable-grid" {...guide('ttGrid')} className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
             {lanes.length > 0 && (
               <div className="flex border-b border-gray-100" style={{ minWidth: 64 + totalWeight * LANE_MIN_PX }}>
                 <div className="w-16 shrink-0 border-r border-gray-100" />
