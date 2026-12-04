@@ -37,7 +37,7 @@ export function Roster({ meId, members, canManage }: { meId: string; members: Me
   }
 
   const joined = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(INTL_TAG[locale], { month: 'short', year: 'numeric' }) : null)
-  const seg = (on: boolean) => `px-3 py-1 text-xs transition-colors ${on ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`
+  const seg = (on: boolean) => `px-3 py-1 text-xs transition-colors ${on ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`
 
   return (
     <section className={`${teamCard} overflow-hidden`}>

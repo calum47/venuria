@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-planner-new-look': {
+    title: 'Un diseño más limpio',
+    items: [
+      'Tu área de Planner tiene un diseño más sereno y nítido: grises neutros, un color de acento más profundo, una serif moderna para los títulos y cifras más fáciles de leer.',
+      'La barra superior se queda a la vista al desplazarte, y la cabecera del proyecto, los menús y los botones están más ordenados. Todo sigue en su sitio.',
+    ],
+  },
   '2026-12-04-tour-retired': {
     title: 'Adiós al tour guiado',
     items: ['El tour guiado ya no está en Ajustes. Primeros pasos, en Inicio, enseña la app a quien empieza; puedes volver a abrirlo desde Ajustes si lo ocultaste.'],

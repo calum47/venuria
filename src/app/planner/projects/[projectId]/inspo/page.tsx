@@ -38,7 +38,7 @@ export default async function InspoPage({ params }: { params: Promise<Params> })
   const initial: InspoItem[] = list.map((r) => ({ id: r.id, url: urls.get(r.storage_path) ?? '', path: r.storage_path, byCouple: r.uploaded_by_couple, canDelete: canEdit }))
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('title')}</h1>

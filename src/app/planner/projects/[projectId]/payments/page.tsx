@@ -46,7 +46,7 @@ export default async function PaymentsPage({
   const d = await loadPaymentsData(supabase, projectId, ctx)
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <SectionTabs label={tn('money')} tabs={moneyTabs(projectId, 'payments', tn)} />
         <h1 className="sr-only">{tn('viewPayments')}</h1>

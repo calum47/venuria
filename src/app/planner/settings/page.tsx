@@ -15,7 +15,7 @@ export default async function SettingsPage() {
   const ctx = await getPlannerContext(supabase)
   if (!ctx) {
     return (
-      <main className="px-4 py-10 sm:px-6">
+      <main className="px-4 py-6 sm:px-8 lg:py-8">
         <p className="text-sm text-red-600">{t('noPlannerAccountLinkedTo')}</p>
       </main>
     )
@@ -59,7 +59,7 @@ export default async function SettingsPage() {
         ? raw.map((x: { handle?: string; main?: boolean }) => ({ handle: String(x.handle ?? ''), main: !!x.main }))
         : co?.instagram ? [{ handle: co.instagram, main: true }] : []
     vendorCard = (
-      <section id="vendor" className="scroll-mt-4 space-y-3">
+      <section id="vendor" className="scroll-mt-20 space-y-3">
         <div>
           <h2 className="text-xl font-semibold text-gray-900">{tv('vendorSectionTitle', { company: vendor.companyName })}</h2>
           <p className="mt-1 text-sm text-gray-500">{tv('intro', { company: vendor.companyName })}</p>
@@ -70,7 +70,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="px-4 py-10 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-3xl font-semibold text-gray-900">{t('settings')}</h1>
@@ -80,7 +80,7 @@ export default async function SettingsPage() {
             ))}
           </nav>
         </div>
-        <div id="you" className="scroll-mt-4" />
+        <div id="you" className="scroll-mt-20" />
         <SettingsForms
           plannerName={ctx.planner.name}
           email={ctx.email}
@@ -89,7 +89,7 @@ export default async function SettingsPage() {
           team={ctx.team}
           exports={exports}
         />
-        <section id="team" className="scroll-mt-4 border-t border-gray-200 pt-6">
+        <section id="team" className="scroll-mt-20 border-t border-gray-200 pt-6">
           <TeamSection />
         </section>
         {vendorCard}

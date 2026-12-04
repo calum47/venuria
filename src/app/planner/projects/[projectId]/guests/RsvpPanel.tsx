@@ -275,7 +275,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
 
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         {/* The guest page as an outline, in the order guests see it. */}
-        <nav aria-label={t('pageTitle')} className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm lg:sticky lg:top-4">
+        <nav aria-label={t('pageTitle')} className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm lg:sticky lg:top-[4.5rem]">
           <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('outlineGuestPage')}</p>
           <ul className="space-y-0.5">
             {outlineRow('top')}

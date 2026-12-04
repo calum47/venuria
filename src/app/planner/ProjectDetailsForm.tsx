@@ -131,7 +131,7 @@ export default function ProjectDetailsForm({ project, meId, canAssign, canToggle
                     aria-pressed={vis === v}
                     disabled={isPending}
                     onClick={() => setVis(v)}
-                    className={`px-3 py-1 ${vis === v ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                    className={`px-3 py-1 ${vis === v ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
                   >
                     {v === 'public' ? tx('public') : tx('private')}
                   </button>

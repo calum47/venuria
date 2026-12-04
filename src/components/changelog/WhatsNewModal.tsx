@@ -21,7 +21,10 @@ export default function WhatsNewModal() {
   const locale = useLocale() as Locale
   const [entries, setEntries] = useState<ChangelogEntry[]>([])
   const [isSaving, setIsSaving] = useState(false)
-  const allowed = whatsNewAllowedOn(usePathname())
+  const pathname = usePathname()
+  const allowed = whatsNewAllowedOn(pathname)
+  // Lives in the root layout, outside the planner layout's theme: take the planner look on planner pages.
+  const theme = pathname.startsWith('/planner') ? 'theme-pro ' : ''
 
   useEffect(() => {
     let cancelled = false
@@ -64,7 +67,7 @@ export default function WhatsNewModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
+    <div className={`${theme}fixed inset-0 z-50 flex items-center justify-center bg-black/20`}>
       <div className="bg-white rounded-xl shadow-xl w-[30rem] max-h-[85vh] flex flex-col">
         <div className="px-6 pt-6 pb-3">
           <h3 className="font-semibold text-gray-900">{t('title')}</h3>

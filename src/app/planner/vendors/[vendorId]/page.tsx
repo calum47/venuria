@@ -82,7 +82,7 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
     .map((p) => ({ id: p.id, title: p.date ? `${p.title} · ${formatDate(p.date, locale)}` : p.title }))
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         <div>
           <Link href="/planner/vendors" className="text-xs text-gray-500 hover:text-gray-900">← {t('title')}</Link>

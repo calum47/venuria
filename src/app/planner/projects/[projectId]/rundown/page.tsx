@@ -73,7 +73,7 @@ export default async function RundownPage({ params }: { params: Promise<Params> 
   const title = projectTitle(project.couple_names, venueName)
 
   return (
-    <main className="px-4 py-6 sm:px-6 print:p-0">
+    <main className="px-4 py-6 sm:px-8 lg:py-8 print:p-0">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <SectionTabs label={t('pageTitle')} tabs={timetableTabs(projectId, 'rundown', tn)} className="print:hidden" />
         <h1 className="text-2xl font-semibold text-gray-900">{t('rundownTitle')}</h1>

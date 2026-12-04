@@ -58,7 +58,7 @@ export default async function VendorsPage() {
   })
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

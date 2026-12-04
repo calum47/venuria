@@ -56,7 +56,7 @@ export default async function TimetablePage({ params }: { params: Promise<Params
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <h1 className="sr-only">{t('pageTitle')}</h1>
         <SectionTabs label={t('pageTitle')} tabs={timetableTabs(projectId, 'grid', tn)} />

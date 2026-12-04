@@ -63,7 +63,7 @@ export default function VendorDirectory({ vendors, categories }: { vendors: Dire
               type="button"
               onClick={() => setCat(c.id)}
               aria-pressed={cat === c.id}
-              className={`rounded-full px-3 py-1 text-sm transition-colors ${cat === c.id ? 'bg-brand-600 text-white' : 'border border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}
+              className={`rounded-full px-3 py-1 text-sm transition-colors ${cat === c.id ? 'bg-gray-900 text-white' : 'border border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}
             >
               {c.name} <span className={cat === c.id ? 'text-white/70' : 'text-gray-400'}>{c.count}</span>
             </button>

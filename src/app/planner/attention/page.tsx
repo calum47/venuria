@@ -20,7 +20,7 @@ export default async function PlannerAttentionPage() {
   const items = buildAttention(o, null, attentionText(to), (n) => formatMoney(n, ctx.team.currency, locale), Infinity)
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-3xl space-y-4">
         <Link href="/planner" className="text-xs text-gray-500 hover:text-gray-800">← {tx('backHome')}</Link>
         <NeedsAttention

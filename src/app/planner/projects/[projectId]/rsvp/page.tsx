@@ -52,7 +52,7 @@ export default async function RsvpPage({ params }: { params: Promise<{ projectId
   const readOnly = header.access === 'view'
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         <h1 className="flex items-center gap-2 font-serif text-3xl font-semibold text-gray-900">{t('pageTitle')}<InfoTip text={tip('rsvpLanguage')} /></h1>
         {readOnly && <ViewOnlyBanner />}

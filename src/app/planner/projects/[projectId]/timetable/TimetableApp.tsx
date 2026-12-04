@@ -298,7 +298,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
           return (
             <span
               key={d.id}
-              className={`inline-flex items-center rounded-full border text-sm ${active ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={`inline-flex items-center rounded-full border text-sm ${active ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
             >
               <button
                 type="button"

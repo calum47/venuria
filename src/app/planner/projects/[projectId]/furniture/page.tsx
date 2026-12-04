@@ -82,7 +82,7 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
   if (usedItemIds.length === 0) {
     return (
       <SummaryShell projectId={projectId} title={title}>
-        {exportData && <div id="export" className="scroll-mt-4"><ExportPanel data={exportData} /></div>}
+        {exportData && <div id="export" className="scroll-mt-20"><ExportPanel data={exportData} /></div>}
         <p className="text-sm text-gray-400">{t('nothingPlaced')}</p>
         {zoneLegend}
       </SummaryShell>
@@ -158,7 +158,7 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
 
   return (
     <SummaryShell projectId={projectId} title={title}>
-      {exportData && <div id="export" className="scroll-mt-4"><ExportPanel data={exportData} /></div>}
+      {exportData && <div id="export" className="scroll-mt-20"><ExportPanel data={exportData} /></div>}
       {totalShortfallItems > 0 && (
         <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
           {t('exceed', { count: totalShortfallItems, venue: venueName })}

@@ -43,7 +43,7 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
   const card = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-4xl space-y-5">
         <h1 className="text-3xl font-semibold text-gray-900">{t('title')}</h1>
 
@@ -68,7 +68,7 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
           />
         </section>
 
-        <section id="couple-access" className={`${card} scroll-mt-4`}>
+        <section id="couple-access" className={`${card} scroll-mt-20`}>
           <h2 className="mb-3 font-serif text-xl font-semibold text-gray-900">{tcouple('title')}</h2>
           <CoupleAccessCard
             embedded

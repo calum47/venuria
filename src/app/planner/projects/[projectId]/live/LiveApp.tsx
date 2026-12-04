@@ -155,7 +155,7 @@ export default function LiveApp(p: Props) {
               type="button"
               onClick={() => { setDayId(d.id); setSelected(null); setError(null) }}
               aria-pressed={d.id === dayId}
-              className={`rounded-full border px-3 py-1 text-sm ${d.id === dayId ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={`rounded-full border px-3 py-1 text-sm ${d.id === dayId ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
             >
               {dayLabel(d)}
             </button>

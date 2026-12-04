@@ -34,6 +34,13 @@ const cormorant = localFont({
   ],
 });
 
+// Contemporary text serif for the Planner theme's titles (globals.css .theme-pro). Variable weight.
+const newsreader = localFont({
+  variable: "--font-newsreader",
+  display: "swap",
+  src: [{ path: "./fonts/newsreader-latin-wght-normal.woff2", weight: "200 800", style: "normal" }],
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
   return { title: "Venuria", description: t("description") };
@@ -48,7 +55,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider>

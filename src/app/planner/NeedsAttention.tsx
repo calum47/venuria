@@ -8,12 +8,13 @@ const DOT = { red: 'bg-red-500', amber: 'bg-amber-500', info: 'bg-brand-400' } a
 export default function NeedsAttention({ title, items, total, empty, footer, tip }: { title: string; items: AttentionItem[]; total?: number; empty: string; footer?: { href: string; label: string }; tip?: React.ReactNode }) {
   const count = total ?? items.length
   return (
-    <section>
-      <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
-        <span>{title} {count > 0 && <span className="font-sans text-sm font-normal text-gray-400">{count}</span>}</span>
+    <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <h2 className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 font-serif text-lg text-gray-900">
+        <span>{title}</span>
+        {count > 0 && <span className="rounded-md bg-gray-100 px-1.5 py-px font-sans text-xs font-medium tabular-nums text-gray-600">{count}</span>}
         {tip}
       </h2>
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div>
         {items.length === 0 ? (
           <p className="px-4 py-4 text-sm text-gray-400">{empty}</p>
         ) : (

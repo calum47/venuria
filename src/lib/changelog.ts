@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-planner-new-look',
+    date: '2026-12-05',
+    title: 'A cleaner look',
+    roles: ['planner'],
+    items: [
+      'Your planner area has a calmer, crisper design: neutral greys, a deeper accent colour, a modern serif for titles and figures that are easier to read.',
+      'The top bar stays in view while you scroll, and the project header, menus and buttons have been tidied. Everything is where it was.',
+    ],
+  },
+  {
     id: '2026-12-04-tour-retired',
     date: '2026-12-04',
     title: 'Guided tour retired',

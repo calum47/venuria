@@ -40,7 +40,7 @@ export default async function ProjectTasksPage({ params, searchParams }: { param
   const title = projectTitle(project.couple_names, venueName)
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
         {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{t('loadError', { message: error.message })}</p>}

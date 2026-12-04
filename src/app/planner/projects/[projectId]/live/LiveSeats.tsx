@@ -7,7 +7,7 @@ import { normalizeName } from '@/lib/rsvp'
 import { buildSeatIndex, tableName, type ChairView, type RawCatalog, type RawObject, type RawRoom } from '@/lib/seatFinder'
 import { RoomMiniMap, TableDrawing } from '@/components/rsvp/TableDrawing'
 
-const chipCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`
+const chipCls = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`
 const btn = 'rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const input = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-brand-500 focus:outline-none'
 
@@ -292,7 +292,7 @@ export default function LiveSeats({ projectId, canEdit, guests, initialAssignmen
             {map}
             {tableChips}
           </div>
-          <div ref={panelRef} className="scroll-mt-4 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 lg:sticky lg:top-4">
+          <div ref={panelRef} className="scroll-mt-20 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 lg:sticky lg:top-[4.5rem]">
             {tablePanel || <p className="py-10 text-center text-sm text-gray-500">{t('seatsPickTable')}</p>}
             {pendingBox}
             {noteLine}

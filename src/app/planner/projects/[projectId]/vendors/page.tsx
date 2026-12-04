@@ -34,7 +34,7 @@ export default async function ProjectVendorsPage({ params }: { params: Promise<{
   if (!project) notFound()
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
         {teamOnProject.length > 0 && (
@@ -57,7 +57,7 @@ export default async function ProjectVendorsPage({ params }: { params: Promise<{
           threads={d.props.threads.map((x) => ({ id: x.id, rental_company_id: x.rental_company_id, title: x.title, quantity: x.quantity })) as VendorThread[]}
         />
         {d.loadError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{tp('loadError', { message: d.loadError })}</p>}
-        <div id="documents" className="scroll-mt-4">
+        <div id="documents" className="scroll-mt-20">
           <PaymentsApp
             projectId={projectId}
             teamId={ctx.team.id}

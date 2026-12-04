@@ -139,7 +139,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
   ]
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
         {viewOnly && <ViewOnlyBanner />}
 

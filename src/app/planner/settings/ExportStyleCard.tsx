@@ -372,7 +372,7 @@ export default function ExportStyleCard({ teamId, initialStyle, initialLogoPath,
         </div>
 
         {/* Live preview: stays in view while the controls scroll */}
-        <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+        <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-gray-500">{t('previewFrom')}</span>
             {projects.length > 0 ? (

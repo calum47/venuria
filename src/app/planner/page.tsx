@@ -71,14 +71,14 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
   )
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <h1 className="sr-only">{to('homeTitle')}</h1>
       <div className="mx-auto max-w-6xl space-y-6 3xl:max-w-[100rem]">
         {guideSteps.length > 0 && <GettingStarted role="planner" steps={guideSteps} initial={guide} name={ctx.planner.name} />}
 
         <section className="rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className="font-serif text-xl font-semibold text-gray-900">{to('timelineTitle')}</h2>
+            <h2 className="font-serif text-lg text-gray-900">{to('timelineTitle')}</h2>
             {summary && <p className="text-xs text-gray-500">{summary}</p>}
           </div>
           <HomeTimeline
@@ -96,12 +96,13 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
             tip={<InfoTip text={tip('homeAttention')} />}
             footer={attention.length > HOME_LIMIT ? { href: '/planner/attention', label: to('seeAllCount', { count: attention.length }) } : undefined}
           />
-          <section>
-            <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
-              <span>{to('upcomingPayments')} {unpaid.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{unpaid.length}</span>}</span>
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <h2 className="flex items-center gap-2 border-b border-gray-100 px-4 py-3 font-serif text-lg text-gray-900">
+              <span>{to('upcomingPayments')}</span>
+              {unpaid.length > 0 && <span className="rounded-md bg-gray-100 px-1.5 py-px font-sans text-xs font-medium tabular-nums text-gray-600">{unpaid.length}</span>}
               <InfoTip text={tip('homePayments')} />
             </h2>
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div>
               {nextPayments.length === 0 ? (
                 <p className="px-4 py-4 text-sm text-gray-400">{to('noPaymentsDue')}</p>
               ) : (
@@ -125,7 +126,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
           </section>
         </div>
 
-        <section id="new-project" className="scroll-mt-4 space-y-3">
+        <section id="new-project" className="scroll-mt-20 space-y-3">
           <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0 && o.team.length === 0}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 className="font-serif text-2xl font-semibold text-gray-900">{tx('projectsTitle')}</h2>

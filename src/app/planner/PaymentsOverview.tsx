@@ -129,7 +129,7 @@ export default function PaymentsOverview({ payments, currency }: { payments: Ove
               type="button"
               aria-pressed={view === v}
               onClick={() => setView(v)}
-              className={`rounded-full border px-3 py-1 text-xs ${view === v ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={`rounded-full border px-3 py-1 text-xs ${view === v ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}
             >
               {v === 'calendar' ? t('viewCalendar') : t('viewList')}
             </button>

@@ -105,7 +105,7 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
             </select>
           )}
           <span className="ml-1 text-xs text-gray-400">{t('exportFor')}</span>
-          <button type="button" aria-pressed={!filtered} onClick={() => setFilter(new Set())} className={`${chipBase} ${!filtered ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>{t('everyone')}</button>
+          <button type="button" aria-pressed={!filtered} onClick={() => setFilter(new Set())} className={`${chipBase} ${!filtered ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>{t('everyone')}</button>
           {filterVendors.map((v) => {
             const on = filter.has(v.id)
             return (

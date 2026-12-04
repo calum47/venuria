@@ -39,7 +39,7 @@ export default async function DietsPage({ params }: { params: Promise<Params> })
     .order('name')
 
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         {/* Same header and tabs as the guest list: Diets is its second tab. */}
         <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{(await getTranslations('Guests'))('pageTitle')}</h1>

@@ -32,8 +32,8 @@ export default function PlannerNav({ plannerName, role, teamName, vendorName, ve
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-sm transition-colors ${
-        active ? 'bg-brand-50 text-brand-800 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+      className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors ${
+        active ? 'bg-gray-100 font-medium text-gray-900' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
       }`}
     >
       {label}
@@ -41,11 +41,11 @@ export default function PlannerNav({ plannerName, role, teamName, vendorName, ve
   )
 
   return (
-    <header className="bg-white border-b border-brand-100">
+    <header className="md:sticky md:top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
       <div className="px-4 sm:px-6 py-2 md:py-0 md:h-14 flex flex-wrap md:flex-nowrap items-center gap-x-2 gap-y-1">
         <Link href="/planner" className="mr-1 md:mr-3 flex items-center gap-2 text-gray-900" aria-label={t('home')}>
-          <Rings className="h-5 w-7 text-brand-500" />
-          <span className="hidden sm:inline font-serif text-2xl font-semibold leading-none tracking-tight">Venuria</span>
+          <Rings className="h-5 w-7 text-brand-600" />
+          <span className="hidden sm:inline font-serif text-[1.375rem] leading-none tracking-tight">Venuria</span>
         </Link>
 
         <ProjectSwitcher />

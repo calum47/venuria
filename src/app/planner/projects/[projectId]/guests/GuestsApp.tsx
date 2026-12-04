@@ -222,7 +222,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   }
 
   const toggle = (k: 'vip' | 'speech' | 'dietary' | 'unseated') => setFilters((f) => ({ ...f, [k]: !f[k] }))
-  const chip = (on: boolean) => `${chipBase} ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
+  const chip = (on: boolean) => `${chipBase} ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
 
   type CardKey = '' | RsvpStatus | 'pending' | 'review' | 'newpeople'
   const cards: { key: CardKey; label: string; n: number; tone: string }[] = [

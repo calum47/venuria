@@ -44,7 +44,7 @@ export default function SettingsForms({ plannerName, email, plannerCode, role, t
           </Card>
         </div>
       </div>
-      <div id="exports" className="scroll-mt-4">
+      <div id="exports" className="scroll-mt-20">
       {exports ? (
         <ExportStyleCard teamId={team.id} initialStyle={exports.style} initialLogoPath={exports.logoPath} projects={exports.projects} />
       ) : (

@@ -108,7 +108,7 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
   const days = project.event_date ? daysUntil(project.event_date) : null
 
   return (
-    <li className={`relative text-sm transition-colors ${card ? 'rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm hover:border-brand-300 hover:shadow-md' : 'px-4 py-3 hover:bg-gray-50/70'} ${isPast ? 'opacity-50' : ''}`}>
+    <li className={`relative text-sm transition-colors ${card ? 'rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm hover:border-gray-300 hover:shadow-md' : 'px-4 py-3 hover:bg-gray-50/70'} ${isPast ? 'opacity-50' : ''}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -142,7 +142,7 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
         )}
         {card && days !== null && days > 0 && (
           <div className="shrink-0 text-right leading-none">
-            <span className="block font-serif text-3xl font-semibold text-brand-600">{days}</span>
+            <span className="block text-3xl font-semibold leading-none tracking-tight tabular-nums text-gray-900">{days}</span>
             <span className="mt-1 block text-[11px] text-gray-500">{to('daysToGo')}</span>
           </div>
         )}

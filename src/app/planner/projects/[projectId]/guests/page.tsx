@@ -102,7 +102,7 @@ export default async function GuestsPage({
   const loadError =
     guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? linksRes.error ?? versionsRes.error ?? staffRes.error ?? vendorsRes.error ?? dismissalsRes.error ?? catalogRes.error
   return (
-    <main className="px-4 py-6 sm:px-6">
+    <main className="px-4 py-6 sm:px-8 lg:py-8">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
         <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
 
