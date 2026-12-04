@@ -53,6 +53,28 @@ export async function uploadRoomFloorPlan(
   return publicUrlData.publicUrl
 }
 
+/** Uploads a photo of the area to `floor-plans/{venueId}/{roomId}/` and stores its public URL (migration 095). */
+export async function uploadRoomPhoto(venueId: string, roomId: string, file: Blob, ext: 'jpg' | 'png' | 'webp') {
+  const path = `${venueId}/${roomId}/photo-${Date.now()}.${ext}`
+  const { error: uploadError } = await supabase.storage
+    .from('floor-plans')
+    .upload(path, file, { upsert: true, contentType: ext === 'jpg' ? 'image/jpeg' : `image/${ext}` })
+  if (uploadError) throw uploadError
+  const { data } = supabase.storage.from('floor-plans').getPublicUrl(path)
+  const { error } = await supabase.from('rooms').update({ photo_url: data.publicUrl }).eq('id', roomId)
+  if (error) throw error
+  return data.publicUrl
+}
+
+/** Clears the area photo. The old file is removed best-effort; an orphan is harmless. */
+export async function removeRoomPhoto(roomId: string, photoUrl: string) {
+  const { error } = await supabase.from('rooms').update({ photo_url: null }).eq('id', roomId)
+  if (error) throw error
+  const marker = '/floor-plans/'
+  const i = photoUrl.indexOf(marker)
+  if (i >= 0) await supabase.storage.from('floor-plans').remove([decodeURIComponent(photoUrl.slice(i + marker.length))])
+}
+
 /** Sets the venue manager's calibration ratio (cm per image pixel) for a room. */
 export async function updateRoomCalibration(roomId: string, cmPerPx: number) {
   const { error } = await supabase.from('rooms').update({ cm_per_px: cmPerPx }).eq('id', roomId)

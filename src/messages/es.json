@@ -633,7 +633,15 @@
     "fpReset": "Restablecer",
     "fpSaveBoundary": "Guardar contorno de paredes",
     "fpSaveObstacles": "Guardar obstáculos ({count})",
-    "fpRemoveHint": "Haz doble clic en un obstáculo guardado para eliminarlo."
+    "fpRemoveHint": "Haz doble clic en un obstáculo guardado para eliminarlo.",
+    "photoOf": "Foto de {name}",
+    "photoUpload": "Subir foto",
+    "photoReplace": "Cambiar foto",
+    "photoRemove": "Quitar",
+    "photoUploading": "Subiendo…",
+    "photoType": "Usa una imagen JPG, PNG o WebP.",
+    "photoTooBig": "La foto no puede superar los 8 MB.",
+    "photoFailed": "Algo ha salido mal con la foto. Inténtalo de nuevo."
   },
   "Rental": {
     "notSignedIn": "No has iniciado sesión.",
@@ -3134,5 +3142,28 @@
     "vendorsLibrary": "Los proveedores de tu equipo, con sus contactos y documentos guardados, agrupados por categoría.",
     "teamMembers": "El manager dirige el equipo y el aspecto del PDF. El lead ve y asigna todos los proyectos. El miembro trabaja en los proyectos públicos y en los suyos.",
     "teamDetails": "El nombre de la empresa se muestra a los invitados en la página de RSVP como responsable de sus datos. La moneda se aplica a todo el equipo."
+  },
+  "AreaPicker": {
+    "title": "¿Qué área para cada momento?",
+    "intro": "Toca un momento en el área donde se celebra. Puedes dejar alguno en blanco.",
+    "noPhoto": "Sin foto todavía",
+    "indoor": "Interior",
+    "outdoor": "Exterior",
+    "seatedCount": "Sentados {n}",
+    "seatedUnset": "Sentados –",
+    "standingCount": "De pie {n}",
+    "standingUnset": "De pie –",
+    "usesFor": "Usos de {room}",
+    "ceremony": "Ceremonia",
+    "dinner": "Cena",
+    "lunch": "Comida",
+    "welcome": "Bienvenida",
+    "skip": "Ahora no",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saveError": "No se han podido guardar las áreas. Inténtalo de nuevo.",
+    "editButton": "Áreas",
+    "editTitle": "Elige qué área se usa para cada momento"
   }
 }

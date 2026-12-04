@@ -6,6 +6,7 @@ import { DbRoom } from '@/types/db'
 import { createRoom } from '@/lib/supabase/queries'
 import FloorPlanEditor from './FloorPlanEditor'
 import RoomCapacityForm from './RoomCapacityForm'
+import RoomPhotoForm from './RoomPhotoForm'
 import StockManager from '@/components/stock/StockManager'
 import AdminTabs from '@/app/admin/AdminTabs'
 
@@ -96,6 +97,7 @@ export default function RoomFloorPlanManager({ venueId, rooms: initialRooms }: P
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {selectedRoom && <RoomCapacityForm key={`cap-${selectedRoom.id}`} room={selectedRoom} onSaved={handleRoomUpdated} />}
+      {selectedRoom && <RoomPhotoForm key={`photo-${selectedRoom.id}`} venueId={venueId} room={selectedRoom} onSaved={handleRoomUpdated} />}
 
       {selectedRoom && (
         <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">

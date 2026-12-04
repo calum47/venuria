@@ -15,10 +15,23 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     title: 'Cambios más pequeños',
     items: [
       'Una boda nueva se abre ahora en su Resumen en vez de en el plano.',
-      'El plano ya no pregunta si un área es «Sentados» o «De pie». Empieza en «Sentados»; cámbialo con el selector de la barra de herramientas.',
+      'El plano ya no pregunta si un área es «Sentados» o «De pie». Empieza en «Sentados» («De pie» si el área es solo para la Bienvenida); cámbialo con el selector de la barra de herramientas.',
       'Primeros pasos está arriba en Inicio, que es también Mis proyectos. Un paso hecho sigue marcado aunque luego quites los invitados o el proyecto.',
       'Pequeños consejos «i» explican las partes con más cosas: Requiere atención, pagos, los paneles del editor, presupuesto, documentos, cronograma, tareas y Ajustes.',
     ],
+  },
+  '2026-12-04-area-uses': {
+    title: 'Un área para cada momento',
+    items: [
+      'La primera vez que abres el plano de un proyecto nuevo, ves las áreas del venue con una foto, cuántos invitados caben sentados y de pie, y si son interiores o exteriores. Elige qué área acoge la Ceremonia, la Cena, la Comida y la Bienvenida. Puedes dejar cualquiera en blanco.',
+      'Las pestañas de las áreas muestran para qué se usa cada una. Cámbialo cuando quieras con Áreas en la barra de herramientas.',
+      'Un área usada solo para la Bienvenida cuenta los invitados de pie frente a su capacidad; las demás cuentan asientos.',
+      'El plano se abre ahora en la última área en la que estuviste.',
+    ],
+  },
+  '2026-12-04-area-photos': {
+    title: 'Una foto para cada área',
+    items: ['Añade una foto a cada área. Los planners la ven al elegir qué área acoge cada parte de la boda.'],
   },
   '2026-12-04-planner-reorganized': {
     title: 'Un área de planner más sencilla',
