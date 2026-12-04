@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { DbStaff, DbTeamVendor } from '@/types/db'
 import { createStaff, deleteStaff, updateStaff, type StaffPatch } from '@/lib/supabase/guestQueries'
 
@@ -19,6 +20,7 @@ function errMsg(e: unknown, fallback: string): string {
  */
 export default function StaffPanel({ projectId, initialStaff, vendors, readOnly }: { projectId: string; initialStaff: DbStaff[]; vendors: DbTeamVendor[]; readOnly: boolean }) {
   const t = useTranslations('Guests')
+  const tip = useTranslations('Tips')
   const [staff, setStaff] = useState<DbStaff[]>(initialStaff)
   const [name, setName] = useState('')
   const [vendorId, setVendorId] = useState('')
@@ -75,7 +77,7 @@ export default function StaffPanel({ projectId, initialStaff, vendors, readOnly 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm text-gray-600">{t('staffCount', { count: staff.length })}</p>
+        <p className="flex items-center gap-2 text-sm text-gray-600">{t('staffCount', { count: staff.length })}<InfoTip text={tip('guestsStaff')} /></p>
       </div>
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
@@ -591,6 +592,7 @@ type PanelProps = {
 
 function GuestPanel(p: PanelProps) {
   const t = useTranslations('Guests')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const { guest } = p
   const [name, setName] = useState(guest.name)
@@ -960,6 +962,7 @@ function GuestPanel(p: PanelProps) {
                   <button key={r} type="button" aria-pressed={coupleRole === r} onClick={() => setCoupleRole(coupleRole === r ? null : r)} className={toggleCls(coupleRole === r)}>{coupleRole === r && '✓ '}{t(r)}</button>
                 ))}
                 <button type="button" aria-pressed={speech} onClick={() => setSpeech(!speech)} className={toggleCls(speech)}>{speech && '✓ '}{t('givingSpeech')}</button>
+                {(coupleRole || coupleSlotsLeft) && <InfoTip text={tip('guestsCouple')} />}
               </div>
               <div>
                 <span className={label} id="g-age">{t('age')}</span>

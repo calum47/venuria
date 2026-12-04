@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { LayoutObject, Point2D, ProjectZone } from '@/types'
 import { DbCatalogItem, DbRoom } from '@/types/db'
 import {
@@ -34,6 +35,7 @@ export default function AutoArrangeModal({
 }: Props) {
   const t = useTranslations('AutoArrange')
   const tc = useTranslations('Common')
+  const tip = useTranslations('Tips')
   const tableItems = useMemo(
     () => catalogItems.filter((i) => i.category === 'tables' && isDiningTable(i)),
     [catalogItems],
@@ -120,7 +122,7 @@ export default function AutoArrangeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
       <div className="bg-white rounded-xl shadow-xl p-5 w-[28rem] max-h-[85vh] overflow-y-auto space-y-3">
         <div>
-          <h3 className="font-semibold text-gray-900">{t('title')}</h3>
+          <h3 className="flex items-center gap-2 font-semibold text-gray-900">{t('title')}<InfoTip text={tip('editorAutoArrange')} /></h3>
           <p className="text-sm text-gray-500 mt-0.5">{currentRoom.name}</p>
           <p className="text-xs text-gray-400 mt-1">
             {t('intro')}

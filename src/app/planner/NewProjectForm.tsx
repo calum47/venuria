@@ -73,7 +73,7 @@ export default function NewProjectForm({
           name="coupleNames"
           required
           maxLength={80}
-          placeholder={t('annaTom')}
+          placeholder={t('coupleNamesPlaceholder')}
           className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900"
         />
       </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import { applyShifts } from '@/lib/dayOf'
@@ -119,6 +120,7 @@ type Drag = { id: string; mode: 'move' | 'resize'; delta: number }
 
 export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, categories = [], readOnly = false, shifts = [], laneOrder: initialLaneOrder = [], initialParticipants = [], guestOptions = [], teamOptions = [] }: Props) {
   const tr = useTranslations('Timetable')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const [days, setDays] = useState<DbProjectDay[]>(initialDays)
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
@@ -392,6 +394,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                         <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: v?.colour ?? NO_VENDOR_COLOUR }} />
                       )}
                       <span className="min-w-0 flex-1 truncate">{lane.kind === 'guests' ? tr('guestsTick') : lane.kind === 'none' ? tr('noVendorLane') : v?.name ?? '—'}</span>
+                      {lane.kind === 'guests' && !readOnly && <InfoTip text={tip('timetableGuests')} />}
                       {movable && (
                         <span className="flex shrink-0 gap-0.5 opacity-60 group-hover:opacity-100">
                           <button type="button" disabled={!left} onClick={() => left && moveLane(lane.vendorId!, left)} aria-label={tr('laneLeft', { name: v?.name ?? '' })} className="rounded px-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:invisible">‹</button>

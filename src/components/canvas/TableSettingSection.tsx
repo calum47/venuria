@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { categoryLabel } from '@/lib/categories'
 import { useLayoutStore } from '@/stores/layoutStore'
 import type { LayoutObject, TableSettingItem } from '@/types'
@@ -43,6 +44,7 @@ function Stepper({ value, label, onChange }: { value: number; label: string; onC
 export default function TableSettingSection({ object, catalogItems, settingItems, templates, onManageTemplates }: Props) {
   const t = useTranslations('TableSetting')
   const tcat = useTranslations('Categories')
+  const tip = useTranslations('Tips')
   const { updateObject, layoutObjects } = useLayoutStore()
   const [templateId, setTemplateId] = useState('')
 
@@ -110,6 +112,7 @@ export default function TableSettingSection({ object, catalogItems, settingItems
             <option value="">{templates.length === 0 ? t('noTemplates') : t('chooseTemplate')}</option>
             {templates.map((tpl) => <option key={tpl.id} value={tpl.id}>{tpl.name}</option>)}
           </select>
+          <InfoTip text={tip('editorTableSetting')} />
           <button type="button" onClick={onManageTemplates} className="text-xs text-blue-600 hover:underline flex-shrink-0">
             {t('manage')}
           </button>

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
+import InfoTip from '@/components/ui/InfoTip'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { getProjectHeader } from '@/lib/projectHeader'
@@ -17,6 +18,7 @@ import RsvpPageApp from './RsvpPageApp'
 export default async function RsvpPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
   const t = await getTranslations('Rsvp')
+  const tip = await getTranslations('Tips')
   const supabase = await createClient()
   const [ctx, header] = await Promise.all([getPlannerContext(supabase), getProjectHeader(projectId)])
   if (!ctx || !header) notFound()
@@ -52,7 +54,7 @@ export default async function RsvpPage({ params }: { params: Promise<{ projectId
   return (
     <main className="px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
-        <h1 className="font-serif text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
+        <h1 className="flex items-center gap-2 font-serif text-3xl font-semibold text-gray-900">{t('pageTitle')}<InfoTip text={tip('rsvpLanguage')} /></h1>
         {readOnly && <ViewOnlyBanner />}
         <RsvpPageApp
           projectId={projectId}

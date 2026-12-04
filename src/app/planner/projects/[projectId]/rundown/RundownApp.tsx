@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import { updateBlock } from '@/lib/supabase/timetableQueries'
@@ -40,6 +41,7 @@ function errMsg(e: unknown, fallback: string): string {
 
 export default function RundownApp({ projectId, title, eventDate, days, initialBlocks, participants = [], vendors, readOnly = false, timetableHref, requested, shifts = [] }: Props) {
   const t = useTranslations('Timetable')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const [blocks, setBlocks] = useState<DbTimetableBlock[]>(initialBlocks)
   const [filter, setFilter] = useState<Set<string>>(new Set())
@@ -134,7 +136,7 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
       {/* Printed / saved as PDF only: a title block in the same style as the project PDF. */}
       <header className="hidden print:block">
         <div className="mb-3 h-1.5 w-full bg-brand-600 [print-color-adjust:exact]" />
-        <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-gray-500">{t('rundownTitle')}</p>
+        <p className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.18em] text-gray-500">{t('rundownTitle')}{!readOnly && <InfoTip text={tip('rundown')} className="print:hidden" />}</p>
         <h1 className="mt-1 text-3xl font-semibold text-gray-900">{title}</h1>
         <p className="mt-1 text-sm text-gray-600">
           {eventDate ? formatDate(eventDate, locale) : ''}

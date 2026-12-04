@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { useZoneStore } from '@/stores/zoneStore'
 import { ZONE_PALETTE, ZONE_PRESETS, zoneAreaM2, type ZoneTool } from '@/lib/zones'
 
@@ -9,6 +10,7 @@ type Props = { roomName: string }
 
 export default function ZonePanel({ roomName }: Props) {
   const t = useTranslations('Zones')
+  const tip = useTranslations('Tips')
   const {
     zones,
     zoneTool,
@@ -34,7 +36,7 @@ export default function ZonePanel({ roomName }: Props) {
   return (
     <div className="w-64 h-full bg-white border-l border-gray-200 flex flex-col">
       <div className="p-4 border-b border-gray-200">
-        <p className="text-xs text-gray-400 uppercase tracking-wide">{t('title')}</p>
+        <p className="flex items-center gap-2 text-xs text-gray-400 uppercase tracking-wide">{t('title')}<InfoTip text={tip('editorZones')} /></p>
         <h3 className="font-semibold text-gray-800 mt-0.5">{roomName}</h3>
       </div>
 

@@ -11,6 +11,15 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-04-planner-small-changes': {
+    title: 'Cambios más pequeños',
+    items: [
+      'Una boda nueva se abre ahora en su Resumen en vez de en el plano.',
+      'El plano ya no pregunta si un área es «Sentados» o «De pie». Empieza en «Sentados»; cámbialo con el selector de la barra de herramientas.',
+      'Primeros pasos está arriba en Inicio, que es también Mis proyectos. Un paso hecho sigue marcado aunque luego quites los invitados o el proyecto.',
+      'Pequeños consejos «i» explican las partes con más cosas: Requiere atención, pagos, los paneles del editor, presupuesto, documentos, cronograma, tareas y Ajustes.',
+    ],
+  },
   '2026-12-04-planner-reorganized': {
     title: 'Un área de planner más sencilla',
     items: [

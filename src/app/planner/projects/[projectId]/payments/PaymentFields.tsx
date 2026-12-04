@@ -3,6 +3,7 @@
 import type { DraftField, FromPdf, PaymentDraft } from '@/lib/pdfPayments'
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { DateField } from '@/components/DateField'
 import { VendorCombo } from './VendorCombo'
 import { input } from './documentUi'
@@ -43,6 +44,7 @@ export function PaymentFields({
   hide?: ReadonlySet<DraftField>
 }) {
   const t = useTranslations('Pay')
+  const tip = useTranslations('Tips')
   const uid = useId()
   const hints = [...new Set(Object.values(from ?? {}))]
   return (
@@ -57,6 +59,8 @@ export function PaymentFields({
             <div key={field} className="min-w-0">
               <label htmlFor={`${uid}-${field}`} className="mb-0.5 flex items-center gap-1 text-[11px] text-gray-500">
                 {t(label)}
+                {field === 'vendor' && <InfoTip text={tip('payVendor')} />}
+                {field === 'label' && <InfoTip text={tip('payFor')} />}
                 {fromPdf && <span className="rounded-lg bg-blue-100 px-1 text-blue-700">{t('fromPdf')}</span>}
                 {missing && <span className="rounded-lg bg-amber-100 px-1 text-amber-700">{t('notFoundEnter')}</span>}
               </label>

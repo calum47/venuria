@@ -58,7 +58,8 @@ export async function createProject(formData: FormData) {
     return { error: error?.message ?? t('failedToCreateProject') }
   }
 
-  redirect(`/editor/${project.id}`)
+  // A new wedding opens on its Overview, where every section is one click away.
+  redirect(`/planner/projects/${project.id}`)
 }
 
 /** Changes the couple's names that title the project. RLS decides who may update the project. */
