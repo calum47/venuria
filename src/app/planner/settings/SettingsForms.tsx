@@ -9,6 +9,7 @@ import ExportStyleCard from './ExportStyleCard'
 import { passwordProblem } from '@/lib/passwordPolicy'
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher'
 import StartTourButton from '@/components/tour/StartTourButton'
+import ShowGuideButton from '@/components/onboarding/ShowGuideButton'
 import { useTranslations } from 'next-intl'
 
 type Props = {
@@ -26,6 +27,7 @@ const primary = 'rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:
 
 export default function SettingsForms({ plannerName, email, plannerCode, role, team, exports }: Props) {
   const t = useTranslations('Settings')
+  const tg = useTranslations('GettingStarted')
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
@@ -38,6 +40,9 @@ export default function SettingsForms({ plannerName, email, plannerCode, role, t
               </Row>
               <Row icon={<CompassIcon />} title={t('tutorial')} help={t('aShortGuidedTourOf')}>
                 <StartTourButton />
+              </Row>
+              <Row icon={<CompassIcon />} title={tg('settingsTitle')} help={tg('settingsHelp')}>
+                <ShowGuideButton />
               </Row>
             </div>
           </Card>

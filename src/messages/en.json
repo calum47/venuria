@@ -3002,5 +3002,115 @@
     "title": "Project settings",
     "details": "Couple, dates and team",
     "noAccess": "Only planners who can edit this project change its settings."
+  },
+  "GettingStarted": {
+    "eyebrow": "Getting started",
+    "title": "Getting started",
+    "welcomeName": "Welcome to Venuria, {name}",
+    "allSet": "You're all set",
+    "allSetBody": "Everything is in place.",
+    "progress": "{done} of {total}",
+    "nextStep": "Next: {step}",
+    "start": "Start",
+    "fold": "Fold",
+    "show": "Show",
+    "hide": "Hide guide",
+    "close": "Close guide",
+    "done": "done",
+    "settingsTitle": "Getting started guide",
+    "settingsHelp": "Your first steps, on the home page.",
+    "showAgain": "Show again",
+    "planner": {
+      "welcome": "Welcome to Venuria",
+      "intro": "A few first steps, in the order a wedding usually comes together.",
+      "project": {
+        "title": "Create a wedding",
+        "body": "Add the couple's names, the date and the venue."
+      },
+      "plan": {
+        "title": "Draw the floor plan",
+        "body": "Place tables and chairs in the Plan Editor. Auto-Arrange can fill a room for you."
+      },
+      "guests": {
+        "title": "Add the guests",
+        "body": "Type them in or import a list."
+      },
+      "timetable": {
+        "title": "Plan the day",
+        "body": "Build the timetable. The run-down and the guests' schedule come from it."
+      },
+      "rsvp": {
+        "title": "Switch on RSVP",
+        "body": "Set up the guest page and share one link with everyone."
+      },
+      "couple": {
+        "title": "Invite the couple",
+        "body": "Give them their own login for seating, guests and payments."
+      },
+      "team": {
+        "title": "Invite your team",
+        "body": "Add Leads and Members in Settings, under Team."
+      }
+    },
+    "vendor": {
+      "welcome": "Welcome to Venuria",
+      "intro": "Set up your company so planners can work with you.",
+      "profile": {
+        "title": "Add your contact details",
+        "body": "Planners see them in their timetable and run-down."
+      },
+      "stock": {
+        "title": "Add what you rent",
+        "body": "List your tables and chairs so planners can request them."
+      },
+      "weddings": {
+        "title": "See your weddings",
+        "body": "Every wedding a planner has added you to."
+      },
+      "requests": {
+        "title": "Answer requests",
+        "body": "Accept, decline or offer a smaller amount."
+      }
+    },
+    "venue": {
+      "welcome": "Welcome to Venuria",
+      "intro": "Planners draw their floor plans on your areas. Three steps make them ready.",
+      "area": {
+        "title": "Add an area",
+        "body": "Each room, terrace or garden guests can use."
+      },
+      "floorPlan": {
+        "title": "Upload or trace the floor plan",
+        "body": "So planners place furniture to scale."
+      },
+      "capacity": {
+        "title": "Set the capacity",
+        "body": "How many people fit seated and standing."
+      }
+    },
+    "couple": {
+      "welcome": "Welcome to Venuria",
+      "intro": "Your planner shares your wedding with you here. Have a look round.",
+      "guests": {
+        "title": "Your guest list",
+        "body": "See who has answered, and add people you'd like to invite."
+      },
+      "seating": {
+        "title": "Seating",
+        "body": "Who sits where, table by table."
+      },
+      "timetable": {
+        "title": "The day",
+        "body": "The timetable your planner is building."
+      },
+      "inspo": {
+        "title": "Add inspiration",
+        "body": "Upload pictures of what you love."
+      },
+      "documents": {
+        "title": "Payments & documents",
+        "body": "What's due, and where to upload proof of payment."
+      }
+    }
   }
 }

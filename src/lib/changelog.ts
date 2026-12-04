@@ -46,6 +46,23 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    id: '2026-12-03-getting-started',
+    date: '2026-12-03',
+    title: 'Getting started',
+    roles: ['planner', 'rental', 'venue'],
+    items: [
+      'Your home page now shows a short "Getting started" list of first steps. Each step opens the right page and ticks itself off once it is done.',
+      'Fold it to one line, or hide it. Planners can bring it back from Settings.',
+    ],
+  },
+  {
+    id: '2026-12-03-getting-started-couple',
+    date: '2026-12-03',
+    title: 'Getting started',
+    roles: ['client'],
+    items: ['Your home page now has a short "Getting started" list: a first look round your guest list, seating, the day, inspiration and payments.'],
+  },
+  {
     id: '2026-12-02-tour-sample-timetable',
     date: '2026-12-02',
     title: "Fix: the tour's example timetable",

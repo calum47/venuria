@@ -12,6 +12,9 @@ import { daysUntil } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
 import { formatMoney, paymentStatus } from '@/lib/payments'
 import { attentionText, buildAttention, loadOverview } from '@/lib/plannerOverview'
+import GettingStarted from '@/components/onboarding/GettingStarted'
+import { plannerGuide } from '@/lib/gettingStartedServer'
+import { roleState } from '@/lib/gettingStarted'
 
 const HOME_LIMIT = 5
 
@@ -35,7 +38,12 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
     )
   }
 
-  const o = await loadOverview(supabase, ctx, assigneeParam, tx)
+  const { data: { user } } = await supabase.auth.getUser()
+  const guide = roleState(user?.user_metadata, 'planner')
+  const [o, guideSteps] = await Promise.all([
+    loadOverview(supabase, ctx, assigneeParam, tx),
+    guide.hidden ? Promise.resolve([]) : plannerGuide(supabase, ctx),
+  ])
   const money = (n: number) => formatMoney(n, ctx.team.currency, locale)
 
   const upcoming = o.allRows.filter((r) => r.event_date !== null && daysUntil(r.event_date, o.today) >= 0)
@@ -64,6 +72,8 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
     <main className="px-4 py-6 sm:px-6">
       <h1 className="sr-only">{to('homeTitle')}</h1>
       <div className="mx-auto max-w-6xl space-y-6 3xl:max-w-[100rem]">
+        {guideSteps.length > 0 && <GettingStarted role="planner" steps={guideSteps} initial={guide} name={ctx.planner.name} />}
+
         <section className="rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-sm sm:px-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="font-serif text-xl font-semibold text-gray-900">{to('timelineTitle')}</h2>
@@ -111,7 +121,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
           </section>
         </div>
 
-        <section data-tour="new-project" className="space-y-3">
+        <section id="new-project" data-tour="new-project" className="scroll-mt-4 space-y-3">
           <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0 && o.team.length === 0}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 className="font-serif text-2xl font-semibold text-gray-900">{tx('projectsTitle')}</h2>

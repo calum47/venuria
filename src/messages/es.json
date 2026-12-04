@@ -3002,5 +3002,115 @@
     "title": "Ajustes del proyecto",
     "details": "Pareja, fechas y equipo",
     "noAccess": "Solo los planners que pueden editar este proyecto cambian sus ajustes."
+  },
+  "GettingStarted": {
+    "eyebrow": "Primeros pasos",
+    "title": "Primeros pasos",
+    "welcomeName": "Te damos la bienvenida a Venuria, {name}",
+    "allSet": "Todo listo",
+    "allSetBody": "Ya está todo en marcha.",
+    "progress": "{done} de {total}",
+    "nextStep": "Siguiente: {step}",
+    "start": "Empezar",
+    "fold": "Plegar",
+    "show": "Mostrar",
+    "hide": "Ocultar guía",
+    "close": "Cerrar la guía",
+    "done": "hecho",
+    "settingsTitle": "Guía de primeros pasos",
+    "settingsHelp": "Tus primeros pasos, en la página de inicio.",
+    "showAgain": "Volver a mostrar",
+    "planner": {
+      "welcome": "Te damos la bienvenida a Venuria",
+      "intro": "Unos primeros pasos, en el orden en que suele prepararse una boda.",
+      "project": {
+        "title": "Crea una boda",
+        "body": "Añade los nombres de la pareja, la fecha y el venue."
+      },
+      "plan": {
+        "title": "Dibuja el plano",
+        "body": "Coloca mesas y sillas en el Editor del plano. La Distribución automática puede llenar una zona por ti."
+      },
+      "guests": {
+        "title": "Añade los invitados",
+        "body": "Escríbelos o importa una lista."
+      },
+      "timetable": {
+        "title": "Planifica el día",
+        "body": "Prepara el cronograma. El guion del día y el horario de los invitados salen de él."
+      },
+      "rsvp": {
+        "title": "Activa el RSVP",
+        "body": "Prepara la página de invitados y comparte un solo enlace de confirmación."
+      },
+      "couple": {
+        "title": "Invita a la pareja",
+        "body": "Dales su propio acceso para ver las mesas, los invitados y los pagos."
+      },
+      "team": {
+        "title": "Invita a tu equipo",
+        "body": "Añade líderes de equipo y miembros en Ajustes, en Equipo."
+      }
+    },
+    "vendor": {
+      "welcome": "Te damos la bienvenida a Venuria",
+      "intro": "Prepara tu empresa para que los Planners trabajen contigo.",
+      "profile": {
+        "title": "Añade tus datos de contacto",
+        "body": "Los Planners los ven en su cronograma y en el guion del día."
+      },
+      "stock": {
+        "title": "Añade lo que alquilas",
+        "body": "Da de alta tus mesas y sillas para que los Planners puedan pedirlas."
+      },
+      "weddings": {
+        "title": "Mira tus bodas",
+        "body": "Todas las bodas a las que te ha añadido un Planner."
+      },
+      "requests": {
+        "title": "Responde a las solicitudes",
+        "body": "Acepta, rechaza u ofrece una cantidad menor."
+      }
+    },
+    "venue": {
+      "welcome": "Te damos la bienvenida a Venuria",
+      "intro": "Los Planners dibujan sus planos sobre tus zonas. Con tres pasos quedan listas.",
+      "area": {
+        "title": "Añade una zona",
+        "body": "Cada salón, terraza o jardín que usen los invitados."
+      },
+      "floorPlan": {
+        "title": "Sube o dibuja el plano",
+        "body": "Para que los Planners coloquen el mobiliario a escala."
+      },
+      "capacity": {
+        "title": "Indica el aforo",
+        "body": "Cuántas personas caben sentadas y de pie."
+      }
+    },
+    "couple": {
+      "welcome": "Os damos la bienvenida a Venuria",
+      "intro": "Vuestro Planner comparte aquí vuestra boda. Echad un vistazo.",
+      "guests": {
+        "title": "Vuestra lista de invitados",
+        "body": "Mirad quién ha respondido y añadid a quien queráis invitar."
+      },
+      "seating": {
+        "title": "Mesas",
+        "body": "Quién se sienta dónde, mesa por mesa."
+      },
+      "timetable": {
+        "title": "El día",
+        "body": "El cronograma que está preparando vuestro Planner."
+      },
+      "inspo": {
+        "title": "Añadid inspiración",
+        "body": "Subid fotos de lo que os encanta."
+      },
+      "documents": {
+        "title": "Pagos y documentos",
+        "body": "Lo que vence y dónde subir el justificante de pago."
+      }
+    }
   }
 }

@@ -6,6 +6,9 @@ import { redirect } from 'next/navigation'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import StockSection from '@/app/planner/stock/StockSection'
 import { getTranslations } from 'next-intl/server'
+import GettingStarted from '@/components/onboarding/GettingStarted'
+import { vendorGuide } from '@/lib/gettingStartedServer'
+import { roleState } from '@/lib/gettingStarted'
 
 export default async function RentalPage() {
   const t = await getTranslations('Rental')
@@ -42,6 +45,9 @@ export default async function RentalPage() {
   // A planner without Vendor stock has no Vendor page (and no switch to it): back to the planner side.
   if (rentalCompanyId && !hasVendorStock && plannerCtx) redirect('/planner')
 
+  const guide = roleState(user.user_metadata, 'vendor')
+  const guideSteps = rentalCompanyId && isVendor && !guide.hidden ? await vendorGuide(supabase, rentalCompanyId, hasVendorStock, guide) : []
+
   return (
     <main className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-4xl 3xl:max-w-[80rem] mx-auto">
@@ -73,6 +79,11 @@ export default async function RentalPage() {
             {t('requestsLink')}
           </Link>
         )}
+        {guideSteps.length > 0 && (
+          <div className="mb-6">
+            <GettingStarted role="vendor" steps={guideSteps} initial={guide} />
+          </div>
+        )}
         <p className="text-sm text-gray-500 mb-6">
           {tc('loggedInAs')} <span className="font-medium text-gray-900">{user.email}</span>.
         </p>
@@ -84,7 +95,7 @@ export default async function RentalPage() {
         ) : !isVendor ? (
           <p className="text-sm text-gray-500">{t('vendorAccessOff')}</p>
         ) : !hasVendorStock ? null : (
-          <section>
+          <section id="vendor-stock" className="scroll-mt-4">
             <h2 className="text-lg font-medium text-gray-900 mb-2">{t('stockTablesChairs')}</h2>
             <p className="text-sm text-gray-500 mb-4">
               {t('stockTablesChairsHelp')}
