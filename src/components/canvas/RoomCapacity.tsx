@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { supabase } from '@/lib/supabase/client'
 import type { DbProjectRoomSetting, DbRoom } from '@/types/db'
 import { acknowledgeOverLimit, getRoomSettings, setRoomMode } from '@/lib/supabase/capacityQueries'
@@ -9,7 +10,6 @@ import {
   capacityLimit,
   capacityLoad,
   capacityStatus,
-  modeLabel,
   unitLabel,
   type CapacityMode,
 } from '@/lib/capacity'
@@ -21,17 +21,19 @@ type Props = {
   chairsInRoom: number
   /** The project's guest total. */
   guestTotal: number
+  /** Scene to assume while the project has no saved choice for this room. Falls back to seated. */
+  defaultMode?: CapacityMode
 }
 
 /**
  * Area capacity in the editor:
- *  - first open of a room in a project: planner picks Seated or Standing,
+ *  - the scene (Seated or Standing) defaults to `defaultMode`, else seated; no question is asked (Dec 2026),
  *  - toolbar "load / limit" badge with a way to change the scene,
  *  - over the venue limit: a warning, not a block. "Continue anyway" asks for a note (stored and logged);
  *    the warning returns if the room grows past what the note covered.
- * Only planner-team members who can edit the project are asked or can change anything.
+ * Only planner-team members who can edit the project can change anything.
  */
-export default function RoomCapacity({ projectId, room, chairsInRoom, guestTotal }: Props) {
+export default function RoomCapacity({ projectId, room, chairsInRoom, guestTotal, defaultMode }: Props) {
   const [settings, setSettings] = useState<DbProjectRoomSetting[] | null>(null)
   const [canEdit, setCanEdit] = useState(false)
 
@@ -65,6 +67,7 @@ export default function RoomCapacity({ projectId, room, chairsInRoom, guestTotal
       onChanged={upsertLocal}
       chairsInRoom={chairsInRoom}
       guestTotal={guestTotal}
+      defaultMode={defaultMode}
     />
   )
 }
@@ -77,6 +80,7 @@ export function RoomCapacityBody({
   onChanged,
   chairsInRoom,
   guestTotal,
+  defaultMode,
 }: {
   projectId: string
   room: DbRoom
@@ -85,8 +89,10 @@ export function RoomCapacityBody({
   onChanged: (s: DbProjectRoomSetting) => void
   chairsInRoom: number
   guestTotal: number
+  defaultMode?: CapacityMode
 }) {
   const tc = useTranslations('Capacity')
+  const tip = useTranslations('Tips')
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
@@ -105,44 +111,11 @@ export function RoomCapacityBody({
     }
   }
 
-  // First visit to this room in this project: the planner must choose.
-  if (!setting) {
-    if (!canEdit) return null
-    return (
-      <div data-tour="room-mode-dialog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={tc('seatedOrStanding')}>
-        <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl space-y-3">
-          <h2 className="text-base font-semibold text-gray-900">{tc('howUsedQ', { room: room.name })}</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {(['seated', 'standing'] as CapacityMode[]).map((m) => {
-              const limit = capacityLimit(room, m)
-              return (
-                <button
-                  key={m}
-                  disabled={busy}
-                  onClick={() => chooseMode(m)}
-                  className="rounded-lg border border-gray-200 p-3 text-left hover:border-brand-400 disabled:opacity-50"
-                >
-                  <span className="block text-sm font-medium text-gray-900">{modeLabel(m, tc)}</span>
-                  <span className="block text-xs text-gray-500 mt-0.5">
-                    {m === 'seated' ? tc('seatedHint') : tc('standingHint')}
-                  </span>
-                  <span className="block text-xs text-gray-700 mt-2">
-                    {limit !== null ? tc('upToPeople', { limit }) : tc('noLimitVenue')}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          {error && <p className="text-xs text-red-600">{error}</p>}
-        </div>
-      </div>
-    )
-  }
-
-  const mode = setting.mode
+  // No saved choice for this room yet: use the default (no question is asked any more; the toolbar select changes it).
+  const mode: CapacityMode = setting?.mode ?? defaultMode ?? 'seated'
   const limit = capacityLimit(room, mode)
   const load = capacityLoad(mode, chairsInRoom, guestTotal)
-  const status = capacityStatus(limit, load, setting.override_load)
+  const status = capacityStatus(limit, load, setting?.override_load ?? null)
 
   const submitNote = async () => {
     const text = note.trim()
@@ -150,7 +123,7 @@ export function RoomCapacityBody({
     setBusy(true)
     setError(null)
     try {
-      upsertLocal(await acknowledgeOverLimit(projectId, room.id, text.slice(0, 300), load))
+      upsertLocal(await acknowledgeOverLimit(projectId, room.id, mode, text.slice(0, 300), load))
       setAsking(false)
       setNote('')
     } catch (err) {
@@ -171,7 +144,7 @@ export function RoomCapacityBody({
       <span className="flex items-center gap-1.5">
         <span
           className={`rounded-md border px-2 py-1 text-xs ${tone}`}
-          title={setting.override_note ? tc('overAckTitle', { note: setting.override_note }) : undefined}
+          title={setting?.override_note ? tc('overAckTitle', { note: setting.override_note }) : undefined}
         >
           {limit === null
             ? tc('loadNoLimit', { load, unit: unitLabel(mode, load, tc) })
@@ -185,7 +158,7 @@ export function RoomCapacityBody({
             onChange={(e) => {
               const next = e.target.value as CapacityMode
               if (next === mode) return
-              if (setting.override_note && !confirm(tc('changeSceneConfirm'))) return
+              if (setting?.override_note && !confirm(tc('changeSceneConfirm'))) return
               chooseMode(next)
             }}
             aria-label={tc('seatedOrStanding')}
@@ -195,6 +168,7 @@ export function RoomCapacityBody({
             <option value="standing">{tc('standing')}</option>
           </select>
         )}
+        {canEdit && <InfoTip text={tip('editorCapacity')} />}
       </span>
 
       {status.state === 'over' && (

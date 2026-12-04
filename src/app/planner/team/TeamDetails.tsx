@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { updateMyTeam } from '@/app/planner/settings/actions'
 import { teamCard, teamField, teamPrimary } from './TeamBits'
 
@@ -15,6 +16,7 @@ export default function TeamDetails({ team, canEdit }: { team: Team; canEdit: bo
   const t = useTranslations('Settings')
   const tt = useTranslations('Team')
   const tc = useTranslations('Common')
+  const tip = useTranslations('Tips')
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -42,7 +44,7 @@ export default function TeamDetails({ team, canEdit }: { team: Team; canEdit: bo
     )
     return (
       <section className={`${teamCard} p-5`}>
-        <h2 className="text-xl text-gray-900">{tt('teamDetails')}</h2>
+        <h2 className="flex items-center gap-2 text-xl text-gray-900">{tt('teamDetails')}<InfoTip text={tip('teamDetails')} /></h2>
         <dl className="mt-2 divide-y divide-gray-100">
           {row(t('teamName'), team.name)}
           {row(t('currency'), team.currency, true)}
@@ -56,7 +58,7 @@ export default function TeamDetails({ team, canEdit }: { team: Team; canEdit: bo
 
   return (
     <section className={`${teamCard} p-5`}>
-      <h2 className="text-xl text-gray-900">{tt('teamDetails')}</h2>
+      <h2 className="flex items-center gap-2 text-xl text-gray-900">{tt('teamDetails')}<InfoTip text={tip('teamDetails')} /></h2>
       <form action={run} onChange={() => { setDirty(true); setSaved(false) }} className="mt-4 space-y-5">
         <input type="hidden" name="teamId" value={team.id} />
         <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">

@@ -5,12 +5,13 @@ import MarkPaidButton from './MarkPaidButton'
 const DOT = { red: 'bg-red-500', amber: 'bg-amber-500', info: 'bg-brand-400' } as const
 
 /** The few things worth opening first; an overdue payment can be marked paid right here. Renders nothing visible but the "all clear" line when there is nothing to do. */
-export default function NeedsAttention({ title, items, total, empty, footer }: { title: string; items: AttentionItem[]; total?: number; empty: string; footer?: { href: string; label: string } }) {
+export default function NeedsAttention({ title, items, total, empty, footer, tip }: { title: string; items: AttentionItem[]; total?: number; empty: string; footer?: { href: string; label: string }; tip?: React.ReactNode }) {
   const count = total ?? items.length
   return (
     <section>
-      <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">
-        {title} {count > 0 && <span className="font-sans text-sm font-normal text-gray-400">{count}</span>}
+      <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
+        <span>{title} {count > 0 && <span className="font-sans text-sm font-normal text-gray-400">{count}</span>}</span>
+        {tip}
       </h2>
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
         {items.length === 0 ? (

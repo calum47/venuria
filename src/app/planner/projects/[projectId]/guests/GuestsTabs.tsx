@@ -20,7 +20,7 @@ export default function GuestsTabs({ projectId, active, onSwitch }: { projectId:
   const cls = (on: boolean) =>
     `relative -mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors ${on ? 'border-brand-600 font-medium text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]" aria-label={t('tabsAria')}>
+    <nav data-tour="guest-tabs" className="flex gap-1 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]" aria-label={t('tabsAria')}>
       {tabs.map((x) => {
         const on = x.key === active
         return onSwitch && x.key !== 'diets' ? (

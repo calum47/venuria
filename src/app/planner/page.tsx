@@ -12,6 +12,7 @@ import { daysUntil } from '@/lib/projectDates'
 import { projectTitle } from '@/lib/projectTitle'
 import { formatMoney, paymentStatus } from '@/lib/payments'
 import { attentionText, buildAttention, loadOverview } from '@/lib/plannerOverview'
+import InfoTip from '@/components/ui/InfoTip'
 import GettingStarted from '@/components/onboarding/GettingStarted'
 import { plannerGuide } from '@/lib/gettingStartedServer'
 import { roleState } from '@/lib/gettingStarted'
@@ -25,6 +26,7 @@ const HOME_LIMIT = 5
 export default async function PlannerHomePage({ searchParams }: { searchParams: Promise<{ assignee?: string | string[] }> }) {
   const tx = await getTranslations('Planner')
   const to = await getTranslations('Overview')
+  const tip = await getTranslations('Tips')
   const locale = (await getLocale()) as Locale
   const { assignee: assigneeParam } = await searchParams
   const supabase = await createClient()
@@ -91,11 +93,13 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
             items={attention.slice(0, HOME_LIMIT)}
             total={attention.length}
             empty={to('attentionEmpty')}
+            tip={<InfoTip text={tip('homeAttention')} />}
             footer={attention.length > HOME_LIMIT ? { href: '/planner/attention', label: to('seeAllCount', { count: attention.length }) } : undefined}
           />
           <section data-tour="payments-overview">
-            <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">
-              {to('upcomingPayments')} {unpaid.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{unpaid.length}</span>}
+            <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
+              <span>{to('upcomingPayments')} {unpaid.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{unpaid.length}</span>}</span>
+              <InfoTip text={tip('homePayments')} />
             </h2>
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
               {nextPayments.length === 0 ? (

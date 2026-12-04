@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
@@ -14,6 +15,7 @@ import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
  */
 export default async function VendorsPage() {
   const t = await getTranslations('VendorLibrary')
+  const tip = await getTranslations('Tips')
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
@@ -61,8 +63,9 @@ export default async function VendorsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{ctx.team.name}</p>
-            <h1 className="font-serif text-3xl font-semibold text-gray-900">
-              {t('title')} <span className="font-sans text-base font-normal text-gray-400">{vendors.length}</span>
+            <h1 className="flex items-center gap-2 font-serif text-3xl font-semibold text-gray-900">
+              <span>{t('title')} <span className="font-sans text-base font-normal text-gray-400">{vendors.length}</span></span>
+              <InfoTip text={tip('vendorsLibrary')} />
             </h1>
           </div>
           <NewVendorForm teamId={ctx.team.id} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />

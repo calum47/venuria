@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { supabase } from '@/lib/supabase/client'
@@ -36,10 +36,19 @@ export default function GettingStarted({ role, steps, initial, name }: Props) {
   const [hidden, setHidden] = useState(!!initial.hidden)
   const [collapsed, setCollapsed] = useState(!!initial.collapsed)
   const [opened, setOpened] = useState<string[]>(initial.opened ?? [])
+  // Remember every step the data shows as done, so it stays ticked if that data is removed later.
+  const everDone = [...new Set([...(initial.done ?? []), ...steps.filter((s) => s.done).map((s) => s.key)])]
+  const everDoneKey = everDone.join(',')
+  const lastSaved = useRef((initial.done ?? []).join(','))
+  useEffect(() => {
+    if (everDoneKey === lastSaved.current) return
+    lastSaved.current = everDoneKey
+    save(role, { done: everDoneKey.split(',') }).catch(() => {})
+  }, [everDoneKey, role])
 
   if (hidden || steps.length === 0) return null
 
-  const isDone = (s: GuideStep) => s.done || (!!s.doneOnOpen && opened.includes(s.key))
+  const isDone = (s: GuideStep) => s.done || everDone.includes(s.key) || (!!s.doneOnOpen && opened.includes(s.key))
   const doneCount = steps.filter(isDone).length
   const total = steps.length
   const allDone = doneCount === total

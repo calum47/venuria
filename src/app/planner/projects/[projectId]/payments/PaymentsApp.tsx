@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { DbDocumentKind, DbProjectDocument, DbProjectPayment, DbTeamCategory, DbTeamVendor, DbThreadNote, DbUserPaymentLabel, DbVendorThread } from '@/types/db'
 import {
@@ -88,6 +89,7 @@ const VENDOR_COLOURS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '
 
 export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, mode = 'payments', initialTab = mode, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
   const teamVendors = useMemo(() => {
@@ -651,7 +653,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
       <section className="rounded-2xl border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-2xl text-gray-900">{t('paymentsHeading')}</h2>
+            <h2 className="flex items-center gap-2 text-2xl text-gray-900">{t('paymentsHeading')}<InfoTip text={tip('payPayments')} /></h2>
             <div role="group" aria-label={t('paymentsView')} className="flex gap-1">
               {(['list', 'calendar'] as const).map((v) => (
                 <button

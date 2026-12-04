@@ -47,6 +47,18 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: ['Websites your planner shares with you now appear under Links on your home page, with the password where one is needed.'],
   },
   {
+    id: '2026-12-04-planner-small-changes',
+    date: '2026-12-04',
+    title: 'Smaller changes',
+    roles: ['planner'],
+    items: [
+      'A new wedding now opens on its Overview instead of the floor plan.',
+      'The floor plan no longer asks whether an area is seated or standing. It starts as seated; change it with the selector in the toolbar.',
+      'Getting started sits at the top of Home, which is also My projects. A step stays ticked once done, even if you later remove the guests or the project.',
+      'Small "i" tips explain the busier parts: Needs attention, payments, the editor panels, budget, documents, timetable, tasks and Settings.',
+    ],
+  },
+  {
     id: '2026-12-04-planner-reorganized',
     date: '2026-12-04',
     title: 'A simpler planner area',

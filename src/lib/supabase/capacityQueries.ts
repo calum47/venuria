@@ -23,12 +23,11 @@ export async function setRoomMode(projectId: string, roomId: string, mode: Capac
 }
 
 /** Continue past the limit: stores the note and the load it covers. Shows up in the project activity log. */
-export async function acknowledgeOverLimit(projectId: string, roomId: string, note: string, load: number): Promise<DbProjectRoomSetting> {
+// Upsert with the mode: the room may have no saved row yet (the scene question is gone; the editor assumes a default).
+export async function acknowledgeOverLimit(projectId: string, roomId: string, mode: CapacityMode, note: string, load: number): Promise<DbProjectRoomSetting> {
   const { data, error } = await supabase
     .from('project_room_settings')
-    .update({ override_note: note, override_load: load })
-    .eq('project_id', projectId)
-    .eq('room_id', roomId)
+    .upsert({ project_id: projectId, room_id: roomId, mode, override_note: note, override_load: load }, { onConflict: 'project_id,room_id' })
     .select('*')
     .single()
   if (error) throw error

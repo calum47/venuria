@@ -19,6 +19,11 @@ export type GuideRoleState = {
   collapsed?: boolean
   /** Step keys whose link was opened (for steps with no data to check). */
   opened?: string[]
+  /**
+   * Step keys that were ever done. A step never unticks: deleting the guests or the project
+   * afterwards keeps it done (Calum, Dec 2026).
+   */
+  done?: string[]
 }
 
 export type GuideState = Partial<Record<GuideRole, GuideRoleState>>

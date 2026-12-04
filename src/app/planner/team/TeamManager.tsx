@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { createInvite, revokeInvite, setMemberRole, removeMember } from './actions'
 import type { PlannerRole } from '@/lib/supabase/plannerContext'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 import { Avatar, RoleBadge, teamCard, teamPrimary } from './TeamBits'
 
@@ -15,6 +16,7 @@ export function Roster({ meId, members, canManage }: { meId: string; members: Me
   const t = useTranslations('Team')
   const tc = useTranslations('Common')
   const tRoles = useTranslations('Roles')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const [isPending, startTransition] = useTransition()
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -40,7 +42,7 @@ export function Roster({ meId, members, canManage }: { meId: string; members: Me
   return (
     <section className={`${teamCard} overflow-hidden`}>
       <header className="flex items-baseline gap-2 border-b border-gray-100 px-5 py-3.5">
-        <h2 className="text-xl text-gray-900">{t('membersTitle')}</h2>
+        <h2 className="flex items-center gap-2 text-xl text-gray-900">{t('membersTitle')}<InfoTip text={tip('teamMembers')} /></h2>
         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs tabular-nums text-gray-600">{members.length}</span>
       </header>
       <ul className="divide-y divide-gray-100">

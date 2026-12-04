@@ -28,6 +28,7 @@ import {
   type DocSort,
 } from '@/lib/documents'
 import { useLocale, useTranslations } from 'next-intl'
+import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import { Labelled, UploadForm, btn, btnPrimary, errMsg, input } from './documentUi'
 import { VendorCombo, TeamVendorNamesContext } from './VendorCombo'
@@ -61,6 +62,7 @@ const decisionBadge = {
 
 export default function DocumentsSection({ teamId, projectId, documents, payments, setDocuments, onError, onImportPayments, vendorChoices, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
+  const tip = useTranslations('Tips')
   const router = useRouter()
   const [answeringId, setAnsweringId] = useState<string | null>(null) // doc id
   const [answerNote, setAnswerNote] = useState('')
@@ -452,7 +454,7 @@ export default function DocumentsSection({ teamId, projectId, documents, payment
   return (
     <section className="rounded-2xl border border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
-        <h2 className="mr-auto text-2xl text-gray-900">{t('docsTitle')}</h2>
+        <h2 className="mr-auto flex items-center gap-2 text-2xl text-gray-900">{t('docsTitle')}<InfoTip text={tip('docs')} /></h2>
         <button onClick={() => setAdding(true)} className={`${btnPrimary} rounded-full !px-3.5 !py-1.5`} title={t('docsHelp')}>+ {t('addDocument')}</button>
       </div>
       {linkedId && <p className="px-4 pt-2 text-xs text-green-700">{t('linkedToVendor')}</p>}
@@ -736,6 +738,7 @@ function ThreadsPanel({
   onError: (m: string | null) => void
 }) {
   const t = useTranslations('Pay')
+  const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
   const router = useRouter()
   // Threads waiting for the planner (vendor wrote last, or a proposal awaits an answer) start open.
@@ -822,7 +825,7 @@ function ThreadsPanel({
           if (th && files.length > 0) void attach(th, files)
         }}
       />
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('threadsTitle')}</h3>
+      <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('threadsTitle')}<InfoTip text={tip('docsRequests')} /></h3>
       <ul className="divide-y divide-gray-100">
         {visible.map((th) => {
           const mine = notes.filter((n) => n.thread_id === th.id)
