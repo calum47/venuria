@@ -30,6 +30,10 @@ import { DbCatalogItem, DbRoom, DbTableSettingTemplate } from '@/types/db'
 import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides } from '@/lib/utils/seating'
 import { generateId } from '@/lib/utils/coordinates'
 import RoomCapacity from '@/components/canvas/RoomCapacity'
+import AreaPicker from '@/components/canvas/AreaPicker'
+import { defaultModeForUses, firstAssignedRoom, toUseMap, usesOfRoom, type AreaUseMap } from '@/lib/areaUses'
+import { getAreaUses, projectHasFurniture, saveAreaUses } from '@/lib/supabase/areaUseQueries'
+import { getLastPlan, saveLastPlan } from '@/lib/editorLastPlan'
 import ToolIcon from '@/components/canvas/ToolbarIcons'
 import {
   getCatalogItems,
@@ -56,6 +60,7 @@ function Divider() {
 export default function EditorPage() {
   const te = useTranslations('Editor')
   const tn = useTranslations('ProjectNav')
+  const ta = useTranslations('AreaPicker')
   const locale = useLocale() as Locale
   const params = useParams()
   const router = useRouter()
@@ -115,6 +120,12 @@ export default function EditorPage() {
   const [settingItems, setSettingItems] = useState<DbCatalogItem[]>([])
   const [templates, setTemplates] = useState<DbTableSettingTemplate[]>([])
   const [showTemplates, setShowTemplates] = useState(false)
+  // What each area is used for here (migration 096). null = not available (table missing or not readable).
+  const [areaUses, setAreaUses] = useState<AreaUseMap | null>(null)
+  // 'first' = first visit of an editing planner (no Cancel); 'edit' = reopened from the toolbar.
+  const [areaPicker, setAreaPicker] = useState<'first' | 'edit' | null>(null)
+  // The last area is remembered only once the start area has been applied.
+  const [restored, setRestored] = useState(false)
 
   // Table dropped — waiting for the user to choose chair count
   const [pendingTableDrop, setPendingTableDrop] = useState<{
@@ -178,15 +189,36 @@ export default function EditorPage() {
         // getSeatAssignments already returns the correct shape including roomId — no remapping needed
         setSeatAssignments(assignments)
 
-        // Load the room named in ?room=ID (the Project Hub links here per area), else the first room
+        // Area uses and the last plan are extras: a failure leaves the editor working as before.
+        const [useRows, lastPlan] = await Promise.all([
+          getAreaUses(projectId).catch((err) => { console.error('Failed to load area uses:', err); return null }),
+          getLastPlan(projectId).catch(() => null),
+        ])
+        const useMap = useRows ? toUseMap(useRows) : null
+        setAreaUses(useMap)
+
+        // First visit of a planner who can edit: pick the areas, unless work has already started here.
+        const canEdit = !viewOnlyRef.current
+        if (canEdit && useRows && useRows.length === 0 && venueRooms.length > 0) {
+          const started = await projectHasFurniture(projectId).catch(() => true)
+          if (!started) setAreaPicker('first')
+        }
+
+        // Start room: ?room=ID (links per area) › the last plan › the first use with an area › the first area.
+        const roomExists = (id: string | null | undefined) => (id ? venueRooms.find((r) => r.id === id) : undefined)
         const wantedRoom = new URLSearchParams(window.location.search).get('room')
-        const firstRoom = venueRooms.find((r) => r.id === wantedRoom) ?? venueRooms[0]
+        const firstRoom =
+          roomExists(wantedRoom)
+          ?? roomExists(lastPlan?.room)
+          ?? roomExists(useMap ? firstAssignedRoom(useMap) : null)
+          ?? venueRooms[0]
         if (firstRoom) {
           setCurrentRoomId(firstRoom.id)
           currentRoomIdRef.current = firstRoom.id
           const objects = await getLayoutObjects(projectId, firstRoom.id)
           setLayoutObjects(objects)
         }
+        setRestored(true)
       } catch (err) {
         console.error('Failed to initialise editor:', err)
         router.push('/')
@@ -197,6 +229,17 @@ export default function EditorPage() {
 
     init()
   }, [projectId, router, setProjectId, setLayoutObjects, setGuests, setSeatAssignments])
+
+  // ── Last area: remember it so the next visit opens there ────────────────────
+
+  useEffect(() => {
+    if (!restored || !projectId || !currentRoomId || vendorMode) return
+    const timer = setTimeout(() => {
+      saveLastPlan(projectId, currentRoomId).catch((err) => console.error('Failed to remember the last area:', err))
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [restored, projectId, currentRoomId, vendorMode])
+
 
   // ── Zones (Phase 4b) — per room, reloaded on every room switch ─────────────
 
@@ -273,6 +316,16 @@ export default function EditorPage() {
       setIsSwitchingRoom(false)
       isSwitchingRoomRef.current = false
     }
+  }
+
+  const handleAreaUsesSave = async (map: AreaUseMap) => {
+    await saveAreaUses(projectId, map)
+    const wasFirst = areaPicker === 'first'
+    setAreaUses(map)
+    setAreaPicker(null)
+    // After the first answer, open the first use that has an area.
+    const target = firstAssignedRoom(map)
+    if (wasFirst && target && target !== currentRoomIdRef.current) await handleRoomSwitch(target)
   }
 
   // ── Table drop & chair count ────────────────────────────────────────────────
@@ -453,16 +506,28 @@ export default function EditorPage() {
                     : 'text-gray-600 hover:bg-white'
                 }`}
               >
-                <ToolIcon name={room.type === 'outdoor' ? 'outdoor' : 'indoor'} />{room.name}
+                <ToolIcon name={room.type === 'outdoor' ? 'outdoor' : 'indoor'} />
+                {areaUses && usesOfRoom(areaUses, room.id).length > 0 && (
+                  <span className={room.id === currentRoomId ? 'text-white/80' : 'text-gray-400'}>
+                    {usesOfRoom(areaUses, room.id).map((u) => ta(u)).join(' · ')} ·
+                  </span>
+                )}
+                {room.name}
               </button>
             ))}
           </div>
+          {!viewOnly && areaUses && rooms.length > 0 && (
+            <button type="button" onClick={() => setAreaPicker('edit')} className={toolBtn} title={ta('editTitle')}>
+              {ta('editButton')}
+            </button>
+          )}
 
           {/* Area capacity: seated / standing choice, load vs the venue's limit, over-the-limit warning */}
           <fieldset disabled={viewOnly} data-tour="capacity" className="m-0 min-w-0 border-0 p-0">
           <RoomCapacity
             projectId={projectId}
             room={currentRoom}
+            defaultMode={currentRoom && areaUses ? defaultModeForUses(usesOfRoom(areaUses, currentRoom.id)) : undefined}
             chairsInRoom={layoutObjects.filter((o) => o.isChairFor || catalogItems.find((c) => c.id === o.catalogItemId)?.category === 'chairs').length}
             guestTotal={guests.filter((g) => g.rsvp_status !== 'declined').length}
           />
@@ -605,6 +670,16 @@ export default function EditorPage() {
           Mounted only after load so it never blocks the editor; renders
           nothing when there's nothing to show. */}
       {!isLoading && <ProjectActivityModal projectId={projectId} rooms={rooms} />}
+
+      {areaPicker && areaUses && (
+        <AreaPicker
+          rooms={rooms}
+          initial={areaUses}
+          firstVisit={areaPicker === 'first'}
+          onSave={handleAreaUsesSave}
+          onClose={() => setAreaPicker(null)}
+        />
+      )}
 
       {/* Table setting templates */}
       {showTemplates && (

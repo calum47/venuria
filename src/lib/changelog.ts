@@ -53,7 +53,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     roles: ['planner'],
     items: [
       'A new wedding now opens on its Overview instead of the floor plan.',
-      'The floor plan no longer asks whether an area is seated or standing. It starts as seated; change it with the selector in the toolbar.',
+      'The floor plan no longer asks whether an area is seated or standing. It starts as seated (standing for an area used only for the Welcome); change it with the selector in the toolbar.',
       'Getting started sits at the top of Home, which is also My projects. A step stays ticked once done, even if you later remove the guests or the project.',
       'Small "i" tips explain the busier parts: Needs attention, payments, the editor panels, budget, documents, timetable, tasks and Settings.',
     ],
@@ -81,6 +81,25 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Vendors in your list can have a website.',
       'If your login is also a vendor, the planner side only shows your team\'s own weddings. Weddings you were added to as a vendor are on the vendor side.',
     ],
+  },
+  {
+    id: '2026-12-04-area-uses',
+    date: '2026-12-04',
+    title: 'Choose an area for each moment',
+    roles: ['planner'],
+    items: [
+      'The first time you open the floor plan of a new project, you see the venue\'s areas with a photo, how many guests each holds seated and standing, and whether it is indoors or outdoors. Pick which area hosts the Ceremony, Dinner, Lunch and Welcome. You can leave any of them blank.',
+      'The area tabs show what each area is used for. Change it any time with Areas in the toolbar.',
+      'An area used only for the Welcome counts standing guests against its capacity; the others count seats.',
+      'The floor plan now reopens on the area you were last on.',
+    ],
+  },
+  {
+    id: '2026-12-04-area-photos',
+    date: '2026-12-04',
+    title: 'A photo for each area',
+    roles: ['venue'],
+    items: ['Add a photo to each area. Planners see it when they choose which area hosts each part of the wedding.'],
   },
   {
     id: '2026-12-04-planner-reorganized',

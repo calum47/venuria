@@ -642,7 +642,15 @@
     "fpReset": "Reset",
     "fpSaveBoundary": "Save wall boundary",
     "fpSaveObstacles": "Save obstacles ({count})",
-    "fpRemoveHint": "Double-click a saved obstacle to remove it."
+    "fpRemoveHint": "Double-click a saved obstacle to remove it.",
+    "photoOf": "Photo of {name}",
+    "photoUpload": "Upload photo",
+    "photoReplace": "Replace photo",
+    "photoRemove": "Remove",
+    "photoUploading": "Uploading…",
+    "photoType": "Use a JPG, PNG or WebP image.",
+    "photoTooBig": "The photo must be 8 MB or smaller.",
+    "photoFailed": "Something went wrong with the photo. Try again."
   },
   "Rental": {
     "notSignedIn": "Not signed in.",
@@ -3234,5 +3242,28 @@
     "vendorsLibrary": "Your team’s vendors, with their contacts and saved documents, grouped by category.",
     "teamMembers": "Manager runs the team and the PDF look. Lead sees and assigns every project. Member works on public projects and their own.",
     "teamDetails": "The company name is shown to guests on the RSVP page as responsible for their data. The currency applies to the whole team."
+  },
+  "AreaPicker": {
+    "title": "Which area for what?",
+    "intro": "Tap a use on the area that hosts it. You can leave some blank.",
+    "noPhoto": "No photo yet",
+    "indoor": "Indoor",
+    "outdoor": "Outdoor",
+    "seatedCount": "Seated {n}",
+    "seatedUnset": "Seated –",
+    "standingCount": "Standing {n}",
+    "standingUnset": "Standing –",
+    "usesFor": "Uses for {room}",
+    "ceremony": "Ceremony",
+    "dinner": "Dinner",
+    "lunch": "Lunch",
+    "welcome": "Welcome",
+    "skip": "Skip for now",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "saveError": "Couldn't save the areas. Try again.",
+    "editButton": "Areas",
+    "editTitle": "Choose which area is used for what"
   }
 }

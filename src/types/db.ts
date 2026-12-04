@@ -53,6 +53,8 @@ export type DbRoom = {
   floor_plan_image_width_px: number | null
   floor_plan_image_height_px: number | null
   cm_per_px: number | null
+  /** A photo of the area, shown in the Plan Editor's area picker (migration 095). null = none; the floor plan stands in. */
+  photo_url: string | null
 }
 
 export type DbLayoutObject = {
@@ -639,6 +641,15 @@ export type DbProjectRoomSetting = {
   override_note: string | null
   override_load: number | null
   created_at: string
+  updated_at: string
+}
+
+/** Which venue area is used for what on a project (migration 096). room_id null = left blank on purpose. */
+export type DbProjectAreaUse = {
+  project_id: string
+  use: 'ceremony' | 'dinner' | 'lunch' | 'welcome'
+  room_id: string | null
+  updated_by: string | null
   updated_at: string
 }
 
