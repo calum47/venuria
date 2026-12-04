@@ -1,8 +1,7 @@
 import { projectTitle } from '@/lib/projectTitle'
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { notFound, redirect } from 'next/navigation'
-import { getProjectAccess } from '@/lib/projectAccess'
+import { getProjectAccessCached } from '@/lib/projectHeader'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
@@ -25,7 +24,7 @@ export default async function ProjectTasksPage({ params, searchParams }: { param
       </main>
     )
   }
-  const access = await getProjectAccess(supabase, projectId)
+  const access = await getProjectAccessCached(projectId)
   if (access === 'none') redirect('/planner')
 
   const { data: project } = await supabase.from('projects').select('id, couple_names, venues(name)').eq('id', projectId).maybeSingle()
@@ -41,13 +40,9 @@ export default async function ProjectTasksPage({ params, searchParams }: { param
   const title = projectTitle(project.couple_names, venueName)
 
   return (
-    <main className="px-4 py-10 sm:px-6">
+    <main className="px-4 py-6 sm:px-6">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
-        <div>
-          <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{ctx.planner.role === 'member' ? t('subtitleMember') : t('subtitleLead')}</p>
-        </div>
+        <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
         {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{t('loadError', { message: error.message })}</p>}
         <div data-tour="tasks-board">
           <TaskBoard

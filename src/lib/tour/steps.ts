@@ -73,11 +73,11 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'newProject', path: fixed('/planner'), target: ['new-project', 'project-list'],
   },
   {
-    id: 'hub', path: project(), target: 'hub',
+    id: 'hub', path: project(), target: 'project-nav',
     hasSampleBody: true,
   },
   {
-    id: 'coupleAccess', path: project(), target: 'couple-access', centerIfMissing: true,
+    id: 'coupleAccess', path: project('/settings'), target: 'couple-access', centerIfMissing: true,
   },
   {
     id: 'placeTable', path: editor(), target: ['catalog', 'canvas'],
@@ -97,7 +97,7 @@ export const TOUR_STEPS: TourStep[] = [
     action: { until: 'guest-added', demo: 'add-guest' },
   },
   {
-    id: 'payments', path: project('/payments'),
+    id: 'payments', path: project('/vendors'),
   },
   {
     id: 'timetable', path: project('/timetable'), target: 'timetable-grid', centerIfMissing: true,

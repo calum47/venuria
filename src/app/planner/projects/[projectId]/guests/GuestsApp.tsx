@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
-import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor } from '@/types/db'
 import {
   createFamily,
   createGuest,
@@ -49,7 +49,6 @@ import { RSVP_STATUSES, nearestNames, rsvpSummary, type RsvpStatus } from '@/lib
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import GuestsTabs from './GuestsTabs'
 import { linksOf, storedLink, type LinkChoice, type LinkKind } from '@/lib/guestLinks'
-import RsvpPanel from './RsvpPanel'
 import StaffPanel from './StaffPanel'
 import GuestImport from '@/components/guests/GuestImport'
 import { addDays, todayIso } from '@/lib/projectDates'
@@ -70,27 +69,14 @@ type Props = {
   seats: Record<string, SeatInfo[]>
   initialPhotoUrls: Record<string, string>
   /** The project's RSVP link settings (null until the planner first opens them). */
-  initialRsvp: DbProjectRsvp | null
-  /** Site origin for building the public RSVP link. */
-  origin: string
-  hasContactEmail: boolean
   /** Migration 071: timetable days/blocks and the venue's time zone, for the RSVP "On the day" settings. */
-  timetableDays: DbProjectDay[]
-  timetableBlocks: DbTimetableBlock[]
-  timezone: string
   /** RSVP page content (migration 026): area photos, hotels, and signed URLs for their images. */
-  initialRsvpPhotos: DbRsvpPhoto[]
-  initialRsvpHotels: DbRsvpHotel[]
-  initialRsvpEvents: DbRsvpEvent[]
-  initialRsvpUrls: Record<string, string>
-  coupleNames: string | null
-  venueName: string | null
   /** From ?guest=ID (the editor's "Edit details" link): open this guest's panel on load. */
   initialSelectedId?: string | null
   /** View-only access (a Member on a Public project they are not assigned to): nothing here can be changed. */
   readOnly?: boolean
-  /** From ?tab=rsvp: open on RSVP setup instead of the guest list. */
-  initialTab?: 'guests' | 'staff' | 'rsvp'
+  /** From ?tab=staff: open on Staff instead of the guest list. */
+  initialTab?: 'guests' | 'staff'
 }
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
@@ -103,7 +89,7 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
 }
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialStaff, vendors, initialDismissals, initialVersions, seats, initialPhotoUrls, initialRsvp, origin, hasContactEmail, initialRsvpPhotos, initialRsvpHotels, initialRsvpEvents, initialRsvpUrls, coupleNames, venueName, timetableDays, timetableBlocks, timezone, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialStaff, vendors, initialDismissals, initialVersions, seats, initialPhotoUrls, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
@@ -125,13 +111,12 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
   const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review' | 'newpeople'>('')
-  const [view, setView] = useState<'guests' | 'staff' | 'rsvp'>(initialTab)
+  const [view, setView] = useState<'guests' | 'staff'>(initialTab)
   const [dismissals, setDismissals] = useState<DbGuestStayDismissal[]>(initialDismissals)
-  const [rsvpDirty, setRsvpDirty] = useState(false)
   const [panelDirty, setPanelDirty] = useState(false)
-  useLeaveGuard(rsvpDirty || panelDirty, t('leaveUnsaved'))
-  /** Guests ⇄ RSVP setup switch in place (both stay mounted, so nothing typed is lost); the address follows for reloads and sharing. */
-  const switchView = (v: 'guests' | 'staff' | 'rsvp') => {
+  useLeaveGuard(panelDirty, t('leaveUnsaved'))
+  /** Guests ⇄ Staff switch in place (both stay mounted, so nothing typed is lost); the address follows for reloads and sharing. */
+  const switchView = (v: 'guests' | 'staff') => {
     setView(v)
     const url = new URL(window.location.href)
     if (v !== 'guests') url.searchParams.set('tab', v)
@@ -253,32 +238,9 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
 
   return (
     <div className="space-y-5">
-      <GuestsTabs projectId={projectId} active={view} onSwitch={switchView} unsaved={rsvpDirty} />
+      <GuestsTabs projectId={projectId} active={view} onSwitch={switchView} />
 
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-
-      <fieldset disabled={readOnly} hidden={view !== 'rsvp'} className="m-0 min-w-0 border-0 p-0">
-        <RsvpPanel
-          projectId={projectId}
-          origin={origin}
-          initial={initialRsvp}
-          guests={guests}
-          teamId={teamId}
-          initialPhotos={initialRsvpPhotos}
-          initialHotels={initialRsvpHotels}
-          initialEvents={initialRsvpEvents}
-          eventDate={eventDate}
-          initialUrls={initialRsvpUrls}
-          hasContactEmail={hasContactEmail}
-          coupleNames={coupleNames}
-          venueName={venueName}
-          days={timetableDays}
-          blocks={timetableBlocks}
-          timezone={timezone}
-          readOnly={readOnly}
-          onDirty={setRsvpDirty}
-        />
-      </fieldset>
 
       <div hidden={view !== 'staff'}>
         <StaffPanel projectId={projectId} initialStaff={initialStaff} vendors={vendors} readOnly={readOnly} />

@@ -1,4 +1,6 @@
+import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient } from './server'
 
 export type PlannerRole = 'manager' | 'lead' | 'member'
 
@@ -21,17 +23,30 @@ export type PlannerContext = {
  * Server-side; pass the request-scoped client. Null if the login has no planner row.
  * "Last project" comes from project_visits, which the editor stamps on every open.
  */
-export async function getPlannerContext(supabase: SupabaseClient): Promise<PlannerContext | null> {
+// The client argument is kept so existing callers compile; the cached loader makes its own request-scoped client.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function getPlannerContext(_supabase?: SupabaseClient): Promise<PlannerContext | null> {
+  return loadPlannerContext()
+}
+
+/** One lookup per request: the planner layout and the page both ask, React's cache() answers the second from the first. */
+const loadPlannerContext = cache(async (): Promise<PlannerContext | null> => {
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return null
 
-  const { data: planner } = await supabase
-    .from('planners')
-    .select('id, name, planner_code, role, team_id, teams(id, name, currency, company_name, contact_email)')
-    .eq('user_id', user.id)
-    .maybeSingle()
+  // The three lookups don't depend on each other: one round trip instead of three.
+  const [{ data: planner }, { data: lastPage }, { data: vendorRow }] = await Promise.all([
+    supabase
+      .from('planners')
+      .select('id, name, planner_code, role, team_id, teams(id, name, currency, company_name, contact_email)')
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    supabase.from('user_last_page').select('project_id, path').eq('user_id', user.id).maybeSingle(),
+    supabase.from('rental_managers').select('rental_companies(name, is_vendor, has_vendor_stock)').eq('user_id', user.id).maybeSingle(),
+  ])
   if (!planner) return null
 
   const t = planner.teams as unknown as { id: string; name: string; currency: string; company_name: string | null; contact_email: string | null } | null
@@ -39,11 +54,6 @@ export async function getPlannerContext(supabase: SupabaseClient): Promise<Plann
   const team = { id: t.id, name: t.name, currency: t.currency, companyName: t.company_name, contactEmail: t.contact_email }
 
   // Newest source first: the last project page they opened; older accounts fall back to the last editor visit.
-  const { data: lastPage } = await supabase
-    .from('user_last_page')
-    .select('project_id, path')
-    .eq('user_id', user.id)
-    .maybeSingle()
   const { data: lastVisit } = lastPage
     ? { data: null }
     : await supabase
@@ -54,11 +64,6 @@ export async function getPlannerContext(supabase: SupabaseClient): Promise<Plann
         .limit(1)
         .maybeSingle()
 
-  const { data: vendorRow } = await supabase
-    .from('rental_managers')
-    .select('rental_companies(name, is_vendor, has_vendor_stock)')
-    .eq('user_id', user.id)
-    .maybeSingle()
   const vendorCo = (vendorRow as { rental_companies: { name: string; is_vendor: boolean; has_vendor_stock: boolean } | null } | null)?.rental_companies
   const vendorCompany = vendorCo?.name
 
@@ -80,4 +85,4 @@ export async function getPlannerContext(supabase: SupabaseClient): Promise<Plann
     vendorTag: !!vendorRow && vendorCo?.is_vendor !== false,
     vendor: vendorRow && vendorCo?.is_vendor !== false && vendorCo?.has_vendor_stock !== false ? { companyName: vendorCompany ?? 'Vendor' } : null,
   }
-}
+})

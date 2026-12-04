@@ -1,20 +1,13 @@
-import { projectTitle } from '@/lib/projectTitle'
-import Link from 'next/link'
 import CoupleChangesNotice from '@/components/couple/CoupleChangesNotice'
-import { getLocale, getTranslations } from 'next-intl/server'
-import type { Locale } from '@/i18n/config'
-import { headers } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
-import { formatDate } from '@/lib/projectDates'
 import { GUEST_PHOTOS_BUCKET, buildSeatIndex, type SeatInfo } from '@/lib/guests'
 import { buildSeatIndex as buildTableIndex, tableName, type RawCatalog, type RawObject, type RawRoom } from '@/lib/seatFinder'
-import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
-import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
-import { DEFAULT_TIMEZONE } from '@/lib/dayOf'
+import type { DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor } from '@/types/db'
 import GuestsApp from './GuestsApp'
-import { getProjectAccess } from '@/lib/projectAccess'
+import { getProjectAccessCached } from '@/lib/projectHeader'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 
 type Params = { projectId: string }
@@ -33,10 +26,9 @@ export default async function GuestsPage({
   const { projectId } = await params
   const { guest: guestParam, tab: tabParam } = await searchParams
   const preselect = typeof guestParam === 'string' ? guestParam : null
+  if (tabParam === 'rsvp') redirect(`/planner/projects/${projectId}/rsvp`)
   const supabase = await createClient()
   const t = await getTranslations('Guests')
-  const tc = await getTranslations('Common')
-  const locale = (await getLocale()) as Locale
   const ctx = await getPlannerContext(supabase)
   if (!ctx) {
     return (
@@ -48,13 +40,13 @@ export default async function GuestsPage({
 
   const { data: project } = await supabase
     .from('projects')
-    .select('id, event_date, venue_id, couple_names, venues(name, timezone)')
+    .select('id, venue_id, event_date')
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
-  const access = await getProjectAccess(supabase, projectId)
+  const access = await getProjectAccessCached(projectId)
 
-  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, rsvpRes, rsvpPhotosRes, rsvpHotelsRes, rsvpEventsRes, linksRes, versionsRes, daysRes, blocksRes, staffRes, vendorsRes, dismissalsRes] = await Promise.all([
+  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, linksRes, versionsRes, staffRes, vendorsRes, dismissalsRes] = await Promise.all([
     supabase.from('guests').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_families').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_stays').select('*').eq('project_id', projectId).order('night'),
@@ -63,14 +55,8 @@ export default async function GuestsPage({
     project.venue_id
       ? supabase.from('rooms').select('id, name, floor_polygon, bounding_box_width_cm, bounding_box_depth_cm').eq('venue_id', project.venue_id)
       : Promise.resolve({ data: [], error: null }),
-    supabase.from('project_rsvp').select('*').eq('project_id', projectId).maybeSingle(),
-    supabase.from('project_rsvp_photos').select('*').eq('project_id', projectId).order('position').order('created_at'),
-    supabase.from('project_rsvp_hotels').select('*').eq('project_id', projectId).order('position').order('created_at'),
-    supabase.from('project_rsvp_events').select('*').eq('project_id', projectId).order('event_date', { nullsFirst: false }).order('starts_at', { nullsFirst: false }).order('position'),
     supabase.from('guest_links').select('*').eq('project_id', projectId),
     supabase.from('guest_rsvp_versions').select('*').eq('project_id', projectId).order('id', { ascending: false }).limit(5000),
-    supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
-    supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
     supabase.from('project_staff').select('*').eq('project_id', projectId).order('name'),
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),
     supabase.from('guest_stay_dismissals').select('*').eq('project_id', projectId),
@@ -114,36 +100,11 @@ export default async function GuestsPage({
   }
 
   const loadError =
-    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? rsvpRes.error ?? rsvpPhotosRes.error ?? rsvpHotelsRes.error ?? rsvpEventsRes.error ?? linksRes.error ?? versionsRes.error ?? daysRes.error ?? blocksRes.error ?? staffRes.error ?? vendorsRes.error ?? dismissalsRes.error ?? catalogRes.error
-  const rsvpCfg = (rsvpRes.data ?? null) as DbProjectRsvp | null
-  const rsvpPhotos = (rsvpPhotosRes.data ?? []) as DbRsvpPhoto[]
-  const rsvpHotels = (rsvpHotelsRes.data ?? []) as DbRsvpHotel[]
-  const rsvpEvents = (rsvpEventsRes.data ?? []) as DbRsvpEvent[]
-  const rsvpPaths = [rsvpCfg?.cover_path, ...rsvpPhotos.map((p) => p.path), ...rsvpHotels.map((x) => x.image_path)].filter((p): p is string => !!p)
-  const rsvpUrls: Record<string, string> = {}
-  if (rsvpPaths.length > 0) {
-    const { data: signed } = await supabase.storage.from(RSVP_MEDIA_BUCKET).createSignedUrls(rsvpPaths, 3600)
-    for (const s of signed ?? []) if (s.path && s.signedUrl) rsvpUrls[s.path] = s.signedUrl
-  }
-
-  const h = await headers()
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000'
-  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
-  const origin = `${proto}://${host}`
-  const venueName = (project.venues as unknown as { name: string } | null)?.name ?? tc('unknownVenue')
-  const title = projectTitle(project.couple_names, venueName)
-
+    guestsRes.error ?? familiesRes.error ?? staysRes.error ?? assignRes.error ?? objectsRes.error ?? roomsRes.error ?? linksRes.error ?? versionsRes.error ?? staffRes.error ?? vendorsRes.error ?? dismissalsRes.error ?? catalogRes.error
   return (
-    <main className="px-4 py-10 sm:px-6">
+    <main className="px-4 py-6 sm:px-6">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
-        <div>
-          <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            {venueName}
-            {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}
-          </p>
-        </div>
+        <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
 
         <CoupleChangesNotice projectId={projectId} area="guests" />
 
@@ -169,20 +130,8 @@ export default async function GuestsPage({
           initialVersions={(versionsRes.data ?? []) as DbGuestRsvpVersion[]}
           seats={seats}
           initialSelectedId={guests.some((g) => g.id === preselect) ? preselect : null}
-          initialTab={tabParam === 'rsvp' ? 'rsvp' : tabParam === 'staff' ? 'staff' : 'guests'}
+          initialTab={tabParam === 'staff' ? 'staff' : 'guests'}
           initialPhotoUrls={photoUrls}
-          initialRsvp={rsvpCfg}
-          initialRsvpPhotos={rsvpPhotos}
-          initialRsvpHotels={rsvpHotels}
-          initialRsvpEvents={rsvpEvents}
-          initialRsvpUrls={rsvpUrls}
-          coupleNames={project.couple_names}
-          venueName={(project.venues as unknown as { name: string } | null)?.name ?? null}
-          origin={origin}
-          hasContactEmail={!!ctx.team.contactEmail}
-          timetableDays={(daysRes.data ?? []) as DbProjectDay[]}
-          timetableBlocks={(blocksRes.data ?? []) as DbTimetableBlock[]}
-          timezone={(project.venues as unknown as { timezone: string | null } | null)?.timezone ?? DEFAULT_TIMEZONE}
         />
       </div>
     </main>

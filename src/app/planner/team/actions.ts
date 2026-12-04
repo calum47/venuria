@@ -32,7 +32,7 @@ export async function createInvite(formData: FormData): Promise<{ error?: string
     expires_at: expiresAt,
   })
   if (error) return { error: error.code === '42501' ? t('onlyTheTeamManagerCan2') : error.message }
-  revalidatePath('/planner/team')
+  revalidatePath('/planner/settings')
   return { token }
 }
 
@@ -43,7 +43,7 @@ export async function revokeInvite(formData: FormData): Promise<{ error?: string
   if (!inviteId) return { error: t('missingInvite') }
   const { error } = await supabase.from('team_invites').delete().eq('id', inviteId)
   if (error) return { error: error.message }
-  revalidatePath('/planner/team')
+  revalidatePath('/planner/settings')
   return {}
 }
 
@@ -55,7 +55,7 @@ export async function setMemberRole(formData: FormData): Promise<{ error?: strin
   if (!plannerId || !role) return { error: t('missingFields') }
   const { error } = await supabase.rpc('set_team_member_role', { target_planner_id: plannerId, new_role: role })
   if (error) return { error: error.message }
-  revalidatePath('/planner/team')
+  revalidatePath('/planner/settings')
   return {}
 }
 
@@ -66,6 +66,6 @@ export async function removeMember(formData: FormData): Promise<{ error?: string
   if (!plannerId) return { error: t('missingPlanner') }
   const { error } = await supabase.rpc('remove_team_member', { target_planner_id: plannerId })
   if (error) return { error: error.message }
-  revalidatePath('/planner/team')
+  revalidatePath('/planner/settings')
   return {}
 }

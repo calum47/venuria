@@ -1,14 +1,11 @@
-import { projectTitle } from '@/lib/projectTitle'
-import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import type { Locale } from '@/i18n/config'
+import SectionTabs, { timetableTabs } from '@/components/project/SectionTabs'
+import {  getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
-import { formatDate } from '@/lib/projectDates'
 import type { DbProjectDay, DbTeamCategory, DbTeamVendor, DbTimetableBlock, DbTimetableParticipant, DbTimetableShift } from '@/types/db'
 import TimetableApp from './TimetableApp'
-import { getProjectAccess } from '@/lib/projectAccess'
+import { getProjectAccessCached } from '@/lib/projectHeader'
 import LiveShiftBanner from '@/components/timetable/LiveShiftBanner'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 
@@ -22,7 +19,7 @@ export default async function TimetablePage({ params }: { params: Promise<Params
   const { projectId } = await params
   const supabase = await createClient()
   const t = await getTranslations('Timetable')
-  const locale = (await getLocale()) as Locale
+  const tn = await getTranslations('ProjectNav')
   const ctx = await getPlannerContext(supabase)
   if (!ctx) {
     return (
@@ -38,7 +35,7 @@ export default async function TimetablePage({ params }: { params: Promise<Params
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
-  const access = await getProjectAccess(supabase, projectId)
+  const access = await getProjectAccessCached(projectId)
 
   const [daysRes, blocksRes, vendorsRes, shiftsRes, categoriesRes, participantsRes, guestsRes, teamRes] = await Promise.all([
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
@@ -57,30 +54,12 @@ export default async function TimetablePage({ params }: { params: Promise<Params
     guestRows = (data ?? []) as typeof guestRows
   }
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
-  const venueName = (project.venues as unknown as { name: string } | null)?.name ?? (await getTranslations('Common'))('unknownVenue')
-  const title = projectTitle(project.couple_names, venueName)
 
   return (
-    <main className="px-4 py-10 sm:px-6">
+    <main className="px-4 py-6 sm:px-6">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-            <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
-            <p className="text-sm text-gray-500 mt-0.5">
-              {venueName}
-              {project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''} · {t('teamOnly')}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/planner/projects/${projectId}/live`} className="rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:bg-brand-100">
-              {t('openLive')}
-            </Link>
-            <Link href={`/planner/projects/${projectId}/rundown`} className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
-              {t('openRundown')}
-            </Link>
-          </div>
-        </div>
+        <h1 className="sr-only">{t('pageTitle')}</h1>
+        <SectionTabs label={t('pageTitle')} tabs={timetableTabs(projectId, 'grid', tn)} />
 
         {loadError && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

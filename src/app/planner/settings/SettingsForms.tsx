@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import Link from 'next/link'
 import { supabase } from '@/lib/supabase/client'
 import { updateMyName } from './actions'
 import type { PlannerRole } from '@/lib/supabase/plannerContext'
@@ -42,16 +41,9 @@ export default function SettingsForms({ plannerName, email, plannerCode, role, t
               </Row>
             </div>
           </Card>
-          <Link href="/planner/team" className="group flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50/40">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><TeamIcon /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-gray-900">{team.name}</span>
-              <span className="block text-xs text-gray-500">{role === 'manager' ? t('teamMovedManager') : t('teamMovedOther')}</span>
-            </span>
-            <span className="text-gray-400 transition-colors group-hover:text-brand-700" aria-hidden>→</span>
-          </Link>
         </div>
       </div>
+      <div id="exports" className="scroll-mt-4">
       {exports ? (
         <ExportStyleCard teamId={team.id} initialStyle={exports.style} initialLogoPath={exports.logoPath} projects={exports.projects} />
       ) : (
@@ -59,6 +51,7 @@ export default function SettingsForms({ plannerName, email, plannerCode, role, t
           <p className="text-xs text-gray-500">{t('exportLookAndLogoAre')}</p>
         </Card>
       )}
+      </div>
       <ComingLater />
     </div>
   )
@@ -83,9 +76,6 @@ function GlobeIcon() {
 }
 function CompassIcon() {
   return <svg {...iconProps}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>
-}
-function TeamIcon() {
-  return <svg {...iconProps}><circle cx="9" cy="8" r="3.2" /><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5" /><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.6.7 2.7 2.3 3 4.7" /></svg>
 }
 function KeyIcon() {
   return <svg {...iconProps}><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M17 6l3 3" /></svg>

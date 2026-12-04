@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import type { AttentionItem } from '@/lib/plannerOverview'
+import MarkPaidButton from './MarkPaidButton'
 
 const DOT = { red: 'bg-red-500', amber: 'bg-amber-500', info: 'bg-brand-400' } as const
 
-/** The few things worth opening first. Renders nothing visible but the "all clear" line when there is nothing to do. */
+/** The few things worth opening first; an overdue payment can be marked paid right here. Renders nothing visible but the "all clear" line when there is nothing to do. */
 export default function NeedsAttention({ title, items, empty, footer }: { title: string; items: AttentionItem[]; empty: string; footer?: { href: string; label: string } }) {
   return (
     <section>
@@ -16,7 +17,7 @@ export default function NeedsAttention({ title, items, empty, footer }: { title:
         ) : (
           <ul className="divide-y divide-gray-100">
             {items.map((i) => (
-              <li key={i.key}>
+              <li key={i.key} className="relative">
                 <Link href={i.href} className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-gray-50">
                   <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[i.tone]}`} />
                   <span className="min-w-0 flex-1">
@@ -25,6 +26,11 @@ export default function NeedsAttention({ title, items, empty, footer }: { title:
                   </span>
                   {i.amount && <span className={`shrink-0 tabular-nums ${i.tone === 'red' ? 'text-red-700' : 'text-gray-700'}`}>{i.amount}</span>}
                 </Link>
+                {i.paymentId && (
+                  <div className="-mt-1.5 flex justify-end px-4 pb-2.5">
+                    <MarkPaidButton paymentId={i.paymentId} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

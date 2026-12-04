@@ -23,9 +23,9 @@ export type VendorThread = {
 }
 
 /**
- * "Vendors on this project" (project hub). Adding a vendor lets that vendor's logins look at the
+ * "Vendors on this project" (top of the Vendors section). Adding a vendor lets that vendor's logins look at the
  * project, read-only: materials, 2D map, timetable and run-down. Never guests, payments or documents.
- * Under each vendor: request threads (migration 061), e.g. "Flowers". Proposals, contracts and the notes chat for a thread live in Payments → Contracts & other documents.
+ * Under each vendor: request threads (migration 061), e.g. "Flowers". Proposals, contracts and the notes chat for a thread are just below, on the same Vendors page.
  */
 export default function ProjectVendors({
   projectId,
@@ -116,7 +116,7 @@ export default function ProjectVendors({
                   <span className="min-w-0 truncate font-medium text-gray-900">{v.name}</span>
                   <span className="shrink-0 text-xs text-gray-400">{t('requestCount', { count: mine.length })}</span>
                   {mine.length > 0 && (
-                    <Link href={`/planner/projects/${projectId}/payments?tab=documents`} className="ml-auto shrink-0 text-xs text-brand-600 hover:underline">
+                    <Link href="#documents" className="ml-auto shrink-0 text-xs text-brand-600 hover:underline">
                       {t('lineOpen')}
                     </Link>
                   )}

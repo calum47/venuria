@@ -6,12 +6,12 @@ import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import NewVendorForm from './NewVendorForm'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 
-/** Vendor library: every vendor of the team, by category, with how many weddings they have worked on in Venuria. Managers and Leads only. */
+/** Vendor library: every vendor of the team, by category, with how many weddings they have worked on in Venuria. Everyone in the team can look vendors up; the document library on each vendor stays with Managers and Leads. */
 export default async function VendorsPage() {
   const t = await getTranslations('VendorLibrary')
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
-  if (!ctx || ctx.planner.role === 'member') redirect('/planner')
+  if (!ctx) redirect('/planner')
 
   const [{ data: vendorRows }, { data: categoryRows }, { data: links }] = await Promise.all([
     supabase.from('team_vendors').select('*').eq('team_id', ctx.team.id).order('name'),

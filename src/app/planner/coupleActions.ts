@@ -84,7 +84,7 @@ export async function createCoupleAccount(projectId: string, username: string): 
     await admin.auth.admin.deleteUser(created.user.id)
     return { ok: false, error: /duplicate|unique/i.test(insErr.message) ? t('usernameTaken') : t('createFailed') }
   }
-  revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/settings`)
   return { ok: true, link: `${await origin()}/couple-setup?token=${tk.token}` }
 }
 
@@ -99,7 +99,7 @@ export async function newCoupleLink(projectId: string): Promise<Result> {
     .eq('project_id', projectId)
     .select('user_id')
   if (error || !data || data.length === 0) return { ok: false, error: t('createFailed') }
-  revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/settings`)
   return { ok: true, link: `${await origin()}/couple-setup?token=${tk.token}` }
 }
 
@@ -112,6 +112,6 @@ export async function removeCoupleAccount(projectId: string): Promise<Result> {
   if (!data) return { ok: true }
   const { error } = await admin.auth.admin.deleteUser(data.user_id as string)
   if (error) return { ok: false, error: t('removeFailed') }
-  revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/settings`)
   return { ok: true }
 }

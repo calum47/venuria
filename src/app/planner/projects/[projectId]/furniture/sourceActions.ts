@@ -33,7 +33,7 @@ export async function setItemSource(projectId: string, catalogItemId: string, re
   } catch (e) {
     console.error('Could not add the vendor to the team vendor list:', e)
   }
-  revalidatePath(`/editor/${projectId}/summary`)
+  revalidatePath(`/planner/projects/${projectId}/furniture`)
   return { success: true }
 }
 

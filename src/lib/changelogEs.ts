@@ -11,6 +11,17 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-04-planner-reorganized': {
+    title: 'Un área de planner más sencilla',
+    items: [
+      'Cada página de un proyecto, incluido el plano, tiene ahora una barra lateral con todas sus secciones: Resumen, Plano, Invitados, Página RSVP, Cronograma, Proveedores, Finanzas, Tareas e Inspiración. Cualquier sección está a un clic de las demás.',
+      'Inicio y Mis proyectos son ahora una sola página. Las etiquetas de cada boda abren lo que indican, y un pago vencido se puede marcar como pagado desde «Requiere atención».',
+      'La barra superior tiene un selector de proyecto (primero las bodas recientes) y Buscar (Ctrl+K) para bodas, invitados y proveedores. Ajustes, tu equipo y cerrar sesión están en el menú redondo de la derecha.',
+      'Los proveedores de un proyecto, sus peticiones, propuestas y documentos están juntos en Proveedores. Pagos y Presupuesto están juntos en Finanzas. El Guion del día y el Día en directo son vistas del Cronograma.',
+      'Exportar PDF está arriba en cada página del proyecto. Nombres, fechas, asignados, el acceso de la pareja y Eliminar están en Ajustes del proyecto.',
+      'Mi equipo forma ahora parte de Ajustes, y todo el equipo puede consultar los proveedores.',
+    ],
+  },
   '2026-12-02-tour-sample-timetable': {
     title: 'Arreglo: el cronograma de ejemplo del tour',
     items: ['El proyecto de ejemplo de la visita guiada vuelve a incluir su cronograma de ejemplo del día de la boda.'],

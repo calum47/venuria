@@ -16,7 +16,9 @@ export default async function VendorPage({ params }: { params: Promise<{ vendorI
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
-  if (!ctx || ctx.planner.role === 'member') redirect('/planner')
+  if (!ctx) redirect('/planner')
+  // Members look vendors up (contact, weddings); the document library stays with Leads and Managers (RLS on team_vendor_documents).
+  const canManage = ctx.planner.role !== 'member'
 
   const { data: vendorRow } = await supabase.from('team_vendors').select('*').eq('id', vendorId).eq('team_id', ctx.team.id).maybeSingle()
   if (!vendorRow) notFound()
@@ -94,7 +96,21 @@ export default async function VendorPage({ params }: { params: Promise<{ vendorI
               {contact.every(([, v]) => !v) && <p className="text-gray-400">—</p>}
             </dl>
           </section>
-          <VendorDocs docs={docs} projects={projects} />
+          {canManage ? (
+            <VendorDocs docs={docs} projects={projects} />
+          ) : (
+            <section className="rounded-2xl border border-gray-200 bg-white p-4">
+              <h2 className="font-serif text-xl text-gray-900">{t('projects')}</h2>
+              <ul className="mt-2 divide-y divide-gray-100 text-sm">
+                {projects.map((p) => (
+                  <li key={p.id} className="py-2">
+                    <Link href={`/planner/projects/${p.id}`} className="font-medium text-gray-900 hover:text-brand-600 hover:underline">{p.title}</Link>
+                  </li>
+                ))}
+                {projects.length === 0 && <li className="py-2 text-gray-400">{t('noProjects')}</li>}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </main>

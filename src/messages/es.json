@@ -92,7 +92,22 @@
     "menu": "Menú",
     "vendorProjects": "Proyectos de proveedor",
     "myTasks": "Mis tareas",
-    "vendors": "Proveedores"
+    "vendors": "Proveedores",
+    "homeShort": "Inicio",
+    "tasks": "Tareas",
+    "stock": "Inventario",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar bodas, invitados, proveedores…",
+    "switchProject": "Cambiar de proyecto",
+    "recent": "Recientes",
+    "allProjects": "Todos los proyectos",
+    "noMatches": "No se ha encontrado nada",
+    "account": "Cuenta",
+    "filterProjects": "Buscar un proyecto…",
+    "resultProjects": "Bodas",
+    "resultGuests": "Invitados",
+    "resultVendors": "Proveedores",
+    "signOut": "Cerrar sesión"
   },
   "Bell": {
     "ariaNew": "Notificaciones, {count} nuevas",
@@ -372,7 +387,14 @@
     "areasHelper": "Elige a dónde ir",
     "areasCount": "{count, plural, one {# zona} other {# zonas}}",
     "areasOver": "{count, plural, one {# zona} other {# zonas}} · {over} por encima del aforo",
-    "ordersStatus": "{count, plural, one {# pedido} other {# pedidos}} · {pending} pendientes"
+    "ordersStatus": "{count, plural, one {# pedido} other {# pedidos}} · {pending} pendientes",
+    "sectionsTitle": "Cómo va todo",
+    "floorPlanHint": "{count, plural, =0 {Aún no hay nada colocado} one {# zona con mobiliario} other {# zonas con mobiliario}}",
+    "rsvpOn": "El enlace está activo",
+    "rsvpOff": "El enlace está desactivado",
+    "vendorsHint": "{vendors, plural, =0 {Sin proveedores} one {# proveedor} other {# proveedores}} · {requests, plural, one {# solicitud} other {# solicitudes}}",
+    "liveToday": "Es el gran día: abrir Día en directo",
+    "furnitureHint": "Artículos, faltas, pedidos y el PDF"
   },
   "Areas": {
     "nothingPlaced": "Todavía no hay nada colocado",
@@ -418,7 +440,11 @@
     "password": "Contraseña",
     "passwordHelp": "Cámbiala cuando quieras; necesitarás la actual.",
     "plannerCodeHelp": "Comparte este código para que venues y proveedores te encuentren. Haz clic para copiar.",
-    "copiedCode": "Copiado"
+    "copiedCode": "Copiado",
+    "sectionYou": "Tú",
+    "sectionTeam": "Equipo",
+    "sectionExports": "Exportaciones",
+    "sectionVendor": "Perfil de proveedor"
   },
   "Team": {
     "couldnTCopySelectThe": "No se ha podido copiar: selecciona el enlace y cópialo manualmente.",
@@ -778,7 +804,7 @@
     "table": "Mesa",
     "room": "Sala",
     "seatLabel": "{table} · asiento {seat}",
-    "pageTitle": "Detalles de la lista de invitados",
+    "pageTitle": "Invitados",
     "teamOnly": "visible solo para tu equipo",
     "loadError": "No se ha podido cargar todo: {message}",
     "somethingWrong": "Algo ha salido mal.",
@@ -1001,7 +1027,7 @@
     "dietCount": "Recuento de dietas",
     "tabGuests": "Invitados",
     "tabRsvpSetup": "Configurar RSVP",
-    "tabDietCount": "Recuento de dietas",
+    "tabDietCount": "Dietas",
     "tabsAria": "Secciones de la lista de invitados",
     "leaveUnsaved": "Tienes cambios sin guardar en esta página. ¿Salir sin guardar?",
     "cardAttending": "Vienen",
@@ -1196,7 +1222,8 @@
     "blocksInOrder": "Debajo, en este orden",
     "acceptAnswersHelp": "Desactivado: la página se abre, pero el formulario está cerrado.",
     "allowAnswerForOthersHelp": "Un invitado puede responder también por personas de la lista, p. ej. su pareja.",
-    "allowPlusOneHelp": "Un invitado puede añadir acompañantes que no están en la lista; llegan marcados «Por revisar»."
+    "allowPlusOneHelp": "Un invitado puede añadir acompañantes que no están en la lista; llegan marcados «Por revisar».",
+    "pageTitle": "Página RSVP"
   },
   "Pay": {
     "readFromPdf": "leído del PDF",
@@ -1458,7 +1485,8 @@
     "editDocument": "Editar documento",
     "linkToVendor": "Vincular a proveedor",
     "linkedToVendor": "Guardado en la biblioteca del proveedor.",
-    "vendorAddToList": "Añadir «{label}» a proveedores"
+    "vendorAddToList": "Añadir «{label}» a proveedores",
+    "markPaidFailed": "No se ha podido guardar."
   },
   "Timetable": {
     "people": "Personas",
@@ -2048,12 +2076,12 @@
     "errNoVenue": "Todavía no hay ningún venue con una sala configurada, así que no hay nada con lo que practicar.",
     "errSample": "No se ha podido crear el proyecto de ejemplo.",
     "welcomeTitle": "Bienvenido a Venuria",
-    "welcomeBody": "Usa este menú para moverte entre Proyectos, Tareas, Inventario, Equipo y Ajustes. «Último proyecto» te devuelve a la última página en la que estuviste.\nLa campana te avisa de lo que necesita tu atención: pagos que vencen, tareas, invitados por revisar, respuestas de proveedores y lo que te envíe la pareja.\nPulsa Esc para detener el recorrido cuando quieras. Puedes repetirlo desde Ajustes.",
+    "welcomeBody": "La barra superior te lleva a Inicio, Tareas, Proveedores e Inventario. El botón de proyecto junto al logo cambia entre bodas, y Buscar (Ctrl+K) encuentra cualquier boda, invitado o proveedor.\nLa campana te avisa de lo que necesita tu atención: pagos que vencen, tareas, invitados por revisar, respuestas de proveedores y lo que te envíe la pareja. Los Ajustes y tu equipo están en el menú redondo de la derecha.\nPulsa Esc para detener el recorrido cuando quieras. Puedes repetirlo desde Ajustes.",
     "newProjectTitle": "Empieza un proyecto",
     "newProjectBody": "Pulsa «Nuevo proyecto» para elegir el venue, añadir los nombres de la pareja y la fecha de la boda.\nLos proyectos públicos los ve todo tu equipo, pero solo las personas asignadas a un proyecto pueden editarlo y trabajar en él.",
-    "hubTitle": "Panel del proyecto",
-    "hubBody": "Este es el panel de tu proyecto, desde donde te mueves fácilmente por todo el evento.\n- **Editor del plano y Resumen de mobiliario:** en el Editor del plano montas el plano y sientas a tus invitados. El Resumen de mobiliario lista todo lo colocado, te deja elegir a qué proveedor alquilas cada artículo y lo exporta en PDF.\n- **Documentos y pagos y Presupuesto:** guarda contratos, presupuestos y cada pago con su vencimiento. El Presupuesto muestra de un vistazo lo pagado, lo previsto y lo que queda.\n- **Cronograma y Guion del día:** planifica el día hora a hora. El Guion del día lo muestra como una lista fácil de leer para imprimir o compartir.\n- **Invitados y RSVP y Día en directo:** la lista de invitados reúne a cada invitado con sus datos y respuestas, y desde ahí preparas la página de RSVP donde responden. Día en directo es la página que usas el mismo día de la boda para seguir el horario y los asientos, y para actualizar horas.\n- **Tareas del equipo:** quién de tu equipo hace qué en este evento.",
-    "hubSample": "Este es un proyecto de práctica que hemos creado para ti, «Alex & Sam (ejemplo)». Puedes eliminarlo cuando quieras desde el final de esta página.\n- **Editor del plano y Resumen de mobiliario:** en el Editor del plano montas el plano y sientas a tus invitados. El Resumen de mobiliario lista todo lo colocado, te deja elegir a qué proveedor alquilas cada artículo y lo exporta en PDF.\n- **Documentos y pagos y Presupuesto:** guarda contratos, presupuestos y cada pago con su vencimiento. El Presupuesto muestra de un vistazo lo pagado, lo previsto y lo que queda.\n- **Cronograma y Guion del día:** planifica el día hora a hora. El Guion del día lo muestra como una lista fácil de leer para imprimir o compartir.\n- **Invitados y RSVP y Día en directo:** la lista de invitados reúne a cada invitado con sus datos y respuestas, y desde ahí preparas la página de RSVP donde responden. Día en directo es la página que usas el mismo día de la boda para seguir el horario y los asientos, y para actualizar horas.\n- **Tareas del equipo:** quién de tu equipo hace qué en este evento.",
+    "hubTitle": "Secciones del proyecto",
+    "hubBody": "Cada parte de la boda está en esta barra lateral, a un clic desde cualquier página del proyecto.\n- **Resumen:** lo que hay que hacer y una línea sobre cómo va cada parte de la boda.\n- **Plano y Mobiliario y proveedores:** monta el plano y sienta a tus invitados; luego ve todo lo colocado, elige de qué proveedor sale cada artículo y exporta el PDF.\n- **Invitados y Página RSVP:** cada invitado con sus datos, respuestas y dietas; y la página donde responden.\n- **Cronograma:** el día hora a hora, con el Guion del día y el Día en directo como vistas.\n- **Proveedores y Finanzas:** peticiones, propuestas y contratos con cada proveedor; pagos y presupuesto.\n- **Tareas e Inspiración:** quién de tu equipo hace qué, y las imágenes de la pareja.\n- **Ajustes del proyecto:** nombres, fechas, quién trabaja en él y el acceso de la pareja.",
+    "hubSample": "Este es un proyecto de práctica que hemos creado para ti, «Alex & Sam (ejemplo)». Puedes eliminarlo cuando quieras desde Ajustes del proyecto.\n- **Resumen:** lo que hay que hacer y una línea sobre cómo va cada parte de la boda.\n- **Plano y Mobiliario y proveedores:** monta el plano y sienta a tus invitados; luego ve todo lo colocado, elige de qué proveedor sale cada artículo y exporta el PDF.\n- **Invitados y Página RSVP:** cada invitado con sus datos, respuestas y dietas; y la página donde responden.\n- **Cronograma:** el día hora a hora, con el Guion del día y el Día en directo como vistas.\n- **Proveedores y Finanzas:** peticiones, propuestas y contratos con cada proveedor; pagos y presupuesto.\n- **Tareas e Inspiración:** quién de tu equipo hace qué, y las imágenes de la pareja.\n- **Ajustes del proyecto:** nombres, fechas, quién trabaja en él y el acceso de la pareja.",
     "coupleAccessTitle": "Acceso de la pareja",
     "coupleAccessBody": "Da a la pareja su propio acceso a este proyecto. Elige un nombre de usuario y obtendrás un enlace para enviárselo (WhatsApp, correo…). Allí eligen su contraseña. El enlace sirve una vez y dura 7 días; puedes crear uno nuevo aquí cuando quieras.\nLa pareja puede ver el plano 2D y sentar a sus invitados (no puede mover mesas ni sillas), añadir y quitar invitados antes de enviar el RSVP, y consultar el cronograma y el presupuesto.\nMarca «La pareja lo ve» en un pago o documento para compartirlo con ellos. Pueden subir el justificante de un pago y la campana te avisa.\nLo que cambien te aparece la próxima vez que abras la lista de invitados o el editor.",
     "placeTableTitle": "Coloca una mesa",
@@ -2065,12 +2093,12 @@
     "autoArrangeBody": "Llena la sala de mesas de comedor por ti. Elige exactamente qué mesas y cuántas de cada una, y se colocan alrededor de lo que ya hay, lejos del borde de la sala, de los objetos fijos y de las zonas.\nNo se mueve ni se elimina nada de lo que ya está colocado. Cada mesa lleva todas sus sillas, y puedes quitar algunas después.",
     "seatingZonesTitle": "Distribución de asientos y zonas",
     "seatingZonesBody": "**Distribución de asientos:** actívala para sentar a tus invitados. Haz clic en una silla para elegir quién se sienta ahí, o arrastra un invitado desde la lista de la derecha hasta una silla.\n**Zonas:** marca espacios como la pista de baile o la barra. Auto-Arrange no pone mesas en ellos.",
-    "guestsTitle": "Invitados y RSVP",
-    "guestsBody": "**Invitados:** añádelos uno a uno o sube un archivo con tu lista. Selecciona un invitado para añadir sus necesidades alimentarias, el hotel y más. «Recuento de dietas» convierte las respuestas de todos en una lista para el catering.\n**Página de RSVP:** una sola página donde todos tus invitados responden si vienen y sus necesidades alimentarias. También puedes compartir allí el horario, hoteles recomendados y la ubicación del venue.\n**El mismo día:** el mismo enlace cambia para mostrar a los invitados el horario en directo y «Encuentra tu asiento», donde buscan su mesa en el mapa de la sala.\n**Día en directo:** tu página para el día de la boda, pensada para el móvil. Ves el horario y los asientos de un vistazo. Si algo se retrasa, mueve las horas y cambia invitados de asiento; invitados y proveedores ven el cambio en menos de un minuto.",
+    "guestsTitle": "Invitados",
+    "guestsBody": "**Invitados:** añádelos uno a uno o sube un archivo con tu lista. Selecciona un invitado para añadir sus necesidades alimentarias, el hotel y más. «Dietas» convierte las respuestas de todos en una lista para el catering.\n**Página RSVP** (su propia sección en la barra lateral): una sola página donde todos tus invitados responden si vienen y sus necesidades alimentarias. También puedes compartir allí el horario, hoteles recomendados y la ubicación del venue.\n**El mismo día:** el mismo enlace cambia para mostrar a los invitados el horario en directo y «Encuentra tu asiento», donde buscan su mesa en el mapa de la sala.\n**Día en directo:** tu página para el día de la boda, pensada para el móvil. Ves el horario y los asientos de un vistazo. Si algo se retrasa, mueve las horas y cambia invitados de asiento; invitados y proveedores ven el cambio en menos de un minuto.",
     "guestsTry": "**Invitados:** añádelos uno a uno o sube un archivo con tu lista.\nPruébalo: escribe el nombre de un invitado y pulsa «Añadir invitado».",
     "demoGuest": "Luke Steven",
-    "paymentsTitle": "Documentos y pagos",
-    "paymentsBody": "Apunta cada señal, plazo y pago final con su fecha de vencimiento. Los recordatorios empiezan 7 días antes de que venza un pago. «Añadir pago desde un PDF» rellena un pago a partir de un presupuesto o una factura.\nGuarda aquí también contratos y presupuestos, y usa «Actualizar» para añadir una versión nueva. Aquí están además tus peticiones a proveedores, con sus archivos, propuestas y notas.\nMarca «La pareja lo ve» en un pago o documento para compartirlo con la pareja.\nRecuerda añadir tus proveedores a tu lista de proveedores: el proveedor de cada pago sale de ella.",
+    "paymentsTitle": "Proveedores",
+    "paymentsBody": "Añade los proveedores que trabajan en esta boda y lo que les has pedido. Debajo están sus propuestas, las notas con cada uno, los contratos y los presupuestos; usa «Actualizar» para añadir una versión nueva.\nLos pagos y el presupuesto están en Finanzas: apunta cada señal, plazo y pago final con su vencimiento; los recordatorios empiezan 7 días antes. «Añadir pago desde un PDF» rellena uno a partir de un presupuesto o una factura.\nMarca «La pareja lo ve» en un pago o documento para compartirlo con la pareja.",
     "timetableTitle": "Cronograma",
     "timetableBody": "Planifica el día hora a hora, en varios días si hace falta, y etiqueta cada bloque con el proveedor responsable.\nMarca «Invitados de la boda» en un bloque para mostrarlo en el horario de los invitados ese día. En la página Día en directo puedes moverlo si se retrasa, y los invitados ven la nueva hora.",
     "timetableSample": "Un día de ejemplo, para que veas cómo queda.\nPlanifica el día hora a hora, en varios días si hace falta, y etiqueta cada bloque con el proveedor responsable.\nMarca «Invitados de la boda» en un bloque para mostrarlo en el horario de los invitados ese día. En la página Día en directo puedes moverlo si se retrasa, y los invitados ven la nueva hora.",
@@ -2108,7 +2136,8 @@
     "lineAttachHint": "Opcional: imágenes o PDF para el proveedor (hasta 10).",
     "filesFailed": "La solicitud se creó, pero algunos archivos no se subieron. Añádelos dentro de la solicitud:",
     "helper": "Vincula proveedores y envíales solicitudes",
-    "summary": "{vendors, plural, one {# proveedor} other {# proveedores}} · {requests, plural, one {# solicitud} other {# solicitudes}}"
+    "summary": "{vendors, plural, one {# proveedor} other {# proveedores}} · {requests, plural, one {# solicitud} other {# solicitudes}}",
+    "pageTitle": "Proveedores"
   },
   "VendorProjects": {
     "myProjects": "Proyectos",
@@ -2842,7 +2871,8 @@
     "tileGuestsInfo": "Invitados que han confirmado su asistencia, sobre el total de invitados de los proyectos próximos (los invitados que has rechazado no cuentan). Debajo: respuestas e invitados añadidos que aún debes revisar.",
     "upcomingPayments": "Próximos pagos",
     "noPaymentsDue": "No hay pagos pendientes.",
-    "openCalendar": "Abrir el calendario →"
+    "openCalendar": "Abrir el calendario →",
+    "openLiveDay": "Día en directo"
   },
   "Inspo": {
     "title": "Inspiración",
@@ -2904,5 +2934,33 @@
     "cancel": "Cancelar",
     "nameRequired": "Escribe un nombre.",
     "alreadyExists": "Ya tienes un proveedor con ese nombre."
+  },
+  "ProjectNav": {
+    "overview": "Resumen",
+    "floorPlan": "Plano",
+    "furniture": "Mobiliario y proveedores",
+    "guests": "Invitados",
+    "rsvpPage": "Página RSVP",
+    "timetable": "Cronograma",
+    "vendors": "Proveedores",
+    "money": "Finanzas",
+    "tasks": "Tareas",
+    "inspo": "Inspiración",
+    "settings": "Ajustes del proyecto",
+    "sectionsLabel": "Secciones del proyecto",
+    "exportPdf": "Exportar PDF",
+    "daysToGo": "días para la boda",
+    "noEventDate": "Sin fecha de evento",
+    "viewOnly": "Solo lectura",
+    "viewGrid": "Horario",
+    "viewRundown": "Guion del día",
+    "viewLive": "Día en directo",
+    "viewPayments": "Pagos",
+    "viewBudget": "Presupuesto"
+  },
+  "ProjectSettings": {
+    "title": "Ajustes del proyecto",
+    "details": "Pareja, fechas y equipo",
+    "noAccess": "Solo los planners que pueden editar este proyecto cambian sus ajustes."
   }
 }

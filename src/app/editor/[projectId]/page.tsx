@@ -20,6 +20,7 @@ import TableSettingModal from '@/components/canvas/TableSettingModal'
 import ProjectActivityModal from '@/components/changelog/ProjectActivityModal'
 import ZonePanel from '@/components/zones/ZonePanel'
 import EditorNavMenu from '@/components/nav/EditorNavMenu'
+import ProjectSidebar from '@/components/project/ProjectSidebar'
 import { useZoneStore } from '@/stores/zoneStore'
 
 import { useLayoutStore } from '@/stores/layoutStore'
@@ -54,6 +55,7 @@ function Divider() {
 
 export default function EditorPage() {
   const te = useTranslations('Editor')
+  const tn = useTranslations('ProjectNav')
   const locale = useLocale() as Locale
   const params = useParams()
   const router = useRouter()
@@ -411,6 +413,9 @@ export default function EditorPage() {
       {/* The couple's seat changes since this planner last looked (migration 080). */}
       {!viewOnly && <CoupleChangesNotice projectId={projectId} area="seating" floating />}
 
+      {/* Project sections, the same as on every project page, so Guests or Timetable is one click away. Planners only. */}
+      {!vendorMode && <ProjectSidebar projectId={projectId} viewOnly={viewOnly} rail />}
+
       {/* Left sidebar — item catalog (hidden in guest and zone modes) */}
       {!viewOnly && !isGuestMode && !zoneMode && (
         <div className="flex-shrink-0" data-tour="catalog">
@@ -427,8 +432,8 @@ export default function EditorPage() {
           ) : (<>
           <EditorNavMenu />
           <Link href={`/planner/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          <Link href={`/editor/${projectId}/summary`} data-tour="summary-link" className={toolBtn}>
-            <ToolIcon name="summary" />{te('summary')}
+          <Link href={`/planner/projects/${projectId}/furniture`} data-tour="summary-link" className={toolBtn}>
+            <ToolIcon name="summary" />{tn('furniture')}
           </Link>
           </>)}
           {viewOnly && (

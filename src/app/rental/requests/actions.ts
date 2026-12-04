@@ -13,6 +13,6 @@ export async function respondToRequest(projectId: string, catalogItemId: string,
   if (error) return { error: error.code === '22023' ? t('requestAcceptedTooMany') : error.code === '42501' ? t('requestNotFound') : error.message }
   revalidatePath('/rental/requests')
   revalidatePath(`/rental/projects/${projectId}/materials`)
-  revalidatePath(`/editor/${projectId}/summary`)
+  revalidatePath(`/planner/projects/${projectId}/furniture`)
   return { success: true }
 }

@@ -1,8 +1,8 @@
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
-/** The project pages "Last project" can return to: hub, editor, summary, guests, payments, timetable, run-down, tasks, budget, diets. */
+/** The project pages the project switcher can return to: every section of the project layout, and the editor. */
 const PROJECT_PAGE = new RegExp(
-  `^/(?:planner/projects/(${UUID})(?:/(?:guests|payments|timetable|rundown|tasks|budget|diets))?|editor/(${UUID})(?:/summary)?)$`,
+  `^/(?:planner/projects/(${UUID})(?:/(?:guests|rsvp|diets|payments|budget|vendors|timetable|rundown|live|tasks|inspo|furniture|settings))?|editor/(${UUID}))$`,
   'i',
 )
 

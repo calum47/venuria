@@ -6,8 +6,9 @@ import { projectTitle } from '@/lib/projectTitle'
 import { getTranslations } from 'next-intl/server'
 import { getVendorContext } from '@/lib/supabase/vendorContext'
 import VendorProfileForm from '@/app/rental/settings/VendorProfileForm'
+import TeamSection from '../team/TeamSection'
 
-/** Settings (Phase 22a): name, password, team name + currency (manager). The rest of the spec's fields land in 22d. */
+/** Settings, one page: You (account, language, tutorial), Team (members, invites, details), Exports (manager), Vendor profile (dual-role logins). */
 export default async function SettingsPage() {
   const t = await getTranslations('Settings')
   const supabase = await createClient()
@@ -58,7 +59,7 @@ export default async function SettingsPage() {
         ? raw.map((x: { handle?: string; main?: boolean }) => ({ handle: String(x.handle ?? ''), main: !!x.main }))
         : co?.instagram ? [{ handle: co.instagram, main: true }] : []
     vendorCard = (
-      <section className="space-y-3">
+      <section id="vendor" className="scroll-mt-4 space-y-3">
         <div>
           <h2 className="text-xl font-semibold text-gray-900">{tv('vendorSectionTitle', { company: vendor.companyName })}</h2>
           <p className="mt-1 text-sm text-gray-500">{tv('intro', { company: vendor.companyName })}</p>
@@ -71,7 +72,15 @@ export default async function SettingsPage() {
   return (
     <main className="px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-5xl 3xl:max-w-[88rem] space-y-5">
-        <h1 className="text-3xl font-semibold text-gray-900">{t('settings')}</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-3xl font-semibold text-gray-900">{t('settings')}</h1>
+          <nav aria-label={t('settings')} className="flex flex-wrap gap-1 text-sm">
+            {[['#you', t('sectionYou')], ['#team', t('sectionTeam')], ['#exports', t('sectionExports')], ...(vendor ? [['#vendor', t('sectionVendor')]] : [])].map(([href, label]) => (
+              <a key={href} href={href} className="rounded-full px-3 py-1 text-gray-600 hover:bg-gray-100 hover:text-gray-900">{label}</a>
+            ))}
+          </nav>
+        </div>
+        <div id="you" className="scroll-mt-4" />
         <SettingsForms
           plannerName={ctx.planner.name}
           email={ctx.email}
@@ -80,6 +89,9 @@ export default async function SettingsPage() {
           team={ctx.team}
           exports={exports}
         />
+        <section id="team" className="scroll-mt-4 border-t border-gray-200 pt-6">
+          <TeamSection />
+        </section>
         {vendorCard}
       </div>
     </main>

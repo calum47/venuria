@@ -1,13 +1,12 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import { updateProjectDates, updateProjectCoupleNames, setProjectAssignees, setProjectVisibility } from './actions'
+import ProjectDetailsForm from './ProjectDetailsForm'
 import { projectTitle } from '@/lib/projectTitle'
-import { countdownLabel, daysUntil, formatDate, suggestDueBy } from '@/lib/projectDates'
+import { countdownLabel, daysUntil, formatDate } from '@/lib/projectDates'
 import { formatMoney } from '@/lib/payments'
 import { useTranslations } from 'next-intl'
 
@@ -58,70 +57,12 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
   const locale = useLocale() as Locale
   const tdates = useTranslations('Dates')
   const [editing, setEditing] = useState(false)
-  const [isPending, startTransition] = useTransition()
-  const [error, setError] = useState<string | null>(null)
-  const router = useRouter()
-  const [names, setNames] = useState(project.coupleNames ?? '')
-  const [eventDate, setEventDate] = useState(project.event_date ?? '')
-  const [dueBy, setDueBy] = useState(project.due_by ?? '')
-  const [picked, setPicked] = useState<string[]>(project.assignees.map((a) => a.id))
-  const [vis, setVis] = useState<'private' | 'public'>(project.visibility)
-
   const isPast = project.event_date ? daysUntil(project.event_date) < 0 : false
   const dueSoon = project.due_by ? daysUntil(project.due_by) <= 3 && daysUntil(project.due_by) >= 0 : false
   const dueOverdue = project.due_by && !isPast ? daysUntil(project.due_by) < 0 : false
 
-  // Open the editor on what is stored now, so it never shows a stale draft.
-  const openEditor = () => {
-    setNames(project.coupleNames ?? '')
-    setEventDate(project.event_date ?? '')
-    setDueBy(project.due_by ?? '')
-    setPicked(project.assignees.map((a) => a.id))
-    setVis(project.visibility)
-    setError(null)
-    setEditing(true)
-  }
+  const openEditor = () => setEditing(true)
 
-  const currentIds = project.assignees.map((a) => a.id)
-  const dirty = {
-    names: names.trim() !== (project.coupleNames ?? '').trim(),
-    dates: eventDate !== (project.event_date ?? '') || dueBy !== (project.due_by ?? ''),
-    vis: canToggleVisibility && vis !== project.visibility,
-    people: canAssign && (picked.length !== currentIds.length || picked.some((id) => !currentIds.includes(id))),
-  }
-  const needOnePerson = canAssign && picked.length === 0
-
-  // One Save for the whole panel: each changed part goes through the same server action as before.
-  // People go last: a Lead or Manager removing themselves could lose access to the project mid-way.
-  const save = () => {
-    setError(null)
-    startTransition(async () => {
-      const steps: [boolean, (fd: FormData) => Promise<{ error?: string }>, Record<string, string | string[]>][] = [
-        [dirty.names, updateProjectCoupleNames, { coupleNames: names }],
-        [dirty.dates, updateProjectDates, { eventDate, dueBy }],
-        [dirty.vis, setProjectVisibility, { visibility: vis }],
-        [dirty.people, setProjectAssignees, { plannerIds: picked }],
-      ]
-      for (const [changed, action, fields] of steps) {
-        if (!changed) continue
-        const fd = new FormData()
-        fd.set('projectId', project.id)
-        for (const [key, value] of Object.entries(fields)) for (const v of Array.isArray(value) ? value : [value]) fd.append(key, v)
-        const result = await action(fd)
-        if (result.error) {
-          setError(result.error)
-          router.refresh()
-          return
-        }
-      }
-      setEditing(false)
-      router.refresh()
-    })
-  }
-
-  const fieldClass = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900'
-
-  const who = tx('createdByName', { name: project.creatorId === meId ? tx('nameYou', { name: project.creatorName }) : project.creatorName })
   const assignee =
     project.assignees.length === 0
       ? null
@@ -152,14 +93,16 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
 
   const st = project.stats
   const shortDate = (iso: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`))
-  const chip = 'rounded-full px-2 py-0.5 text-[11px]'
+  // Each chip opens the section it is about (they sit above the card's whole-card link).
+  const chip = 'relative z-10 rounded-full px-2 py-0.5 text-[11px] hover:ring-1 hover:ring-brand-200'
+  const base = `/planner/projects/${project.id}`
   const chips: React.ReactNode[] = []
   if (st) {
-    if (st.guests) chips.push(<span key="g" className={`${chip} bg-gray-100 text-gray-600`}>{to('chipConfirmed', { yes: st.attending, total: st.guests })}</span>)
-    if (st.openTasks > 0) chips.push(<span key="t" className={`${chip} bg-gray-100 text-gray-600`}>{to('chipTasks', { count: st.openTasks })}</span>)
-    if (st.overdue) chips.push(<span key="o" className={`${chip} bg-red-50 text-red-700`}>{to('chipOverdue', { count: st.overdue })}</span>)
-    else if (st.nextPayment) chips.push(<span key="p" className={`${chip} bg-gray-100 text-gray-600`}>{to('chipNextPayment', { date: shortDate(st.nextPayment.date), amount: formatMoney(st.nextPayment.amount, currency, locale) })}</span>)
-    if (st.toReview > 0) chips.push(<span key="r" className={`${chip} bg-amber-50 text-amber-700`}>{to('chipToReview', { count: st.toReview })}</span>)
+    if (st.guests) chips.push(<Link key="g" href={`${base}/guests`} className={`${chip} bg-gray-100 text-gray-600`}>{to('chipConfirmed', { yes: st.attending, total: st.guests })}</Link>)
+    if (st.openTasks > 0) chips.push(<Link key="t" href={`${base}/tasks`} className={`${chip} bg-gray-100 text-gray-600`}>{to('chipTasks', { count: st.openTasks })}</Link>)
+    if (st.overdue) chips.push(<Link key="o" href={`${base}/payments`} className={`${chip} bg-red-50 text-red-700`}>{to('chipOverdue', { count: st.overdue })}</Link>)
+    else if (st.nextPayment) chips.push(<Link key="p" href={`${base}/payments`} className={`${chip} bg-gray-100 text-gray-600`}>{to('chipNextPayment', { date: shortDate(st.nextPayment.date), amount: formatMoney(st.nextPayment.amount, currency, locale) })}</Link>)
+    if (st.toReview > 0) chips.push(<Link key="r" href={`${base}/guests`} className={`${chip} bg-amber-50 text-amber-700`}>{to('chipToReview', { count: st.toReview })}</Link>)
   }
   const card = variant === 'card'
   const days = project.event_date ? daysUntil(project.event_date) : null
@@ -194,7 +137,10 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
           ) : null}
           {chips.length > 0 && <div className={`flex flex-wrap gap-1.5 ${card ? 'mt-2.5' : 'mt-1.5'}`}>{chips}</div>}
         </div>
-        {card && days !== null && days >= 0 && (
+        {days === 0 && (
+          <Link href={`${base}/live`} className="relative z-10 shrink-0 self-center rounded-full bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-700">{to('openLiveDay')}</Link>
+        )}
+        {card && days !== null && days > 0 && (
           <div className="shrink-0 text-right leading-none">
             <span className="block font-serif text-3xl font-semibold text-brand-600">{days}</span>
             <span className="mt-1 block text-[11px] text-gray-500">{to('daysToGo')}</span>
@@ -209,90 +155,16 @@ export default function ProjectRow({ project, meId, canAssign, canToggleVisibili
       </div>
 
       {editing && !viewOnly && (
-        <div className="relative z-10 mt-3 space-y-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-            <label className="flex flex-col gap-1 text-[11px] text-gray-500">
-              {tx('coupleSNames')}
-              <input value={names} onChange={(e) => setNames(e.target.value)} maxLength={80} required className={`${fieldClass} w-full`} />
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] text-gray-500">
-              {tc('eventDate')}
-              <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={fieldClass} />
-            </label>
-            <div className="flex flex-col gap-1 text-[11px] text-gray-500">
-              <span className="flex items-baseline justify-between gap-3">
-                <label htmlFor={`due-${project.id}`}>{tc('dueBy')}</label>
-                {eventDate && (
-                  <button type="button" onClick={() => setDueBy(suggestDueBy(eventDate))} title={tx('twoWeeksBeforeTheEvent')} className="hover:text-gray-800">
-                    ↺ {tx('resetDueBy')}
-                  </button>
-                )}
-              </span>
-              <input id={`due-${project.id}`} type="date" value={dueBy} onChange={(e) => setDueBy(e.target.value)} className={fieldClass} />
-            </div>
-          </div>
-
-          {(canAssign || canToggleVisibility) && (
-            <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-              {canAssign && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-[11px] text-gray-500">{tx('assignedToAnyNumber')}</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {teammates.map((t) => {
-                      const on = picked.includes(t.id)
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          aria-pressed={on}
-                          disabled={isPending}
-                          onClick={() => setPicked(on ? picked.filter((x) => x !== t.id) : [...picked, t.id])}
-                          className={`rounded-full border px-2.5 py-1 text-xs ${on ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50'}`}
-                        >
-                          {on && '✓ '}{t.id === meId ? tx('nameYou', { name: t.name }) : t.name}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-              {canToggleVisibility && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-[11px] text-gray-500">{tx('visibility')}</span>
-                  <div role="group" aria-label={tx('visibility')} className="flex overflow-hidden rounded-full border border-gray-200 text-xs">
-                    {(['public', 'private'] as const).map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        aria-pressed={vis === v}
-                        disabled={isPending}
-                        onClick={() => setVis(v)}
-                        className={`px-3 py-1 ${vis === v ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
-                      >
-                        {v === 'public' ? tx('public') : tx('private')}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-2">
-            <p className="mr-auto text-[11px] text-gray-400">{who}</p>
-            {needOnePerson && <span className="text-[11px] text-amber-700">{tx('pickOnePerson')}</span>}
-            {error && <span role="alert" className="text-[11px] text-red-600">{error}</span>}
-            <button type="button" onClick={() => setEditing(false)} className="text-xs text-gray-500 hover:text-gray-800">{tc('cancel')}</button>
-            <button
-              type="button"
-              onClick={save}
-              disabled={isPending || !(dirty.names || dirty.dates || dirty.vis || dirty.people) || needOnePerson || names.trim() === ''}
-              className="rounded-full bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-40"
-            >
-              {isPending ? tc('saving') : tx('saveChanges')}
-            </button>
-          </div>
-        </div>
+        <ProjectDetailsForm
+          project={project}
+          meId={meId}
+          canAssign={canAssign}
+          canToggleVisibility={canToggleVisibility}
+          teammates={teammates}
+          className="relative z-10 mt-3"
+          onCancel={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+        />
       )}
     </li>
   )

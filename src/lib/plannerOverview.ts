@@ -51,6 +51,7 @@ const byDate = (a: ProjectRowData, b: ProjectRowData) => {
 }
 
 const STATS_LIMIT = 40
+const GUEST_PAGE = 1000
 
 export async function loadOverview(
   supabase: SupabaseClient,
@@ -122,14 +123,37 @@ export async function loadOverview(
 
   // Per-project numbers shown on the cards. Guests are counted (not downloaded) for upcoming projects only.
   const upcoming = rows.filter((r) => r.event_date === null || daysUntil(r.event_date, today) >= 0).slice(0, STATS_LIMIT)
+  // One paged read of three small columns for all upcoming projects, instead of three count queries per project
+  // (up to 120 requests before). Pages of 1000 rows: the API's row cap.
   const guestCounts = new Map<string, { guests: number; attending: number; toReview: number }>()
-  await Promise.all(
-    upcoming.map(async (r) => {
-      const base = () => supabase.from('guests').select('id', { count: 'exact', head: true }).eq('project_id', r.id).neq('invitation_status', 'rejected')
-      const [all, yes, review] = await Promise.all([base(), base().eq('rsvp_status', 'attending'), base().eq('rsvp_needs_review', true)])
-      guestCounts.set(r.id, { guests: all.count ?? 0, attending: yes.count ?? 0, toReview: review.count ?? 0 })
-    }),
-  )
+  const loadGuestCounts = async () => {
+    const ids = upcoming.map((r) => r.id)
+    if (ids.length === 0) return
+    for (let from = 0; ; from += GUEST_PAGE) {
+      const { data, error } = await supabase
+        .from('guests')
+        .select('id, project_id, rsvp_status, rsvp_needs_review')
+        .in('project_id', ids)
+        .neq('invitation_status', 'rejected')
+        .order('id')
+        .range(from, from + GUEST_PAGE - 1)
+      if (error || !data) return
+      for (const g of data) {
+        const c = guestCounts.get(g.project_id) ?? { guests: 0, attending: 0, toReview: 0 }
+        c.guests++
+        if (g.rsvp_status === 'attending') c.attending++
+        if (g.rsvp_needs_review) c.toReview++
+        guestCounts.set(g.project_id, c)
+      }
+      if (data.length < GUEST_PAGE) return
+    }
+  }
+  const [, notices] = await Promise.all([
+    loadGuestCounts(),
+    taskNotices(supabase, { userId: ctx.userId, plannerId: ctx.planner.id, role: ctx.planner.role, teamId: ctx.team.id }, today).catch(() => []),
+  ])
+  // A project with no guests yet still shows "0 / 0" the way the per-project counts did.
+  for (const r of upcoming) if (!guestCounts.has(r.id)) guestCounts.set(r.id, { guests: 0, attending: 0, toReview: 0 })
 
   for (const r of rows) {
     const g = guestCounts.get(r.id)
@@ -150,8 +174,6 @@ export async function loadOverview(
 
   const mine = rows.filter((r) => r.assignees.some((a) => a.id === ctx.planner.id)).sort(byDate)
   const team = rows.filter((r) => !mine.includes(r)).sort(byDate)
-
-  const notices = await taskNotices(supabase, { userId: ctx.userId, plannerId: ctx.planner.id, role: ctx.planner.role, teamId: ctx.team.id }, today).catch(() => [])
 
   return {
     ctx,
@@ -182,6 +204,8 @@ export type AttentionItem = {
   href: string
   /** Right-aligned figure, e.g. the overdue amount. */
   amount?: string
+  /** An overdue payment: Home offers "Mark paid" right on the item. */
+  paymentId?: string
 }
 
 export type AttentionText = {
@@ -213,7 +237,7 @@ export function buildAttention(
     if (p.paid_at || !inScope(p.projectId)) continue
     const st = paymentStatus(p, o.today)
     if (st.kind === 'overdue') {
-      items.push({ key: `pay-${p.id}`, tone: 'red', text: text.paymentOverdue(p.vendor), sub: `${p.projectTitle} · ${text.overdueFor(st.days)}`, href: `/planner/projects/${p.projectId}/payments`, amount: money(p.amount) })
+      items.push({ key: `pay-${p.id}`, tone: 'red', text: text.paymentOverdue(p.vendor), sub: `${p.projectTitle} · ${text.overdueFor(st.days)}`, href: `/planner/projects/${p.projectId}/payments`, amount: money(p.amount), paymentId: p.id })
     }
   }
   for (const n of o.notices) {

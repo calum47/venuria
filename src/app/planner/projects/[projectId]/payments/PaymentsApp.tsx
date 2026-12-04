@@ -65,7 +65,9 @@ type Props = {
   currency: string
   eventDate: string | null
   initialView: View
-  initialTab: Tab
+  initialTab?: Tab
+  /** Which page this is: Money → Payments or Vendors (documents). The tab strip shows only after an action switches away from it. */
+  mode?: Tab
   /** The signed-in user's saved "For" options (migration 084). */
   initialPaymentLabels: DbUserPaymentLabel[]
   initialPayments: DbProjectPayment[]
@@ -84,7 +86,7 @@ type Props = {
 
 const VENDOR_COLOURS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#84cc16']
 
-export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, initialTab, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes, canLinkVendor = false }: Props) {
+export default function PaymentsApp({ projectId, teamId, currency, eventDate, initialView, mode = 'payments', initialTab = mode, initialPaymentLabels, initialPayments, initialDocuments, vendors, categories, projectVendors, threads, notes, canLinkVendor = false }: Props) {
   const t = useTranslations('Pay')
   const locale = useLocale() as Locale
   const [vendorList, setVendorList] = useState<DbTeamVendor[]>(vendors)
@@ -614,6 +616,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
         />
       )}
 
+      {tab !== mode && (
       <div role="tablist" aria-label={t('tabsLabel')} className="flex gap-6 border-b border-gray-200">
         {(['payments', 'documents'] as const).map((k) => (
           <button
@@ -628,6 +631,7 @@ export default function PaymentsApp({ projectId, teamId, currency, eventDate, in
           </button>
         ))}
       </div>
+      )}
 
       {tab === 'payments' && (
         <>

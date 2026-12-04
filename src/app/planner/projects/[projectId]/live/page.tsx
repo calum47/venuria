@@ -1,10 +1,9 @@
-import Link from 'next/link'
+import SectionTabs, { timetableTabs } from '@/components/project/SectionTabs'
 import { getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
-import { getProjectAccess } from '@/lib/projectAccess'
-import { projectTitle } from '@/lib/projectTitle'
+import { getProjectAccessCached } from '@/lib/projectHeader'
 import { DEFAULT_TIMEZONE, nowMs } from '@/lib/dayOf'
 import type { RawCatalog, RawObject, RawRoom } from '@/lib/seatFinder'
 import type { DbProjectDay, DbTimetableBlock, DbTimetableShift } from '@/types/db'
@@ -34,7 +33,7 @@ export default async function LivePage({ params }: { params: Promise<Params> }) 
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
-  const access = await getProjectAccess(supabase, projectId)
+  const access = await getProjectAccessCached(projectId)
   const venue = project.venues as unknown as { name: string; timezone: string | null } | null
 
   const [daysRes, blocksRes, shiftsRes, rsvpRes, guestsRes, assignRes, objectsRes, roomsRes] = await Promise.all([
@@ -63,17 +62,14 @@ export default async function LivePage({ params }: { params: Promise<Params> }) 
     depthCm: r.bounding_box_depth_cm,
   }))
   const t = await getTranslations('DayOf')
-  const title = projectTitle(project.couple_names, venue?.name ?? '')
+  const tn = await getTranslations('ProjectNav')
   const loadError = daysRes.error ?? blocksRes.error ?? shiftsRes.error ?? guestsRes.error ?? assignRes.error ?? objectsRes.error
 
   return (
-    <main className="px-3 py-6 sm:px-6 sm:py-10">
+    <main className="px-3 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl 3xl:max-w-[100rem] space-y-5">
-        <div>
-          <Link href={`/planner/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-gray-900">{t('pageTitle')}</h1>
-          <p className="mt-0.5 text-sm text-gray-500">{t('pageSubtitle')}</p>
-        </div>
+        <SectionTabs label={tn('timetable')} tabs={timetableTabs(projectId, 'live', tn)} />
+        <h1 className="sr-only">{t('pageTitle')}</h1>
         {loadError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{loadError.message}</p>}
         {access === 'view' && <ViewOnlyBanner />}
         <LiveApp

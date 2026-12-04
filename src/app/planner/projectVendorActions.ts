@@ -42,6 +42,7 @@ export async function addProjectVendor(projectId: string, rentalCompanyId: strin
     await autoApplyLibraryDocs(supabase, projectId, projectRow.team_id as string)
   }
   revalidatePath(`/planner/projects/${projectId}`)
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
   revalidatePath(`/planner/projects/${projectId}/timetable`)
   revalidatePath(`/planner/projects/${projectId}/rundown`)
   return { success: true }
@@ -108,6 +109,7 @@ export async function addVendorThread(projectId: string, rentalCompanyId: string
   if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
   revalidatePath(`/planner/projects/${projectId}/payments`)
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
   return { success: true, threadId: data as string }
 }
 
@@ -117,6 +119,7 @@ export async function updateVendorThread(projectId: string, threadId: string, ti
   if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
   revalidatePath(`/planner/projects/${projectId}/payments`)
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
   return { success: true }
 }
 
@@ -126,6 +129,7 @@ export async function deleteVendorThread(projectId: string, threadId: string) {
   if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}`)
   revalidatePath(`/planner/projects/${projectId}/payments`)
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
   return { success: true }
 }
 
@@ -134,6 +138,7 @@ export async function addThreadNote(projectId: string, threadId: string, body: s
   const { error } = await supabase.rpc('add_thread_note', { p_thread: threadId, p_body: body.slice(0, 1000) })
   if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}/payments`)
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
   return { success: true }
 }
 
@@ -143,5 +148,6 @@ export async function decideDocument(projectId: string, documentId: string, deci
   const { error } = await supabase.rpc('decide_document', { p_doc: documentId, p_decision: decision, p_note: note.slice(0, 500) })
   if (error) return { error: await threadError(error.code, error.message) }
   revalidatePath(`/planner/projects/${projectId}/payments`)
+  revalidatePath(`/planner/projects/${projectId}/vendors`)
   return { success: true }
 }

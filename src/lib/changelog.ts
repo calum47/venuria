@@ -30,6 +30,20 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-planner-reorganized',
+    date: '2026-12-04',
+    title: 'A simpler planner area',
+    roles: ['planner'],
+    items: [
+      'Every project page, including the floor plan, now has a sidebar with all its sections: Overview, Floor plan, Guests, RSVP page, Timetable, Vendors, Money, Tasks and Inspo. Any section is one click from any other.',
+      'Home and My projects are now one page. The chips on each wedding open what they are about, and an overdue payment can be marked paid right from Needs attention.',
+      'The top bar has a project switcher (recent weddings first) and Search (Ctrl+K) for weddings, guests and vendors. Settings, your team and sign out are in the round menu on the right.',
+      'Vendors on a project, their requests, proposals and documents are together under Vendors. Payments and Budget are together under Money. Run-down and Live day are views of the Timetable.',
+      'Export PDF is at the top of every project page. Names, dates, assignees, the couple\'s login and Delete are in Project settings.',
+      'My team is now part of Settings, and everyone in the team can look vendors up.',
+    ],
+  },
+  {
     id: '2026-12-02-tour-sample-timetable',
     date: '2026-12-02',
     title: "Fix: the tour's example timetable",

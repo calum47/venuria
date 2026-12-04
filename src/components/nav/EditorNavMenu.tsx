@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { supabase } from '@/lib/supabase/client'
 
-/** Compact planner nav for the editor toolbar, which has no room for the full bar. */
+/** Compact planner nav for the editor toolbar (the same four places as the top bar, plus Settings). Project sections are on the rail. */
 export default function EditorNavMenu() {
   const t = useTranslations('Nav')
   const tc = useTranslations('Common')
@@ -42,9 +42,10 @@ export default function EditorNavMenu() {
       </button>
       {open && (
         <div className="absolute left-0 top-full mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-lg p-1 z-50">
-          <Link href="/planner/projects" className={item} onClick={() => setOpen(false)}>{t('myProjects')}</Link>
-          <Link href="/planner/stock" className={item} onClick={() => setOpen(false)}>{t('myStock')}</Link>
-          <Link href="/planner/team" className={item} onClick={() => setOpen(false)}>{t('myTeam')}</Link>
+          <Link href="/planner" className={item} onClick={() => setOpen(false)}>{t('homeShort')}</Link>
+          <Link href="/planner/tasks" className={item} onClick={() => setOpen(false)}>{t('tasks')}</Link>
+          <Link href="/planner/vendors" className={item} onClick={() => setOpen(false)}>{t('vendors')}</Link>
+          <Link href="/planner/stock" className={item} onClick={() => setOpen(false)}>{t('stock')}</Link>
           <Link href="/planner/settings" className={item} onClick={() => setOpen(false)}>{t('settings')}</Link>
           <div className="my-1 border-t border-gray-100" />
           <button onClick={signOut} className={`${item} w-full text-left text-gray-500`}>{tc('signOut')}</button>
