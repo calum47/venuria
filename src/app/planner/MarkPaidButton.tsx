@@ -34,7 +34,7 @@ export default function MarkPaidButton({ paymentId }: { paymentId: string }) {
             }
           })
         }
-        className={`${btn} border-gray-900 bg-gray-900 text-white hover:bg-brand-700`}
+        className={`${btn} border-brand-600 bg-brand-600 text-white hover:bg-brand-700`}
       >
         {t('confirm')}
       </button>
