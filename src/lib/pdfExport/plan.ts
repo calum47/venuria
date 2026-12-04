@@ -4,13 +4,11 @@ import { zoneLabelAnchor } from '@/lib/zones'
 import { pdfText } from './text'
 import type { PdfCatalogItem, PdfObject, PdfRoom } from './types'
 import type { Tr } from '@/i18n/types'
+import { ZONE_FALLBACK_RGB, hexToRgb } from './style'
 
 type Box = { x: number; y: number; w: number; h: number }
 
-function hexRgb(hex: string): [number, number, number] {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [99, 102, 241]
-}
+const hexRgb = (hex: string) => hexToRgb(hex, ZONE_FALLBACK_RGB)
 
 function rotatedRect(c: Point2D, w: number, d: number, deg: number): Point2D[] {
   const r = (deg * Math.PI) / 180

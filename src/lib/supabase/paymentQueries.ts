@@ -110,12 +110,6 @@ export async function splitPayment(p: DbProjectPayment, parts: PaymentPart[]): P
 }
 
 /** The signed-in user's saved "For" options, A–Z (migration 084). RLS returns only their own rows. */
-export async function listPaymentLabels(): Promise<DbUserPaymentLabel[]> {
-  const { data, error } = await supabase.from('user_payment_labels').select('*').order('label')
-  if (error) throw error
-  return (data ?? []) as DbUserPaymentLabel[]
-}
-
 export async function addPaymentLabel(label: string): Promise<DbUserPaymentLabel> {
   const { data, error } = await supabase.from('user_payment_labels').insert({ label: label.trim() }).select('*').single()
   if (error) throw error

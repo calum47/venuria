@@ -43,6 +43,7 @@ import {
   snap,
   visibleRange,
 } from '@/lib/timetable'
+import { errMsg } from '@/lib/errMsg'
 
 type Props = {
   projectId: string
@@ -110,10 +111,6 @@ const MAX_LANE_WEIGHT = 3
 const input = 'rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
-
-function errMsg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
 
 type Editing = { kind: 'block'; id: string } | { kind: 'new'; start: number; end: number } | null
 type Drag = { id: string; mode: 'move' | 'resize'; delta: number }

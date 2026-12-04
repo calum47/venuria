@@ -4,10 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { resolveUserRole } from '@/lib/supabase/role'
 import { passwordProblem } from '@/lib/passwordPolicy'
 import { getTranslations } from 'next-intl/server'
-
-function generatePlannerCode() {
-  return Math.random().toString(36).slice(2, 8).toUpperCase()
-}
+import { generatePlannerCode } from '@/lib/plannerCode'
 
 export async function POST(request: Request) {
   const t = await getTranslations('Errors')

@@ -114,7 +114,10 @@ export function fontOption(key: PdfFontKey): PdfFontOption {
 /** Spacing preset → multiplier for cell padding and line gaps. */
 export const SPACING_FACTOR: Record<PdfSpacing, number> = { compact: 0.65, normal: 1, roomy: 1.45 }
 
-export function hexToRgb(hex: string): [number, number, number] {
+export function hexToRgb(hex: string, fallback: [number, number, number] = [40, 40, 40]): [number, number, number] {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [40, 40, 40]
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : fallback
 }
+
+/** Zone fill when a zone's colour can't be read. */
+export const ZONE_FALLBACK_RGB: [number, number, number] = [99, 102, 241]

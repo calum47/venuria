@@ -30,14 +30,11 @@ import { MAX_AREA_PHOTOS, MAX_EVENTS, MAX_HOTELS, RSVP_COVER_EDGE, RSVP_PHOTO_ED
 import { mobileViewOf, viewOf, type CoverView } from '@/lib/coverFrame'
 import CoverEditor from './CoverEditor'
 import type { RsvpItem } from '@/lib/rsvpSections'
+import { errMsg } from '@/lib/errMsg'
 
 const input = 'rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900'
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
-
-function errMsg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
 
 type Located = { lat: number; lng: number } | null
 

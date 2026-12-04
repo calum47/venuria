@@ -5,14 +5,11 @@ import { useTranslations } from 'next-intl'
 import InfoTip from '@/components/ui/InfoTip'
 import type { DbStaff, DbTeamVendor } from '@/types/db'
 import { createStaff, deleteStaff, updateStaff, type StaffPatch } from '@/lib/supabase/guestQueries'
+import { errMsg } from '@/lib/errMsg'
 
 const field = 'w-full rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 focus:border-brand-500 focus:outline-none disabled:bg-gray-50'
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
-
-function errMsg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
 
 /**
  * Guest List > Staff: the people vendors bring (photographer's assistant, band crew…), grouped by vendor.

@@ -4,10 +4,7 @@ import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { passwordProblem } from '@/lib/passwordPolicy'
 import { getTranslations } from 'next-intl/server'
-
-function generatePlannerCode() {
-  return Math.random().toString(36).slice(2, 8).toUpperCase()
-}
+import { generatePlannerCode } from '@/lib/plannerCode'
 
 /**
  * Accepts an invite: creates the auth user + planner row in the invite's team and consumes the token. Service-role (no session yet).

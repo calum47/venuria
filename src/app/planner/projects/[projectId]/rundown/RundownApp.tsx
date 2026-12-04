@@ -10,6 +10,7 @@ import { updateBlock } from '@/lib/supabase/timetableQueries'
 import { durationLabel, formatRange, participantRange, readableText, rundownRows, sortParticipants } from '@/lib/timetable'
 import { applyShifts } from '@/lib/dayOf'
 import { formatDate } from '@/lib/projectDates'
+import { errMsg } from '@/lib/errMsg'
 
 /** What was requested from a Venuria vendor for this project (planner summary), shown under the Materials of the blocks that vendor is tagged on. */
 export type RequestedLine = { item: string; vendor: string; requested: number; granted: number; status: 'pending' | 'accepted' }
@@ -34,10 +35,6 @@ type Props = {
 
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const chipBase = 'rounded-full border px-3 py-1 text-xs'
-
-function errMsg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
 
 export default function RundownApp({ projectId, title, eventDate, days, initialBlocks, participants = [], vendors, readOnly = false, timetableHref, requested, shifts = [] }: Props) {
   const t = useTranslations('Timetable')

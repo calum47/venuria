@@ -80,7 +80,6 @@ export async function updateProjectCoupleNames(formData: FormData): Promise<{ er
   if (error) return { error: error.message }
   if (!data || data.length === 0) return { error: t('projectNotFoundOrYou') }
   revalidatePath('/planner')
-  revalidatePath('/planner/projects')
   revalidatePath(`/planner/projects/${projectId}`)
   return {}
 }
@@ -109,7 +108,6 @@ export async function updateProjectDates(formData: FormData): Promise<{ error?: 
 
   if (error) return { error: error.message }
   revalidatePath('/planner')
-  revalidatePath('/planner/projects')
   return {}
 }
 
@@ -158,7 +156,6 @@ export async function setProjectAssignees(formData: FormData): Promise<{ error?:
     if ((removed ?? []).length !== toRemove.length) return { error: denied }
   }
   revalidatePath('/planner')
-  revalidatePath('/planner/projects')
   revalidatePath(`/planner/projects/${projectId}`)
   return {}
 }
@@ -174,6 +171,5 @@ export async function setProjectVisibility(formData: FormData): Promise<{ error?
   if (error) return { error: error.code === '42501' ? t('onlyTheCreatorAManager') : error.message }
   if (!data || data.length === 0) return { error: t('noAccessToProject') }
   revalidatePath('/planner')
-  revalidatePath('/planner/projects')
   return {}
 }

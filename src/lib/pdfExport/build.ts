@@ -7,7 +7,7 @@ import { INTL_TAG } from '@/i18n/config'
 import { chairsClockwise, drawPlan, drawTableCloseup, tableHeading, tablesOfRoom, type SeatState } from './plan'
 import { formatDateLong, pdfText } from './text'
 import type { PdfExportData, PdfGuest, PdfOptions } from './types'
-import { BRAND_HEIGHT_PT, DEFAULT_PDF_STYLE, LOGO_HEIGHT_PT, LOGO_MAX_ASPECT, SPACING_FACTOR, fontOption, hexToRgb } from './style'
+import { BRAND_HEIGHT_PT, DEFAULT_PDF_STYLE, LOGO_HEIGHT_PT, LOGO_MAX_ASPECT, SPACING_FACTOR, ZONE_FALLBACK_RGB, fontOption, hexToRgb } from './style'
 
 const M = 44 // page margin, pt
 const TOP = 62 // first line under the running header
@@ -18,10 +18,7 @@ const P_H = 841.89
 type Doc = jsPDF & { lastAutoTable?: { finalY: number } }
 type RGB = [number, number, number]
 
-function hexRgb(hex: string): RGB {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex)
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [99, 102, 241]
-}
+const hexRgb = (hex: string): RGB => hexToRgb(hex, ZONE_FALLBACK_RGB)
 
 const KNOWN_CATEGORIES = new Set(['tables', 'chairs', 'plates', 'cutlery', 'glassware', 'candles', 'flowers', 'decorations'])
 

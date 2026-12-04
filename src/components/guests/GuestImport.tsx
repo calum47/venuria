@@ -15,16 +15,13 @@ import {
   type ImportFamily,
   type ImportGuest,
 } from '@/lib/guestImport'
+import { errMsg as msg } from '@/lib/errMsg'
 
 const btn = 'rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
 const cell = 'w-full rounded-lg border border-gray-300 bg-white px-1.5 py-0.5 text-xs text-gray-900'
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
-
-function msg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
 
 type Row = ImportGuest & { include: boolean }
 

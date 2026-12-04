@@ -17,9 +17,8 @@ import { VendorCombo, TeamVendorNamesContext } from './VendorCombo'
 import { Labelled } from '@/components/Labelled'
 export { Labelled }
 
-export function errMsg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
+import { errMsg } from '@/lib/errMsg'
+export { errMsg }
 
 export function UploadForm({
   teamId,

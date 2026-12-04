@@ -54,6 +54,7 @@ import StaffPanel from './StaffPanel'
 import GuestImport from '@/components/guests/GuestImport'
 import { addDays, todayIso } from '@/lib/projectDates'
 import { requestBellRefresh } from '@/lib/notifications'
+import { errMsg } from '@/lib/errMsg'
 
 type Props = {
   projectId: string
@@ -85,10 +86,6 @@ const selectPill = 'rounded-full border border-gray-200 bg-white px-3 py-1 text-
 const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-50 disabled:opacity-50'
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
 const chipBase = 'rounded-full border px-3 py-1 text-xs'
-
-function errMsg(e: unknown, fallback: string): string {
-  return e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : fallback
-}
 
 export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialStaff, vendors, initialDismissals, initialVersions, seats, initialPhotoUrls, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
   const t = useTranslations('Guests')
