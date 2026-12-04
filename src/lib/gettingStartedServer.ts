@@ -60,20 +60,25 @@ export async function plannerGuide(supabase: SupabaseClient, ctx: PlannerContext
   return steps
 }
 
-/** Vendor / rental company: be reachable, list what you rent, then where the work arrives. */
+/** Vendor / rental company: be reachable, list what you sell and rent, then where the work arrives. */
 export async function vendorGuide(
   supabase: SupabaseClient,
   companyId: string,
   hasStock: boolean,
+  stockTeamId: string | null,
   state: GuideRoleState,
 ): Promise<GuideStep[]> {
-  const [{ data: co }, stock] = await Promise.all([
+  const [{ data: co }, stock, products] = await Promise.all([
     supabase.from('rental_companies').select('phone, contact_email').eq('id', companyId).maybeSingle(),
-    hasStock ? hasRows(supabase.from('catalog_items').select('id', { count: 'exact', head: true }).eq('rental_company_id', companyId)) : Promise.resolve(false),
+    hasStock
+      ? hasRows(supabase.from('catalog_item_stock').select('id', { count: 'exact', head: true }).eq('owner_type', 'rental_company').eq('owner_id', companyId).gt('quantity', 0))
+      : Promise.resolve(false),
+    stockTeamId ? hasRows(supabase.from('stock_items').select('id', { count: 'exact', head: true }).eq('team_id', stockTeamId)) : Promise.resolve(false),
   ])
   const steps: GuideStep[] = [{ key: 'profile', href: '/rental/settings', done: !!(co?.phone && co?.contact_email) }]
-  if (hasStock) steps.push({ key: 'stock', href: '#vendor-stock', done: stock })
+  if (hasStock) steps.push({ key: 'stock', href: '/rental/furniture', done: stock })
   steps.push(
+    { key: 'products', href: '/rental/stock', done: products },
     { key: 'weddings', href: '/rental/projects', done: opened(state, 'weddings'), doneOnOpen: true },
     { key: 'requests', href: '/rental/requests', done: opened(state, 'requests'), doneOnOpen: true },
   )

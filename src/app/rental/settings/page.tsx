@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getVendorContext } from '@/lib/supabase/vendorContext'
 import VendorShell from '@/components/vendor/VendorShell'
 import VendorProfileForm from './VendorProfileForm'
+import FurnitureQuestion from './FurnitureQuestion'
 
 function parseHandles(raw: unknown, legacy: string | null | undefined): { handle: string; main: boolean }[] {
   if (Array.isArray(raw) && raw.length > 0) {
@@ -26,7 +27,7 @@ export default async function VendorSettingsPage() {
   }
   const { data: co } = await supabase
     .from('rental_companies')
-    .select('contact_name, phone, contact_email, instagram, instagram_handles')
+    .select('contact_name, phone, contact_email, website, instagram, instagram_handles')
     .eq('id', ctx.companyId)
     .maybeSingle()
 
@@ -42,11 +43,13 @@ export default async function VendorSettingsPage() {
               <p className="mt-1.5 max-w-xl leading-relaxed">{t('intro', { company: ctx.companyName })}</p>
             </details>
           </div>
+          <FurnitureQuestion initial={ctx.hasVendorStock} />
           <VendorProfileForm
             initial={{
               contactName: co?.contact_name ?? '',
               phone: co?.phone ?? '',
               email: co?.contact_email ?? '',
+              website: co?.website ?? '',
               instagrams: parseHandles(co?.instagram_handles, co?.instagram),
             }}
           />

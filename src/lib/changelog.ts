@@ -59,6 +59,30 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    id: '2026-12-04-vendor-stock-reservations',
+    date: '2026-12-04',
+    title: 'Your stock, reservations and what is free',
+    roles: ['rental'],
+    items: [
+      'Every vendor now has a Stock page: your products with prices, purchases and sales. Rental companies open on Furniture, vendors on Stock.',
+      'Reservations: set items aside for a wedding or an outside client between two dates. After the event, Mark as used turns them into sales with the quantity really used.',
+      'Availability: pick dates and see, for each item, how many you have, how many are reserved and how many are free, and who holds them.',
+      'On a furniture request you can set the delivery and pickup dates, so the items count as taken for those whole days.',
+      'In Settings, answer "Furniture to rent?" to show or hide the Furniture page, and add your website.',
+    ],
+  },
+  {
+    id: '2026-12-04-team-stock-reservations',
+    date: '2026-12-04',
+    title: 'Reserve stock for a date',
+    roles: ['planner'],
+    items: [
+      'Team stock has two new tabs. Reservations sets items aside for a wedding or an outside client between two dates; Mark as used turns them into sales afterwards. Availability shows what is free on any dates.',
+      'Vendors in your list can have a website.',
+      'If your login is also a vendor, the planner side only shows your team\'s own weddings. Weddings you were added to as a vendor are on the vendor side.',
+    ],
+  },
+  {
     id: '2026-12-04-planner-reorganized',
     date: '2026-12-04',
     title: 'A simpler planner area',

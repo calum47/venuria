@@ -1,5 +1,5 @@
 import { supabase } from './client'
-import type { DbStockGroup, DbStockItem, DbStockPurchase, DbStockSale, DbStockOrder } from '@/types/db'
+import type { DbStockGroup, DbStockItem, DbStockPurchase, DbStockSale, DbStockOrder, DbStockReservation, DbStockReservationLine, StockHeldRow } from '@/types/db'
 
 // ─── Groups ──────────────────────────────────────────────────────────────────
 
@@ -236,4 +236,84 @@ export async function setStockOrderStatus(id: string, status: 'pending' | 'recei
 export async function deleteStockOrder(id: string): Promise<void> {
   const { error } = await supabase.from('stock_orders').delete().eq('id', id)
   if (error) throw error
+}
+
+// ─── Reservations (migration 100) ─────────────────────────────────────────────
+
+export type ReservationWithLines = DbStockReservation & { lines: DbStockReservationLine[] }
+
+/** Open reservations first, then the most recent closed ones. */
+export async function getStockReservations(): Promise<ReservationWithLines[]> {
+  const { data, error } = await supabase
+    .from('stock_reservations')
+    .select('*, lines:stock_reservation_lines(*)')
+    .order('start_date', { ascending: true })
+    .limit(500)
+  if (error) throw error
+  return (data ?? []) as ReservationWithLines[]
+}
+
+export type ReservationInput = {
+  teamId: string
+  projectId: string | null
+  clientName: string | null
+  startDate: string
+  endDate: string
+  notes: string | null
+  lines: { stockItemId?: string; catalogItemId?: string; qty: number }[]
+}
+
+/** Saves the reservation, then replaces its lines. A failure on the lines removes a just-created reservation. */
+export async function saveStockReservation(input: ReservationInput, id?: string): Promise<void> {
+  const row = {
+    team_id: input.teamId,
+    project_id: input.projectId,
+    client_name: input.clientName?.trim() || null,
+    start_date: input.startDate,
+    end_date: input.endDate,
+    notes: input.notes?.trim() || null,
+  }
+  let resId = id
+  if (resId) {
+    const { error } = await supabase.from('stock_reservations').update(row).eq('id', resId)
+    if (error) throw error
+    const { error: delErr } = await supabase.from('stock_reservation_lines').delete().eq('reservation_id', resId)
+    if (delErr) throw delErr
+  } else {
+    const { data, error } = await supabase.from('stock_reservations').insert(row).select('id').single()
+    if (error) throw error
+    resId = data.id as string
+  }
+  const lines = input.lines
+    .filter((l) => l.qty > 0)
+    .map((l) => ({ reservation_id: resId, stock_item_id: l.stockItemId ?? null, catalog_item_id: l.catalogItemId ?? null, qty: l.qty }))
+  if (lines.length > 0) {
+    const { error } = await supabase.from('stock_reservation_lines').insert(lines)
+    if (error) {
+      if (!id) await supabase.from('stock_reservations').delete().eq('id', resId)
+      throw error
+    }
+  }
+}
+
+export async function setStockReservationStatus(id: string, status: 'reserved' | 'cancelled'): Promise<void> {
+  const { error } = await supabase.from('stock_reservations').update({ status }).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteStockReservation(id: string): Promise<void> {
+  const { error } = await supabase.from('stock_reservations').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** "Mark as used": product lines become Sales with the quantities given (by line id); furniture comes back. */
+export async function markStockReservationUsed(id: string, usedByLine: Record<string, number>): Promise<void> {
+  const { error } = await supabase.rpc('use_stock_reservation', { p_reservation: id, p_used: usedByLine })
+  if (error) throw error
+}
+
+export async function getStockHeldBetween(from: string, to: string): Promise<StockHeldRow[]> {
+  const { data, error } = await supabase.rpc('stock_held_between', { p_from: from, p_to: to })
+  if (error) throw error
+  return (data ?? []) as StockHeldRow[]
 }

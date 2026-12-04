@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
 import type { Locale } from '@/i18n/config'
@@ -17,6 +17,8 @@ export default async function ProjectLayout({ children, params }: { children: Re
   const { projectId } = await params
   const project = await getProjectHeader(projectId)
   if (!project) notFound()
+  // Readable but not as a planner = this login was added to the project as a vendor: that view lives on the vendor side.
+  if (project.access === 'none') redirect(`/rental/projects/${projectId}`)
   const t = await getTranslations('ProjectNav')
   const tc = await getTranslations('Common')
   const tdates = await getTranslations('Dates')

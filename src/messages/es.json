@@ -564,12 +564,12 @@
     "resetHelp": "Para quien ha olvidado la suya. Escribes una contraseña temporal y se la das; luego puede cambiarla en Ajustes. Las contraseñas se guardan solo como hashes de un solo sentido, así que nadie (tú incluido) puede consultar una existente.",
     "alreadyVendors": "Ya son proveedores: {names}",
     "vendorAccess": "Acceso de proveedores",
-    "vendorAccessHelp": "Por proveedor o empresa de alquiler. «Proveedor» = la etiqueta de proveedor: los Planners pueden añadirlo a un proyecto, donde ve en solo lectura los materiales, el plano 2D, el cronograma y el guion del día. «Inventario de proveedor» = las mesas y sillas que alquila (no el inventario habitual del equipo, «Inventario del equipo»); solo con él activado el acceso tiene el cambio Planner ⇄ Proveedor y la página de proveedor. Al desactivar solo se oculta; no se elimina nada y al volver a marcarlo se restaura todo.",
+    "vendorAccessHelp": "Por proveedor o empresa de alquiler. Tipo: una empresa de alquiler abre en su Mobiliario y un proveedor en su Inventario. «Proveedor» = la etiqueta de proveedor: los Planners pueden añadirlo a un proyecto, donde ve en solo lectura los materiales, el plano 2D, el cronograma y el guion del día. «Mobiliario de alquiler» = las mesas y sillas que alquila (la página Mobiliario); todo proveedor tiene además su Inventario de productos. Al desactivar solo se oculta; no se elimina nada y al volver a marcarlo se restaura todo.",
     "noLoginLinked": "Sin acceso vinculado",
     "vendorTag": "Proveedor",
     "vendorStock": "Inventario de proveedor",
     "vendorStockNeedsTag": "Requiere la etiqueta de proveedor",
-    "makeVendorHelp": "Crea la empresa proveedora y la vincula al acceso del propio Planner: mismo correo y contraseña, con un cambio entre Planner y Proveedor. El proveedor recibe lo que tiene una empresa de alquiler (mesas y sillas alquilables) más el inventario del equipo, compartido con «Inventario del equipo». Después, usa «Acceso de proveedores» arriba para activar o desactivar la etiqueta de proveedor o el inventario de proveedor.",
+    "makeVendorHelp": "Crea la empresa proveedora y la vincula al acceso del propio Planner: mismo correo y contraseña, con un cambio entre Planner y Proveedor. Su Inventario es el «Inventario del equipo». Después, usa «Acceso de proveedores» arriba para elegir el tipo, la etiqueta de proveedor y el mobiliario de alquiler.",
     "makeAVendorAlsoAPlanner": "Hacer que un proveedor sea también Planner",
     "makePlannerHelp": "Da a un acceso de proveedor existente también una cuenta de Planner (con su propio equipo de una persona, como responsable), para que el mismo acceso pueda cambiar entre Planner y Proveedor y añadir proveedores a sus propios proyectos.",
     "alreadyPlanners": "Ya son también Planners: {names}",
@@ -578,7 +578,14 @@
     "makePlanner": "Hacer Planner",
     "doneThatLoginIsNowAlsoAPlanner": "Hecho. Ese acceso ya es también Planner.",
     "timezone": "Zona horaria",
-    "timezoneSaved": "Zona horaria guardada."
+    "timezoneSaved": "Zona horaria guardada.",
+    "kindRental": "Empresa de alquiler",
+    "kindVendor": "Proveedor",
+    "companyType": "Tipo",
+    "furnitureToRentQuestion": "¿Alquila mobiliario?",
+    "furnitureToRent": "Mobiliario de alquiler",
+    "answerYes": "Sí",
+    "answerNo": "No"
   },
   "Venue": {
     "tabRooms": "Salas y planos",
@@ -651,7 +658,11 @@
     "stockProductsHelp": "El mismo inventario que el <b>Inventario del equipo</b> en la parte de Planner ({team}): catálogo, compras y ventas. Un cambio hecho aquí se ve allí, y al revés.",
     "projectsYouAreOn": "Proyectos en los que participas →",
     "contactSettings": "Datos de contacto",
-    "requestsLink": "Solicitudes"
+    "requestsLink": "Solicitudes",
+    "stockTitle": "Inventario",
+    "sharedWithTeam": "Compartido con el Inventario del equipo en la parte de Planner ({team}).",
+    "stockNotReady": "Tu inventario aún no está configurado. Contacta con un administrador.",
+    "furnitureTitle": "Mobiliario de alquiler"
   },
   "Stock": {
     "failedToLoadStock": "No se ha podido cargar el inventario.",
@@ -790,7 +801,43 @@
     "emojiGroupFood": "Comida y bebida",
     "emojiGroupSymbols": "Símbolos",
     "emojiOpen": "Selector de emoji",
-    "noProductsInGroup": "No hay productos en este grupo."
+    "noProductsInGroup": "No hay productos en este grupo.",
+    "reservations": "Reservas",
+    "availability": "Disponibilidad",
+    "aWedding": "Una boda",
+    "pickAWedding": "Elige la boda.",
+    "enterTheClientName": "Escribe el nombre del cliente.",
+    "checkTheDates": "Revisa las fechas: el final no puede ser anterior al inicio.",
+    "addAtLeastOneItem": "Añade al menos un artículo.",
+    "sameItemTwice": "El mismo artículo aparece dos veces.",
+    "couldNotSaveReservation": "No se ha podido guardar la reserva.",
+    "outsideClient": "Cliente externo",
+    "toMarkAsUsed": "Pendiente de marcar como usada",
+    "closed": "Cerrada",
+    "cancelled": "Cancelada",
+    "confirmUsed": "Confirmar",
+    "markAsUsed": "Marcar como usada",
+    "markAsReturned": "Marcar como devuelta",
+    "cancelReservation": "Cancelar reserva",
+    "newReservation": "Nueva reserva",
+    "forAWedding": "Para una boda",
+    "forAnOutsideClient": "Para un cliente externo",
+    "clientName": "Cliente",
+    "fromDate": "Desde",
+    "untilDate": "Hasta",
+    "item": "Artículo",
+    "products": "Productos",
+    "furniture": "Mobiliario",
+    "addItem": "Añadir artículo",
+    "notes": "Notas",
+    "noReservations": "Todavía no hay reservas.",
+    "closedReservations": "{count, plural, one {# reserva cerrada} other {# reservas cerradas}}",
+    "couldNotLoadAvailability": "No se ha podido cargar la disponibilidad.",
+    "search": "Buscar",
+    "total": "Total",
+    "reserved": "Reservado",
+    "free": "Libre",
+    "plannerRequest": "solicitud del Planner"
   },
   "Guests": {
     "age_adult": "Adulto",
@@ -2177,7 +2224,9 @@
     "requestAcceptedPart": "Has aceptado {granted} de {asked}",
     "requestDeclined": "Rechazado",
     "documents": "Documentos y notas",
-    "documentsHint": "Propuestas, contratos y notas con el Planner"
+    "documentsHint": "Propuestas, contratos y notas con el Planner",
+    "furniturePage": "Mobiliario",
+    "stockPage": "Inventario"
   },
   "VendorSettings": {
     "title": "Ajustes",
@@ -2187,6 +2236,7 @@
     "contactName": "Persona de contacto",
     "phone": "Teléfono",
     "email": "Correo electrónico",
+    "website": "Página web",
     "instagram": "Cuentas de Instagram",
     "save": "Guardar",
     "saved": "Guardado. Los Planners ya ven los datos nuevos.",
@@ -2195,7 +2245,11 @@
     "addInstagram": "+ Añadir otra cuenta de Instagram",
     "removeInstagram": "Quitar esta cuenta",
     "mainInstagramHelp": "Los Planners ven la cuenta principal en su cronograma. Marca solo una.",
-    "vendorSectionTitle": "Datos de proveedor: {company}"
+    "vendorSectionTitle": "Datos de proveedor: {company}",
+    "furnitureQuestion": "¿Alquilas mobiliario?",
+    "furnitureQuestionHelp": "Mesas, sillas y otro mobiliario que los Planners pueden colocar en sus planos. «Sí» añade la página Mobiliario.",
+    "yes": "Sí",
+    "no": "No"
   },
   "VendorRequests": {
     "title": "Solicitudes",
@@ -2210,13 +2264,19 @@
     "statusAccepted": "Aceptada",
     "statusAcceptedPart": "Aceptadas {granted} de {asked}",
     "statusDeclined": "Rechazada",
-    "availability": "En existencias: {stock}. Ya comprometidas para otros eventos ese día: {booked}. Libres: {free}.",
+    "availability": "En existencias: {stock}. Ya comprometidas para otros eventos en estas fechas: {booked}. Libres: {free}.",
     "noDate": "En existencias: {stock}. Este proyecto aún no tiene fecha de evento.",
     "quantityToAccept": "Cantidad a aceptar",
     "accept": "Aceptar",
     "acceptPart": "Aceptar {count} de {asked}",
     "decline": "Rechazar",
-    "overFree": "Solo hay {free} libres ese día."
+    "overFree": "Solo hay {free} libres ese día.",
+    "outDate": "Entrega",
+    "backDate": "Recogida",
+    "saveDates": "Guardar fechas",
+    "cancelDates": "Cancelar",
+    "outAndBack": "Entrega {out}, recogida {back}",
+    "setOutAndBack": "Indicar fechas de entrega y recogida"
   },
   "VendorBell": {
     "aria": "Notificaciones",
@@ -2917,6 +2977,7 @@
     "phone": "Teléfono",
     "email": "Email",
     "instagram": "Instagram",
+    "website": "Web",
     "notes": "Notas",
     "documents": "Documentos",
     "noDocs": "Guarda un documento aquí con Vincular a proveedor, en Contratos y otros documentos de un proyecto.",
@@ -3059,6 +3120,10 @@
       "stock": {
         "title": "Añade lo que alquilas",
         "body": "Da de alta tus mesas y sillas para que los Planners puedan pedirlas."
+      },
+      "products": {
+        "title": "Añade tus productos",
+        "body": "Lo que vendes o alquilas, con precios, para poder reservarlo para bodas."
       },
       "weddings": {
         "title": "Mira tus bodas",

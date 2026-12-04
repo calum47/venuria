@@ -12,27 +12,31 @@ export type VendorAccessRow = {
   logins: string[]
   isVendor: boolean
   hasVendorStock: boolean
+  kind: 'rental' | 'vendor'
 }
 
+type Access = { isVendor: boolean; hasVendorStock: boolean; kind: 'rental' | 'vendor' }
+
 /**
- * One row per vendor / rental company with two switches:
- *  - Vendor: the Vendor tag (Planner ⇄ Vendor switch and Vendor page).
- *  - Vendor stock: the tables & chairs it rents out (not the team's retail stock, "Team stock").
+ * One row per vendor / rental company:
+ *  - Rental company / Vendor: which page its vendor side leads with (Furniture or Stock), migration 099.
+ *  - Vendor: the Vendor tag (vendor side, and the Planner ⇄ Vendor switch for a login that is both).
+ *  - Furniture to rent: the tables & chairs it rents out (the Furniture page), not its Stock of products.
  * Switching off only hides; the data stays and ticking again restores it.
  */
 export function VendorAccessList({ rows }: { rows: VendorAccessRow[] }) {
   const t = useTranslations('Admin')
-  const [state, setState] = useState(() => new Map(rows.map((r) => [r.id, { isVendor: r.isVendor, hasVendorStock: r.hasVendorStock }])))
+  const [state, setState] = useState(() => new Map<string, Access>(rows.map((r) => [r.id, { isVendor: r.isVendor, hasVendorStock: r.hasVendorStock, kind: r.kind }])))
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const change = async (id: string, patch: Partial<{ isVendor: boolean; hasVendorStock: boolean }>) => {
+  const change = async (id: string, patch: Partial<Access>) => {
     const prev = state.get(id)!
     const next = { ...prev, ...patch }
     setError(null)
     setBusy(id)
     setState((m) => new Map(m).set(id, next))
-    const res = await setVendorAccess(id, next.isVendor, next.hasVendorStock)
+    const res = await setVendorAccess(id, next.isVendor, next.hasVendorStock, next.kind)
     setBusy(null)
     if (res.error) {
       setState((m) => new Map(m).set(id, prev))
@@ -59,7 +63,21 @@ export function VendorAccessList({ rows }: { rows: VendorAccessRow[] }) {
                 <p className="text-sm text-gray-900">{r.name}</p>
                 <p className="text-xs text-gray-400">{r.logins.length > 0 ? r.logins.join(' · ') : t('noLoginLinked')}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex rounded-full border border-gray-200 p-0.5">
+                  {(['rental', 'vendor'] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={s.kind === k}
+                      disabled={disabled}
+                      onClick={() => s.kind !== k && change(r.id, { kind: k })}
+                      className={`rounded-full px-2.5 py-0.5 text-xs ${s.kind === k ? 'bg-brand-50 text-brand-800' : 'text-gray-500 hover:text-gray-800'}`}
+                    >
+                      {k === 'rental' ? t('kindRental') : t('kindVendor')}
+                    </button>
+                  ))}
+                </div>
                 <button type="button" aria-pressed={s.isVendor} disabled={disabled} onClick={() => change(r.id, { isVendor: !s.isVendor })} className={pill(s.isVendor)}>
                   {s.isVendor && '✓ '}{t('vendorTag')}
                 </button>
@@ -71,7 +89,7 @@ export function VendorAccessList({ rows }: { rows: VendorAccessRow[] }) {
                   onClick={() => change(r.id, { hasVendorStock: !s.hasVendorStock })}
                   className={pill(s.hasVendorStock, !s.isVendor)}
                 >
-                  {s.hasVendorStock && '✓ '}{t('vendorStock')}
+                  {s.hasVendorStock && '✓ '}{t('furnitureToRent')}
                 </button>
               </div>
             </li>

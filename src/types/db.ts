@@ -470,6 +470,43 @@ export type DbStockOrder = {
   ordered_at: string
 }
 
+/** Migration 100: items set aside for a project or an outside client between two dates. */
+export type DbStockReservation = {
+  id: string
+  team_id: string
+  project_id: string | null
+  client_name: string | null
+  start_date: string
+  end_date: string
+  notes: string | null
+  status: 'reserved' | 'used' | 'cancelled'
+  used_at: string | null
+  created_by: string | null
+  created_at: string
+}
+
+/** One line of a reservation: a Team stock product or a furniture catalogue item. */
+export type DbStockReservationLine = {
+  id: string
+  reservation_id: string
+  stock_item_id: string | null
+  catalog_item_id: string | null
+  qty: number
+}
+
+/** stock_held_between(): what holds the caller's stock between two dates. */
+export type StockHeldRow = {
+  source: 'reservation' | 'request'
+  kind: 'stock' | 'furniture'
+  item_id: string
+  qty: number
+  start_date: string
+  end_date: string
+  label: string | null
+  project_id: string | null
+  reservation_id: string | null
+}
+
 // Migration 019 — Timetable & Run-Down
 
 /** A team vendor put on a project by hand from the vendor's page (migration 094). */
@@ -503,6 +540,8 @@ export type DbTeamVendor = {
   phone: string | null
   email: string | null
   instagram: string | null
+  /** Migration 098: always stored with http(s)://. Copied from the vendor account when linked. */
+  website: string | null
   notes: string | null
   /** Set when this vendor is a Venuria vendor account: name and contact details then come from it (read-only here). */
   rental_company_id: string | null

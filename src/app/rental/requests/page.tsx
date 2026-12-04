@@ -16,7 +16,7 @@ export default async function VendorRequestsPage() {
 
   const { data } = await supabase
     .from('project_item_sources')
-    .select('project_id, catalog_item_id, requested_quantity, quantity, status, projects(event_date, couple_names, venues(name)), catalog_items(name)')
+    .select('project_id, catalog_item_id, requested_quantity, quantity, status, out_date, back_date, projects(event_date, couple_names, venues(name)), catalog_items(name)')
     .eq('rental_company_id', ctx.companyId)
   const { data: stockRows } = await supabase
     .from('catalog_item_stock').select('catalog_item_id, quantity').eq('owner_type', 'rental_company').eq('owner_id', ctx.companyId)
@@ -32,6 +32,8 @@ export default async function VendorRequestsPage() {
         itemName: (r.catalog_items as unknown as { name: string } | null)?.name ?? tv('unknownItem'),
         projectTitle: projectTitle(p?.couple_names ?? null, p?.venues?.name ?? tc('unknownVenue')),
         eventDate: p?.event_date ?? null,
+        outDate: (r.out_date as string | null) ?? null,
+        backDate: (r.back_date as string | null) ?? null,
         requested: r.requested_quantity,
         granted: r.quantity,
         status: r.status as RequestItem['status'],

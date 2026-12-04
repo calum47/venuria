@@ -564,12 +564,12 @@
     "resetHelp": "For someone who forgot theirs. You type a temporary password and give it to them; they can then change it in Settings. Passwords are stored only as one-way hashes, so nobody (including you) can look an existing one up.",
     "alreadyVendors": "Already vendors: {names}",
     "vendorAccess": "Vendor access",
-    "vendorAccessHelp": "Per vendor or rental company. “Vendor” = the Vendor tag: planners can add the vendor to a project, where it sees the materials, 2D map, timetable and run-down read-only. “Vendor stock” = the tables & chairs it rents out (not the team’s regular stock, “Team stock”); only with it on does the login get the Planner ⇄ Vendor switch and the Vendor page. Switching off only hides; nothing is deleted, and ticking again restores it.",
+    "vendorAccessHelp": "Per vendor or rental company. Type: a rental company opens on its Furniture, a vendor on its Stock. “Vendor” = the Vendor tag: planners can add it to a project, where it sees the materials, 2D map, timetable and run-down read-only. “Furniture to rent” = the tables & chairs it rents out (the Furniture page); every vendor also has its Stock of products. Switching off only hides; nothing is deleted, and ticking again restores it.",
     "noLoginLinked": "No login linked",
     "vendorTag": "Vendor",
     "vendorStock": "Vendor stock",
     "vendorStockNeedsTag": "Needs the Vendor tag",
-    "makeVendorHelp": "Creates the vendor company and links it to the planner’s own login: same email and password, with a switch between Planner and Vendor. The vendor gets what a rental company has (rentable tables and chairs) plus the team’s stock, shared with “Team stock”. Afterwards, use “Vendor access” above to switch the Vendor tag or Vendor stock on and off.",
+    "makeVendorHelp": "Creates the vendor company and links it to the planner’s own login: same email and password, with a switch between Planner and Vendor. Its Stock is the team’s “Team stock”. Afterwards, use “Vendor access” above to set its type, the Vendor tag and Furniture to rent.",
     "makeAVendorAlsoAPlanner": "Make a vendor also a planner",
     "makePlannerHelp": "Gives an existing vendor login a planner account too (its own team of one, as manager), so the same login can switch between Planner and Vendor and add vendors to its own projects.",
     "alreadyPlanners": "Already planners too: {names}",
@@ -578,7 +578,14 @@
     "makePlanner": "Make planner",
     "doneThatLoginIsNowAlsoAPlanner": "Done. That login is now also a planner.",
     "timezone": "Time zone",
-    "timezoneSaved": "Time zone saved."
+    "timezoneSaved": "Time zone saved.",
+    "kindRental": "Rental company",
+    "kindVendor": "Vendor",
+    "companyType": "Type",
+    "furnitureToRentQuestion": "Furniture to rent?",
+    "furnitureToRent": "Furniture to rent",
+    "answerYes": "Yes",
+    "answerNo": "No"
   },
   "Venue": {
     "tabRooms": "Rooms & floor plans",
@@ -651,7 +658,11 @@
     "stockProductsHelp": "The same stock as <b>Team stock</b> on the planner side ({team}): catalogue, purchases and sales. A change made here shows there, and the other way round.",
     "projectsYouAreOn": "Projects you’re on →",
     "contactSettings": "Contact details",
-    "requestsLink": "Requests"
+    "requestsLink": "Requests",
+    "stockTitle": "Stock",
+    "sharedWithTeam": "Shared with Team stock on the planner side ({team}).",
+    "stockNotReady": "Your stock isn't set up yet. Contact an admin.",
+    "furnitureTitle": "Furniture to rent"
   },
   "Stock": {
     "failedToLoadStock": "Failed to load stock.",
@@ -790,7 +801,43 @@
     "emojiGroupFood": "Food & drink",
     "emojiGroupSymbols": "Symbols",
     "emojiOpen": "Emoji picker",
-    "noProductsInGroup": "No products in this group."
+    "noProductsInGroup": "No products in this group.",
+    "reservations": "Reservations",
+    "availability": "Availability",
+    "aWedding": "A wedding",
+    "pickAWedding": "Choose the wedding.",
+    "enterTheClientName": "Enter the client's name.",
+    "checkTheDates": "Check the dates: the end can't be before the start.",
+    "addAtLeastOneItem": "Add at least one item.",
+    "sameItemTwice": "The same item is listed twice.",
+    "couldNotSaveReservation": "Couldn't save the reservation.",
+    "outsideClient": "Outside client",
+    "toMarkAsUsed": "To mark as used",
+    "closed": "Closed",
+    "cancelled": "Cancelled",
+    "confirmUsed": "Confirm",
+    "markAsUsed": "Mark as used",
+    "markAsReturned": "Mark as returned",
+    "cancelReservation": "Cancel reservation",
+    "newReservation": "New reservation",
+    "forAWedding": "For a wedding",
+    "forAnOutsideClient": "For an outside client",
+    "clientName": "Client",
+    "fromDate": "From",
+    "untilDate": "Until",
+    "item": "Item",
+    "products": "Products",
+    "furniture": "Furniture",
+    "addItem": "Add item",
+    "notes": "Notes",
+    "noReservations": "No reservations yet.",
+    "closedReservations": "{count, plural, one {# closed reservation} other {# closed reservations}}",
+    "couldNotLoadAvailability": "Couldn't load availability.",
+    "search": "Search",
+    "total": "Total",
+    "reserved": "Reserved",
+    "free": "Free",
+    "plannerRequest": "planner request"
   },
   "Guests": {
     "age_adult": "Adult",
@@ -2177,7 +2224,9 @@
     "requestAcceptedPart": "You accepted {granted} of {asked}",
     "requestDeclined": "You declined",
     "documents": "Documents and notes",
-    "documentsHint": "Proposals, contracts and notes with the planner"
+    "documentsHint": "Proposals, contracts and notes with the planner",
+    "furniturePage": "Furniture",
+    "stockPage": "Stock"
   },
   "VendorSettings": {
     "title": "Settings",
@@ -2187,6 +2236,7 @@
     "contactName": "Contact person",
     "phone": "Phone",
     "email": "Email",
+    "website": "Website",
     "instagram": "Instagram accounts",
     "save": "Save",
     "saved": "Saved. Planners see the new details now.",
@@ -2195,7 +2245,11 @@
     "addInstagram": "+ Add another Instagram",
     "removeInstagram": "Remove this account",
     "mainInstagramHelp": "Planners see the main account in their timetable. Mark exactly one.",
-    "vendorSectionTitle": "Vendor details: {company}"
+    "vendorSectionTitle": "Vendor details: {company}",
+    "furnitureQuestion": "Furniture to rent?",
+    "furnitureQuestionHelp": "Tables, chairs and other furniture planners can place on their plans. Yes adds a Furniture page.",
+    "yes": "Yes",
+    "no": "No"
   },
   "VendorRequests": {
     "title": "Requests",
@@ -2210,13 +2264,19 @@
     "statusAccepted": "Accepted",
     "statusAcceptedPart": "Accepted {granted} of {asked}",
     "statusDeclined": "Declined",
-    "availability": "In stock: {stock}. Already promised to other events that day: {booked}. Free: {free}.",
+    "availability": "In stock: {stock}. Already promised to other events on these dates: {booked}. Free: {free}.",
     "noDate": "In stock: {stock}. This project has no event date yet.",
     "quantityToAccept": "Quantity to accept",
     "accept": "Accept",
     "acceptPart": "Accept {count} of {asked}",
     "decline": "Decline",
-    "overFree": "Only {free} are free that day."
+    "overFree": "Only {free} are free that day.",
+    "outDate": "Delivery",
+    "backDate": "Pickup",
+    "saveDates": "Save dates",
+    "cancelDates": "Cancel",
+    "outAndBack": "Out {out}, back {back}",
+    "setOutAndBack": "Set delivery and pickup dates"
   },
   "VendorBell": {
     "aria": "Notifications",
@@ -2917,6 +2977,7 @@
     "phone": "Phone",
     "email": "Email",
     "instagram": "Instagram",
+    "website": "Website",
     "notes": "Notes",
     "documents": "Documents",
     "noDocs": "Save a document here with Link to Vendor, in a project's Contracts & other documents.",
@@ -3059,6 +3120,10 @@
       "stock": {
         "title": "Add what you rent",
         "body": "List your tables and chairs so planners can request them."
+      },
+      "products": {
+        "title": "Add your products",
+        "body": "What you sell or hire out, with prices, so you can reserve it for weddings."
       },
       "weddings": {
         "title": "See your weddings",

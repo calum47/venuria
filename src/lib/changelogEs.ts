@@ -31,6 +31,24 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'Pequeños consejos «i» explican las partes con más cosas: Requiere atención, pagos, los paneles del editor, presupuesto, documentos, cronograma, tareas y Ajustes.',
     ],
   },
+  '2026-12-04-vendor-stock-reservations': {
+    title: 'Tu inventario, reservas y lo que está libre',
+    items: [
+      'Todo proveedor tiene ahora una página de Inventario: tus productos con precios, compras y ventas. Las empresas de alquiler abren en Mobiliario y los proveedores en Inventario.',
+      'Reservas: aparta artículos para una boda o para un cliente externo entre dos fechas. Después del evento, «Marcar como usada» los convierte en ventas con la cantidad realmente usada.',
+      'Disponibilidad: elige fechas y ve, por artículo, cuántos tienes, cuántos están reservados, cuántos quedan libres y quién los tiene.',
+      'En una solicitud de mobiliario puedes indicar las fechas de entrega y recogida, para que los artículos cuenten como ocupados esos días.',
+      'En Ajustes, responde «¿Alquilas mobiliario?» para mostrar u ocultar la página Mobiliario, y añade tu página web.',
+    ],
+  },
+  '2026-12-04-team-stock-reservations': {
+    title: 'Reserva inventario para una fecha',
+    items: [
+      'El Inventario del equipo tiene dos pestañas nuevas. Reservas aparta artículos para una boda o un cliente externo entre dos fechas; «Marcar como usada» los convierte después en ventas. Disponibilidad muestra lo que está libre en cualquier fecha.',
+      'Los proveedores de tu lista pueden tener página web.',
+      'Si tu acceso es también de proveedor, la parte de Planner solo muestra las bodas de tu equipo. Las bodas a las que te han añadido como proveedor están en la parte de proveedor.',
+    ],
+  },
   '2026-12-04-planner-reorganized': {
     title: 'Un área de planner más sencilla',
     items: [

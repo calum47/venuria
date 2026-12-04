@@ -50,7 +50,7 @@ export default async function SettingsPage() {
   if (vendor) {
     const { data: co } = await supabase
       .from('rental_companies')
-      .select('contact_name, phone, contact_email, instagram, instagram_handles')
+      .select('contact_name, phone, contact_email, website, instagram, instagram_handles')
       .eq('id', vendor.companyId)
       .maybeSingle()
     const raw = co?.instagram_handles
@@ -64,7 +64,7 @@ export default async function SettingsPage() {
           <h2 className="text-xl font-semibold text-gray-900">{tv('vendorSectionTitle', { company: vendor.companyName })}</h2>
           <p className="mt-1 text-sm text-gray-500">{tv('intro', { company: vendor.companyName })}</p>
         </div>
-        <VendorProfileForm initial={{ contactName: co?.contact_name ?? '', phone: co?.phone ?? '', email: co?.contact_email ?? '', instagrams: handles }} />
+        <VendorProfileForm initial={{ contactName: co?.contact_name ?? '', phone: co?.phone ?? '', email: co?.contact_email ?? '', website: co?.website ?? '', instagrams: handles }} />
       </section>
     )
   }

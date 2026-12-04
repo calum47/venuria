@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 
 /**
  * Saves the vendor's contact details. Goes through update_my_vendor_profile() (migration 049), which can
- * only touch the caller's own company and only these four fields. Planners' timetables pick the change up
+ * only touch the caller's own company and only its contact fields. Planners' timetables pick the change up
  * automatically (trigger), so there is nothing else to update here.
  */
 export async function saveVendorProfile(formData: FormData) {
@@ -27,8 +27,19 @@ export async function saveVendorProfile(formData: FormData) {
     p_phone: str('phone'),
     p_email: str('email'),
     p_instagrams: instagrams,
+    p_website: str('website'),
   })
   if (error) return { error: error.code === '42501' ? t('notAVendor') : error.message }
   revalidatePath('/rental/settings')
+  return { success: true }
+}
+
+/** "Furniture to rent?": the vendor's own answer (set_my_vendor_furniture, migration 099). Adds or hides the Furniture page; nothing is deleted. */
+export async function saveVendorFurniture(hasFurniture: boolean) {
+  const t = await getTranslations('VendorSettings')
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_my_vendor_furniture', { p_has_furniture: hasFurniture })
+  if (error) return { error: error.code === '42501' ? t('notAVendor') : error.message }
+  revalidatePath('/rental', 'layout')
   return { success: true }
 }

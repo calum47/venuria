@@ -37,7 +37,7 @@ export default async function VendorPage({ params, searchParams }: { params: Pro
     supabase.rpc('team_vendor_links'),
     // Hand-made links (migration 094). If the table isn't there yet, this simply returns nothing.
     supabase.from('project_team_vendors').select('project_id').eq('vendor_id', vendorId),
-    supabase.from('projects').select('id, event_date, couple_names, visibility, venues(name)'),
+    supabase.from('projects').select('id, event_date, couple_names, visibility, venues(name)').eq('team_id', ctx.team.id),
     supabase.from('project_assignees').select('project_id').eq('planner_id', ctx.planner.id),
   ])
   const categories = (categoryRows ?? []) as { id: string; name: string }[]

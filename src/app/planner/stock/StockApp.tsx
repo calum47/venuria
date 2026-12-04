@@ -9,15 +9,21 @@ import {
   getStockSales,
   getStockOrders,
   getStockItemTotals,
+  getStockReservations,
   type StockItemTotals,
+  type ReservationWithLines,
 } from '@/lib/supabase/stockQueries'
 import CatalogueTab from './CatalogueTab'
 import PurchasesTab from './PurchasesTab'
 import SalesTab from './SalesTab'
 import OrdersTab from './OrdersTab'
+import ReservationsTab from './ReservationsTab'
+import AvailabilityTab from './AvailabilityTab'
 import { useTranslations } from 'next-intl'
 
 export type ProjectOption = { id: string; label: string }
+/** Furniture this stock rents out (a vendor's catalogue items with its count), for reservations and availability. */
+export type FurnitureOption = { id: string; name: string; total: number }
 
 type Props = {
   teamId: string
@@ -25,12 +31,14 @@ type Props = {
   /** Manager or lead. Members get the reduced set of actions (see migration 017). */
   canManage: boolean
   projects: ProjectOption[]
+  /** Empty for a stock with no furniture to rent. */
+  furniture?: FurnitureOption[]
 }
 
-type Tab = 'catalogue' | 'purchases' | 'sales' | 'orders'
+type Tab = 'catalogue' | 'reservations' | 'availability' | 'purchases' | 'sales' | 'orders'
 
 /** Loads everything once and passes it down: the stat tiles and the Purchases/Sales/Orders pickers all need the item list, so tabs don't each re-fetch it. */
-export default function StockApp({ teamId, currency, canManage, projects }: Props) {
+export default function StockApp({ teamId, currency, canManage, projects, furniture = [] }: Props) {
   const tx = useTranslations('Stock')
   const [tab, setTab] = useState<Tab>('catalogue')
   const [groups, setGroups] = useState<DbStockGroup[]>([])
@@ -39,6 +47,8 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
   const [sales, setSales] = useState<DbStockSale[]>([])
   const [orders, setOrders] = useState<DbStockOrder[]>([])
   const [totals, setTotals] = useState<StockItemTotals[]>([])
+  const [reservations, setReservations] = useState<ReservationWithLines[]>([])
+  const [reservationsVersion, setReservationsVersion] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,11 +62,18 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
   const reloadPurchases = async () => setPurchases(await getStockPurchases())
   const reloadSales = async () => setSales(await getStockSales())
   const reloadOrders = async () => setOrders(await getStockOrders())
+  // Marking a reservation used records Sales, so sales and stock counts reload with it.
+  const reloadReservations = async () => {
+    setReservations(await getStockReservations())
+    setReservationsVersion((v) => v + 1)
+    reloadSales()
+    reloadItems()
+  }
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getStockGroups(), getStockItems(), getStockPurchases(), getStockSales(), getStockOrders(), getStockItemTotals()])
-      .then(([g, i, p, s, o, t]) => {
+    Promise.all([getStockGroups(), getStockItems(), getStockPurchases(), getStockSales(), getStockOrders(), getStockItemTotals(), getStockReservations().catch(() => [])])
+      .then(([g, i, p, s, o, t, r]) => {
         if (cancelled) return
         setGroups(g)
         setItems(i)
@@ -64,6 +81,7 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
         setSales(s)
         setOrders(o)
         setTotals(t)
+        setReservations(r)
       })
       .catch((err) => !cancelled && setError(err.message ?? tx('failedToLoadStock')))
       .finally(() => !cancelled && setIsLoading(false))
@@ -84,6 +102,7 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
   }, [items, totals, outByItem])
 
   const pendingOrders = orders.filter((o) => o.status === 'pending').length
+  const openReservations = reservations.filter((r) => r.status === 'reserved').length
 
   if (isLoading) return <p className="text-sm text-gray-400">{tx('loadingStock')}</p>
   if (error) return <p className="text-sm text-red-600">{error}</p>
@@ -101,10 +120,12 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
         {stats.hasReusable && <StatTile label={tx('outWithClients')} hint={tx('reusableUnitsNotYetReturned')} value={String(stats.outTotal)} />}
       </div>
 
-      <div className="flex gap-1 border-b border-gray-200">
+      <div className="flex gap-1 overflow-x-auto border-b border-gray-200 [scrollbar-width:none]">
         {(
           [
             ['catalogue', tx('catalogue')],
+            ['reservations', `${tx('reservations')}${openReservations > 0 ? ` (${openReservations})` : ''}`],
+            ['availability', tx('availability')],
             ['purchases', tx('purchases')],
             ['sales', tx('sales')],
             ['orders', `${tx('orders')}${pendingOrders > 0 ? ` (${pendingOrders})` : ''}`],
@@ -116,7 +137,7 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${
+            className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${
               tab === t ? 'border-brand-600 text-gray-900 font-medium' : 'border-transparent text-gray-500 hover:text-gray-800'
             }`}
           >
@@ -138,6 +159,18 @@ export default function StockApp({ teamId, currency, canManage, projects }: Prop
           onGroupsChanged={reloadGroups}
         />
       )}
+      {tab === 'reservations' && (
+        <ReservationsTab
+          teamId={teamId}
+          items={items}
+          furniture={furniture}
+          reservations={reservations}
+          projects={projects}
+          canManage={canManage}
+          onChanged={reloadReservations}
+        />
+      )}
+      {tab === 'availability' && <AvailabilityTab items={items} furniture={furniture} version={reservationsVersion} />}
       {tab === 'purchases' && (
         <PurchasesTab
           items={items}

@@ -7,6 +7,8 @@ import { updateVendor } from '@/lib/supabase/timetableQueries'
 import type { DbTeamVendor } from '@/types/db'
 
 const COLOURS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#84cc16']
+/** Only http(s) links become clickable. */
+const safeHref = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : undefined)
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900'
 
 /** Contact card: read view with an Edit button; editing covers name, category, colour and every contact field. */
@@ -33,6 +35,7 @@ export default function VendorContact({
     phone: vendor.phone ?? '',
     email: vendor.email ?? '',
     instagram: vendor.instagram ?? '',
+    website: vendor.website ?? '',
     notes: vendor.notes ?? '',
   })
   const [busy, setBusy] = useState(false)
@@ -54,6 +57,7 @@ export default function VendorContact({
         phone: orNull(form.phone),
         email: orNull(form.email),
         instagram: orNull(form.instagram),
+        website: orNull(form.website),
         notes: orNull(form.notes),
       })
       setEditing(false)
@@ -72,6 +76,7 @@ export default function VendorContact({
     [t('phone'), vendor.phone, vendor.phone ? `tel:${vendor.phone.replace(/\s+/g, '')}` : undefined],
     [t('email'), vendor.email, vendor.email ? `mailto:${vendor.email}` : undefined],
     [t('instagram'), vendor.instagram, vendor.instagram ? `https://instagram.com/${vendor.instagram.replace(/^@/, '')}` : undefined],
+    [t('website'), vendor.website?.replace(/^https?:\/\//i, '').replace(/\/$/, '') ?? null, safeHref(vendor.website)],
     [t('notes'), vendor.notes],
   ]
   const empty = rows.every(([, v]) => !v)
@@ -132,6 +137,10 @@ export default function VendorContact({
             <label className="block text-xs text-gray-500">
               {t('instagram')}
               <input value={form.instagram} onChange={set('instagram')} maxLength={80} placeholder="@" className={`${field} mt-1`} />
+            </label>
+            <label className="block text-xs text-gray-500 sm:col-span-2">
+              {t('website')}
+              <input inputMode="url" value={form.website} onChange={set('website')} maxLength={300} placeholder="https://" className={`${field} mt-1`} />
             </label>
           </div>
           <label className="block text-xs text-gray-500">
