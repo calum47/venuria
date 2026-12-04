@@ -154,7 +154,7 @@ export default function RundownApp({ projectId, title, eventDate, days, initialB
         const rows = rundownRows(applyShifts(dayBlocks, shifts.filter((x) => x.day_id === d.id)), vendorById, filter, participantVendors)
         if (rows.length === 0 && filtered) return null
         return (
-          <section key={d.id} data-tour={d.id === shownDays[0]?.id ? 'rundown-list' : undefined} className="space-y-2 break-inside-avoid-page">
+          <section key={d.id} className="space-y-2 break-inside-avoid-page">
             <h2 className="text-lg font-medium text-gray-900 print:mt-5 print:flex print:items-baseline print:gap-2 print:border-b print:border-gray-300 print:pb-1 print:text-base print:font-semibold print:text-brand-700 print:[print-color-adjust:exact]">
               {d.label}
               {d.day_date && <span className="print:text-xs print:font-normal print:text-gray-500">{` · ${formatDate(d.day_date, locale)}`}</span>}

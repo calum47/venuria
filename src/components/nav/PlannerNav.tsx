@@ -51,7 +51,7 @@ export default function PlannerNav({ plannerName, role, teamName, vendorName, ve
         <ProjectSwitcher />
 
         {/* On phones the links drop to their own scrollable row under the logo. */}
-        <nav aria-label={t('main')} data-tour="nav" className="order-last md:order-none w-full md:w-auto md:ml-2 flex items-center gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav aria-label={t('main')} className="order-last md:order-none w-full md:w-auto md:ml-2 flex items-center gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {item('/planner', t('homeShort'), pathname === '/planner')}
           {item('/planner/tasks', t('tasks'), pathname.startsWith('/planner/tasks'))}
           {item('/planner/vendors', t('vendors'), pathname.startsWith('/planner/vendors'))}

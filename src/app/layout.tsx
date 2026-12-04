@@ -5,7 +5,6 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import WhatsNewModal from "@/components/changelog/WhatsNewModal";
-import TourGuide from "@/components/tour/TourGuide";
 import LastPageTracker from "@/components/nav/LastPageTracker";
 import LanguageRestore from "@/components/i18n/LanguageRestore";
 
@@ -56,8 +55,6 @@ export default async function RootLayout({
         {children}
         {/* Release notes — renders nothing unless there's a session with unseen entries */}
         <WhatsNewModal />
-        {/* Guided tour for planners — renders nothing unless offered or started from Settings */}
-        <TourGuide />
         {/* Remembers the last project page for the nav's "Last project" link */}
         <LastPageTracker />
         {/* Applies the language saved on the account when this browser has no language cookie yet */}

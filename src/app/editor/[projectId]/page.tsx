@@ -471,7 +471,7 @@ export default function EditorPage() {
 
       {/* Left sidebar — item catalog (hidden in guest and zone modes) */}
       {!viewOnly && !isGuestMode && !zoneMode && (
-        <div className="flex-shrink-0" data-tour="catalog">
+        <div className="flex-shrink-0">
           <CatalogSidebar catalogItems={catalogItems} />
         </div>
       )}
@@ -485,7 +485,7 @@ export default function EditorPage() {
           ) : (<>
           <EditorNavMenu />
           <Link href={`/planner/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          <Link href={`/planner/projects/${projectId}/furniture`} data-tour="summary-link" className={toolBtn}>
+          <Link href={`/planner/projects/${projectId}/furniture`} className={toolBtn}>
             <ToolIcon name="summary" />{tn('furniture')}
           </Link>
           </>)}
@@ -494,7 +494,7 @@ export default function EditorPage() {
           )}
           <Divider />
           {/* Room tabs */}
-          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5" data-tour="rooms">
+          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5">
             {rooms.map((room) => (
               <button
                 key={room.id}
@@ -523,7 +523,7 @@ export default function EditorPage() {
           )}
 
           {/* Area capacity: seated / standing choice, load vs the venue's limit, over-the-limit warning */}
-          <fieldset disabled={viewOnly} data-tour="capacity" className="m-0 min-w-0 border-0 p-0">
+          <fieldset disabled={viewOnly} className="m-0 min-w-0 border-0 p-0">
           <RoomCapacity
             projectId={projectId}
             room={currentRoom}
@@ -537,7 +537,6 @@ export default function EditorPage() {
           <div className="ml-auto flex items-center gap-1">
             {!viewOnly && (
               <button
-                data-tour="auto-arrange"
                 onClick={() => setShowAutoArrange(true)}
                 disabled={!currentRoom || isGuestMode}
                 className={toolBtn}
@@ -546,7 +545,6 @@ export default function EditorPage() {
               </button>
             )}
             <button
-              data-tour="export-jpg"
               onClick={() => exportJpgRef.current?.().catch((err) => console.error('JPG export failed:', err))}
               disabled={!currentRoom}
               title={te('exportJpgHint')}
@@ -559,7 +557,6 @@ export default function EditorPage() {
             <Divider />
             {/* Seating plan toggle (seat guests at tables) */}
             <button
-              data-tour="seating"
               onClick={() => { if (!isGuestMode) setZoneMode(false); setGuestMode(!isGuestMode) }}
               className={`${modeBtn} ${
                 isGuestMode
@@ -572,7 +569,6 @@ export default function EditorPage() {
 
             {/* Zone mode toggle */}
             <button
-              data-tour="zones"
               onClick={toggleZoneMode}
               disabled={!currentRoom}
               className={`${modeBtn} ${
@@ -590,7 +586,7 @@ export default function EditorPage() {
           {zoom === 1 && <span className="hidden xl:inline text-xs text-gray-400">{te('zoomHint')}</span>}
 
           {/* Save status */}
-          <div className="text-xs text-gray-400" data-tour="save-status">
+          <div className="text-xs text-gray-400">
             {isSwitchingRoom && te('switchingRoom')}
             {!isSwitchingRoom && isSaving && te('saving')}
             {!isSwitchingRoom && !isSaving && lastSaved && te('saved', { time: lastSaved.toLocaleTimeString(INTL_TAG[locale]) })}
@@ -599,7 +595,7 @@ export default function EditorPage() {
 
         {/* Canvas + side panels */}
         <div className="flex-1 flex min-w-0 min-h-0">
-          <div className="flex-1 overflow-hidden min-w-0" data-tour="canvas">
+          <div className="flex-1 overflow-hidden min-w-0">
             <FloorPlanCanvas
               exportRef={exportJpgRef}
               getExportBranding={() => loadExportBrandingForProject(supabase, projectId)}

@@ -30,6 +30,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-tour-retired',
+    date: '2026-12-04',
+    title: 'Guided tour retired',
+    roles: ['planner'],
+    items: ['The guided tour has left Settings. Getting started on Home now shows new planners around; reopen it from Settings if you hid it.'],
+  },
+  {
     id: '2026-12-04-project-links',
     date: '2026-12-04',
     title: 'Links on each wedding',

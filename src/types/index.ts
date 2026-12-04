@@ -37,7 +37,6 @@ export type Room = {
   floorPlanImageWidthPx: number | null
   floorPlanImageHeightPx: number | null
   cmPerPx: number | null // real-world cm per image pixel; null until calibrated
-  hotspots: Hotspot[]
 }
 
 // ─── Restricted zones (obstacles) ────────────────────────────────────────────
@@ -60,16 +59,6 @@ export type ProjectZone = {
   color: string // hex from ZONE_PALETTE
   shape: ObstacleShape
   sortOrder: number
-}
-
-export type Hotspot = {
-  id: string
-  roomId: string
-  positionCm: Point2D           // where camera stood in the room
-  heightCm: number              // camera height off the floor
-  equirectImageUrl: string      // the 360° photo
-  fovDeg: number                // field of view
-  linkedHotspotIds: string[]    // connected hotspots for walkthrough
 }
 
 // ─── Catalog ──────────────────────────────────────────────────────────────────

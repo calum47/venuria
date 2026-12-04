@@ -96,7 +96,7 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
             tip={<InfoTip text={tip('homeAttention')} />}
             footer={attention.length > HOME_LIMIT ? { href: '/planner/attention', label: to('seeAllCount', { count: attention.length }) } : undefined}
           />
-          <section data-tour="payments-overview">
+          <section>
             <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
               <span>{to('upcomingPayments')} {unpaid.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{unpaid.length}</span>}</span>
               <InfoTip text={tip('homePayments')} />
@@ -125,14 +125,14 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
           </section>
         </div>
 
-        <section id="new-project" data-tour="new-project" className="scroll-mt-4 space-y-3">
+        <section id="new-project" className="scroll-mt-4 space-y-3">
           <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0 && o.team.length === 0}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 className="font-serif text-2xl font-semibold text-gray-900">{tx('projectsTitle')}</h2>
               {o.canAssign && <AssigneeFilter teammates={o.teammates} value={o.assigneeFilter} meId={ctx.planner.id} basePath="/planner" />}
             </div>
           </NewProjectForm>
-          <div data-tour="project-list" className="space-y-5">
+          <div className="space-y-5">
             <div>
               {o.team.length > 0 && <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{tx('mine')} <span className="text-gray-400">{o.mine.length}</span></h3>}
               {o.mine.length === 0 ? (

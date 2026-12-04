@@ -79,7 +79,6 @@ export default function CatalogSidebar({ catalogItems }: Props) {
                 <div
                   key={item.id}
                   draggable
-                  data-tour-item={item.id}
                   onDragStart={(e) => handleDragStart(e, item)}
                   title={`${item.name} · ${item.width_cm} × ${item.depth_cm} cm`}
                   className="flex items-center gap-2 px-2 py-1.5 border border-gray-200 rounded-lg cursor-grab
@@ -118,7 +117,7 @@ export default function CatalogSidebar({ catalogItems }: Props) {
 
       {/* Grid controls */}
       <div className="px-4 py-3 border-t border-gray-200 space-y-3">
-        <div className="flex items-center justify-between" data-tour="snap">
+        <div className="flex items-center justify-between">
           <span className="text-sm text-gray-700">{t('snap')}</span>
           <button
             onClick={toggleSnapToGrid}

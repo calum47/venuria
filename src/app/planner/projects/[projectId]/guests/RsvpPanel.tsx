@@ -222,7 +222,7 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
   )
 
   return (
-    <div data-tour="rsvp-panel" className="space-y-4">
+    <div className="space-y-4">
       {/* The link: status, copy, preview, and the three settings that decide whether answers come in. */}
       <section className={card}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

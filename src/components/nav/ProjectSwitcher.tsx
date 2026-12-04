@@ -65,7 +65,7 @@ export default function ProjectSwitcher() {
   )
 
   return (
-    <div ref={ref} className="relative" data-tour="project-switcher">
+    <div ref={ref} className="relative">
       <button
         type="button"
         onClick={toggle}

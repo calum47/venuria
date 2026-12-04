@@ -68,7 +68,7 @@ export default async function ProjectSettingsPage({ params }: { params: Promise<
           />
         </section>
 
-        <section id="couple-access" className={`${card} scroll-mt-4`} data-tour="couple-access">
+        <section id="couple-access" className={`${card} scroll-mt-4`}>
           <h2 className="mb-3 font-serif text-xl font-semibold text-gray-900">{tcouple('title')}</h2>
           <CoupleAccessCard
             embedded

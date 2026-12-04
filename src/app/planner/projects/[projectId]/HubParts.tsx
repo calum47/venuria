@@ -6,7 +6,6 @@ export function HubSection({
   helper,
   status,
   statusClass = 'text-gray-400',
-  dataTour,
   open = false,
   children,
 }: {
@@ -14,12 +13,11 @@ export function HubSection({
   helper?: string
   status?: string
   statusClass?: string
-  dataTour?: string
   open?: boolean
   children: React.ReactNode
 }) {
   return (
-    <details data-tour={dataTour} open={open} className="group border-b border-gray-100 last:border-b-0">
+    <details open={open} className="group border-b border-gray-100 last:border-b-0">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-serif text-lg font-semibold text-gray-900">{title}</span>

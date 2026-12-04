@@ -27,7 +27,6 @@ export default function ChairCountPopover({ tableName, maxChairs, onConfirm, onS
           {options.map((count) => (
             <button
               key={count}
-              data-tour-chairs={count}
               onClick={() => onConfirm(count)}
               className="py-2 text-sm font-medium border border-gray-200 rounded-lg
                          hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700

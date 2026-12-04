@@ -55,7 +55,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
                 )}
               </div>
             )}
-            <Link href={`/planner/projects/${projectId}/furniture#export`} data-tour="export-pdf" className="shrink-0 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:bg-brand-100">
+            <Link href={`/planner/projects/${projectId}/furniture#export`} className="shrink-0 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:bg-brand-100">
               {t('exportPdf')}
             </Link>
           </div>

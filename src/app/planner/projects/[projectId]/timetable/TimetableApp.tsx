@@ -363,7 +363,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
 
           {!readOnly && <DayBar key={day.id} open={editDayId === day.id} day={day} blockCount={dayBlocks.length} setDays={setDays} setBlocks={setBlocks} setActiveDayId={setActiveDayId} run={run} />}
 
-          <div data-tour="timetable-grid" className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
             {lanes.length > 0 && (
               <div className="flex border-b border-gray-100" style={{ minWidth: 64 + totalWeight * LANE_MIN_PX }}>
                 <div className="w-16 shrink-0 border-r border-gray-100" />

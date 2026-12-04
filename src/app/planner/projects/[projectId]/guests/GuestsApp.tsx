@@ -317,7 +317,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
             {readOnly ? t('hintReadOnly') : ''}
           </p>
           {!readOnly && (
-            <form onSubmit={add} data-tour="guests-add" className="flex flex-wrap items-center gap-2">
+            <form onSubmit={add} className="flex flex-wrap items-center gap-2">
               <input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -385,13 +385,13 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
       )}
 
       {guests.length === 0 ? (
-        <p data-tour="guest-list" className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
+        <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
           {t('noGuestsYet')}
         </p>
       ) : visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">{t('noGuestsMatch')}</p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white" data-tour="guest-list">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-gray-100 text-[11px] uppercase tracking-wide text-gray-400">
               <tr>

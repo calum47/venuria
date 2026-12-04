@@ -11,6 +11,10 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-04-tour-retired': {
+    title: 'Adiós al tour guiado',
+    items: ['El tour guiado ya no está en Ajustes. Primeros pasos, en Inicio, enseña la app a quien empieza; puedes volver a abrirlo desde Ajustes si lo ocultaste.'],
+  },
   '2026-12-04-project-links': {
     title: 'Enlaces en cada boda',
     items: [

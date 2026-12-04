@@ -25,7 +25,7 @@ export default function AccountMenu({ name, roleLine, vendorName, vendorTag }: {
   }
 
   return (
-    <div ref={ref} className="relative" data-tour="account-menu">
+    <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t('account')} className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800 hover:bg-brand-200">
         {initials}
       </button>

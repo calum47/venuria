@@ -161,7 +161,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
         )}
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <section data-tour="hub">
+          <section>
             <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">{th('sectionsTitle')}</h2>
             <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
               {lines.map((l) => (
@@ -186,7 +186,6 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
 
           <div className="overflow-hidden self-start rounded-2xl border border-gray-200 bg-white shadow-sm">
             <HubSection
-              dataTour="areas"
               open
               title={th('areasTitle')}
               helper={th('areasHelper')}
