@@ -30,6 +30,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-project-links',
+    date: '2026-12-04',
+    title: 'Links on each wedding',
+    roles: ['planner'],
+    items: [
+      'The Overview of each project has a Links list for websites (the couple\'s wedding page, a gallery, a supplier portal…). Tick "Needs a password?" to save the password with it; it is stored encrypted and shown only when you press Show or Copy.',
+      'Links are private to the planners on the project. Press the eye to share one with the couple: they see it, and its password, on their home page.',
+    ],
+  },
+  {
+    id: '2026-12-04-project-links-couple',
+    date: '2026-12-04',
+    title: 'Links from your planner',
+    roles: ['client'],
+    items: ['Websites your planner shares with you now appear under Links on your home page, with the password where one is needed.'],
+  },
+  {
     id: '2026-12-04-planner-reorganized',
     date: '2026-12-04',
     title: 'A simpler planner area',

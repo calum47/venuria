@@ -397,7 +397,9 @@
     "rsvpOff": "El enlace está desactivado",
     "vendorsHint": "{vendors, plural, =0 {Sin proveedores} one {# proveedor} other {# proveedores}} · {requests, plural, one {# solicitud} other {# solicitudes}}",
     "liveToday": "Es el gran día: abrir Día en directo",
-    "furnitureHint": "Artículos, faltas, pedidos y el PDF"
+    "furnitureHint": "Artículos, faltas, pedidos y el PDF",
+    "linksTitle": "Enlaces",
+    "linksCount": "{count, plural, one {# enlace} other {# enlaces}}"
   },
   "Areas": {
     "nothingPlaced": "Todavía no hay nada colocado",
@@ -2808,7 +2810,8 @@
     "sharedToPay": "Por pagar",
     "sharedPaid": "Pagado",
     "stillToPay": "Por pagar · {count}",
-    "alreadyPaid": "Pagado · {count}"
+    "alreadyPaid": "Pagado · {count}",
+    "linksTitle": "Enlaces"
   },
   "CoupleNotice": {
     "titleGuests": "Cambios de la pareja ({name}) desde la última vez",
@@ -3112,5 +3115,38 @@
         "body": "Lo que vence y dónde subir el justificante de pago."
       }
     }
+  },
+  "Links": {
+    "none": "Aún no hay enlaces",
+    "add": "Añadir enlace",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteLabel": "Eliminar {label}",
+    "confirmDelete": "¿Eliminar «{label}»? No se puede deshacer.",
+    "label": "Nombre",
+    "labelPlaceholder": "Nombre (p. ej. Web de la boda)",
+    "url": "Dirección web",
+    "urlPlaceholder": "https://…",
+    "needsPassword": "¿Necesita contraseña?",
+    "password": "Contraseña",
+    "passwordKeep": "Contraseña (déjala vacía para mantenerla)",
+    "shareWithCouple": "La pareja lo ve",
+    "showToCouple": "Mostrar a la pareja",
+    "hideFromCouple": "Ocultar a la pareja",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "show": "Ver",
+    "hide": "Ocultar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "errCopy": "No se ha podido copiar",
+    "errLabel": "Ponle un nombre al enlace.",
+    "errUrl": "Esa dirección web no parece correcta.",
+    "errPasswordMissing": "Escribe la contraseña.",
+    "errPasswordLong": "Esa contraseña es demasiado larga.",
+    "errNoKey": "Aún no se pueden guardar contraseñas: falta configurar la clave de cifrado.",
+    "errSave": "No se ha podido guardar el enlace.",
+    "errDelete": "No se ha podido eliminar el enlace.",
+    "errReveal": "No se ha podido leer la contraseña."
   }
 }

@@ -480,6 +480,20 @@ export type DbProjectTeamVendor = {
   added_at: string
 }
 
+/** A website link on a project, optionally shared with the couple (migration 097). password_cipher is encrypted by the app; null = no password. */
+export type DbProjectLink = {
+  id: string
+  project_id: string
+  label: string
+  url: string
+  shared_with_couple: boolean
+  password_cipher: string | null
+  position: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
 export type DbTeamVendor = {
   id: string
   team_id: string

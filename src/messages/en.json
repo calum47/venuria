@@ -397,7 +397,9 @@
     "rsvpOff": "Link is off",
     "vendorsHint": "{vendors, plural, =0 {No vendors added} one {# vendor} other {# vendors}} · {requests, plural, one {# request} other {# requests}}",
     "liveToday": "It's the day: open Live day",
-    "furnitureHint": "Items, shortfalls, orders and the PDF"
+    "furnitureHint": "Items, shortfalls, orders and the PDF",
+    "linksTitle": "Links",
+    "linksCount": "{count, plural, one {# link} other {# links}}"
   },
   "Areas": {
     "nothingPlaced": "Nothing placed yet",
@@ -2808,7 +2810,8 @@
     "sharedToPay": "Still to pay",
     "sharedPaid": "Paid",
     "stillToPay": "Still to pay · {count}",
-    "alreadyPaid": "Paid · {count}"
+    "alreadyPaid": "Paid · {count}",
+    "linksTitle": "Links"
   },
   "CoupleNotice": {
     "titleGuests": "Changes by the couple ({name}) since you last looked",
@@ -3112,5 +3115,38 @@
         "body": "What's due, and where to upload proof of payment."
       }
     }
+  },
+  "Links": {
+    "none": "No links yet",
+    "add": "Add link",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteLabel": "Delete {label}",
+    "confirmDelete": "Delete \"{label}\"? This can't be undone.",
+    "label": "Name",
+    "labelPlaceholder": "Name (e.g. Wedding website)",
+    "url": "Web address",
+    "urlPlaceholder": "https://…",
+    "needsPassword": "Needs a password?",
+    "password": "Password",
+    "passwordKeep": "Password (leave empty to keep it)",
+    "shareWithCouple": "Couple sees it",
+    "showToCouple": "Show to the couple",
+    "hideFromCouple": "Hide from the couple",
+    "save": "Save",
+    "cancel": "Cancel",
+    "show": "Show",
+    "hide": "Hide",
+    "copy": "Copy",
+    "copied": "Copied",
+    "errCopy": "Couldn't copy",
+    "errLabel": "Give the link a name.",
+    "errUrl": "That web address doesn't look right.",
+    "errPasswordMissing": "Type the password.",
+    "errPasswordLong": "That password is too long.",
+    "errNoKey": "Passwords can't be saved yet: the encryption key isn't set up.",
+    "errSave": "Couldn't save the link.",
+    "errDelete": "Couldn't delete the link.",
+    "errReveal": "Couldn't read the password."
   }
 }

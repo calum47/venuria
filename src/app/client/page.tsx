@@ -6,6 +6,8 @@ import { budgetFigures } from '@/lib/budget'
 import { daysUntil, formatDateNoWeekday } from '@/lib/projectDates'
 import { madridToday } from '@/lib/rsvp'
 import { requireCouple, loadCoupleProject } from './data'
+import CoupleLinks from './CoupleLinks'
+import type { LinkItem } from '@/lib/projectLinks'
 import { createClient } from '@/lib/supabase/server'
 import GettingStarted from '@/components/onboarding/GettingStarted'
 import { coupleGuide } from '@/lib/gettingStartedServer'
@@ -25,7 +27,7 @@ export default async function CoupleHomePage() {
   const project = await loadCoupleProject(admin, ctx.projectId)
   if (!project) return <p className="text-sm text-gray-500">{t('noProject')}</p>
 
-  const [guestsRes, seatsRes, allPaysRes, sharedPaysRes, docsRes, daysRes, blocksRes, vendorsRes] = await Promise.all([
+  const [guestsRes, seatsRes, allPaysRes, sharedPaysRes, docsRes, daysRes, blocksRes, vendorsRes, linksRes] = await Promise.all([
     admin.from('guests').select('id, rsvp_status, invitation_status, link_sent_at').eq('project_id', ctx.projectId),
     admin.from('seat_assignments').select('guest_id').eq('project_id', ctx.projectId),
     admin.from('project_payments').select('amount, paid_at').eq('project_id', ctx.projectId),
@@ -34,7 +36,12 @@ export default async function CoupleHomePage() {
     admin.from('project_days').select('id, label, day_date, position').eq('project_id', ctx.projectId).order('position'),
     admin.from('timetable_blocks').select('day_id, start_min, end_min').eq('project_id', ctx.projectId),
     admin.from('team_vendors').select('id, name').eq('team_id', project.teamId),
+    // Only links the planner shared; the password itself is fetched on "show" / "copy".
+    admin.from('project_links').select('id, label, url, password_cipher').eq('project_id', ctx.projectId).eq('shared_with_couple', true).order('position').order('created_at'),
   ])
+  const links: LinkItem[] = ((linksRes.data ?? []) as { id: string; label: string; url: string; password_cipher: string | null }[]).map((r) => ({
+    id: r.id, label: r.label, url: r.url, shared: true, hasPassword: r.password_cipher !== null,
+  }))
 
   const { data: { user } } = await (await createClient()).auth.getUser()
   const guide = roleState(user?.user_metadata, 'couple')
@@ -214,6 +221,13 @@ export default async function CoupleHomePage() {
           <p className="mt-2 text-xs text-gray-500">{t('docsShared', { count: docCount })}</p>
         </Tile>
       </div>
+
+      {links.length > 0 && (
+        <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
+          <h2 className="font-serif text-2xl text-gray-900">{t('linksTitle')}</h2>
+          <CoupleLinks links={links} />
+        </section>
+      )}
     </div>
   )
 }

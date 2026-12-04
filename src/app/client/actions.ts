@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCoupleContext } from '@/lib/supabase/coupleContext'
 import { DOCUMENTS_BUCKET, MAX_PDF_BYTES } from '@/lib/payments'
+import { decryptLinkPassword } from '@/lib/linkSecretsServer'
 import { INSPO_BUCKET, MAX_INSPO_BYTES, MAX_INSPO_IMAGES, type InspoItem } from '@/lib/inspo'
 
 // Every change the couple makes goes through a couple_* database function called with THEIR session:
@@ -126,6 +127,23 @@ export async function documentUrl(documentId: string): Promise<{ ok: true; url: 
   const { data, error } = await admin.storage.from(DOCUMENTS_BUCKET).createSignedUrl(doc.storage_path as string, 120)
   if (error || !data) return { ok: false, error: t('somethingWrong') }
   return { ok: true, url: data.signedUrl }
+}
+
+/** The password of a website link the planner shared with the couple (migration 097). */
+export async function linkPassword(linkId: string): Promise<{ ok: true; password: string } | { ok: false; error: string }> {
+  const t = await getTranslations('CoupleArea')
+  const { ctx } = await couple()
+  if (!ctx) return { ok: false, error: t('notSignedIn') }
+  const { data } = await createAdminClient()
+    .from('project_links')
+    .select('password_cipher')
+    .eq('id', linkId)
+    .eq('project_id', ctx.projectId)
+    .eq('shared_with_couple', true)
+    .maybeSingle()
+  const plain = data?.password_cipher ? decryptLinkPassword(data.password_cipher as string) : null
+  if (plain === null) return { ok: false, error: t('somethingWrong') }
+  return { ok: true, password: plain }
 }
 
 // ── Inspo board ─────────────────────────────────────────────────────────────
