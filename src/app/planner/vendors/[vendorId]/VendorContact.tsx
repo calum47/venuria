@@ -16,11 +16,14 @@ export default function VendorContact({
   vendor,
   categories,
   startEditing,
+  selfHref,
 }: {
   vendor: DbTeamVendor
   categories: { id: string; name: string }[]
   /** A vendor just created opens straight in edit mode. */
   startEditing: boolean
+  /** Where this vendor is shown; saving returns here without "?new=1". */
+  selfHref: string
 }) {
   const t = useTranslations('VendorLibrary')
   const router = useRouter()
@@ -61,7 +64,7 @@ export default function VendorContact({
         notes: orNull(form.notes),
       })
       setEditing(false)
-      router.replace(`/planner/vendors/${vendor.id}`)
+      router.replace(selfHref, { scroll: false })
       router.refresh()
     } catch (err) {
       const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: string }).code : undefined

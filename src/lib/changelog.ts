@@ -30,6 +30,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-vendors-list-detail',
+    date: '2026-12-05',
+    title: 'Vendors: list and details',
+    roles: ['planner'],
+    items: ['The Vendors page is now a slim list with the chosen vendor’s details beside it, so you can click down the list without leaving the page. A small dot marks vendors with no contact details yet.'],
+  },
+  {
     id: '2026-12-05-rename-rooms',
     date: '2026-12-05',
     title: 'Rename your rooms',

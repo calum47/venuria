@@ -11,6 +11,10 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-vendors-list-detail': {
+    title: 'Proveedores: lista y ficha',
+    items: ['La página de Proveedores es ahora una lista con los datos del proveedor elegido al lado, para recorrer la lista sin salir de la página. Un pequeño punto marca los proveedores que aún no tienen datos de contacto.'],
+  },
   '2026-12-05-rename-rooms': {
     title: 'Cambia el nombre de tus salas',
     items: ['Elige una sala y pulsa Cambiar nombre. Los Planners ven el nuevo nombre en todas partes, también en el plano.'],

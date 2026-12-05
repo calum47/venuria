@@ -6,14 +6,17 @@ import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { formatDate, todayIso } from '@/lib/projectDates'
 import NewVendorForm from './NewVendorForm'
+import VendorDetail from './VendorDetail'
 import VendorDirectory, { type DirectoryVendor } from './VendorDirectory'
 import type { DbTeamCategory, DbTeamVendor } from '@/types/db'
 
 /**
- * The team's vendors: search, filter by category, one card per vendor (contact at a glance, weddings, next date).
- * A card opens the vendor's own page. Everyone in the team can use it; documents stay with Managers and Leads.
+ * The team's vendors as list + detail: a slim, searchable list on the left and the selected vendor (?v=, else the
+ * first) on the right, so planners can click down the list without leaving the page. Phones get the list only; a row
+ * opens the vendor's own page. Everyone in the team can use it; documents stay with Managers and Leads.
  */
-export default async function VendorsPage() {
+export default async function VendorsPage({ searchParams }: { searchParams: Promise<{ v?: string; new?: string }> }) {
+  const { v: wanted, new: isNew } = await searchParams
   const t = await getTranslations('VendorLibrary')
   const tip = await getTranslations('Tips')
   const locale = (await getLocale()) as Locale
@@ -57,9 +60,12 @@ export default async function VendorsPage() {
     }
   })
 
+  const selectedId = list.find((v) => v.id === wanted)?.id ?? list[0]?.id ?? null
+  const detail = selectedId ? await VendorDetail({ vendorId: selectedId, ctx, startEditing: isNew === '1' && selectedId === wanted, pane: true }) : null
+
   return (
     <main className="px-4 py-6 sm:px-6">
-      <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
+      <div className="mx-auto max-w-6xl space-y-5 lg:max-w-[90rem] 3xl:max-w-[110rem]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{ctx.team.name}</p>
@@ -73,7 +79,16 @@ export default async function VendorsPage() {
         {vendors.length === 0 ? (
           <p className="rounded-2xl border border-gray-200 bg-white px-5 py-6 text-sm text-gray-500 shadow-sm">{t('empty')}</p>
         ) : (
-          <VendorDirectory vendors={list} categories={categories.map((c) => ({ id: c.id, name: c.name }))} />
+          <div className="grid gap-5 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[22rem_minmax(0,1fr)]">
+            <div className="lg:sticky lg:top-4">
+              <VendorDirectory vendors={list} categories={categories.map((c) => ({ id: c.id, name: c.name }))} selectedId={selectedId} />
+            </div>
+            {detail && (
+              <section key={selectedId} className="hidden min-w-0 lg:block">
+                {detail}
+              </section>
+            )}
+          </div>
         )}
       </div>
     </main>

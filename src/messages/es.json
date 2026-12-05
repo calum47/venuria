@@ -2829,7 +2829,8 @@
     "uploadType": "Solo archivos PDF, JPG, PNG o WebP.",
     "uploadTooBig": "Los archivos pueden ocupar hasta 10 MB.",
     "noDocsYet": "Aún no hay documentos. Sube una tarifa, un contrato o una foto para reutilizarlos en cada boda.",
-    "docsLeadsOnly": "Los documentos los gestionan los Leads y el Manager."
+    "docsLeadsOnly": "Los documentos los gestionan los Leads y el Manager.",
+    "openFullPage": "Abrir página completa"
   },
   "ProjectNav": {
     "overview": "Resumen",
@@ -3033,7 +3034,7 @@
     "budgetCategories": "Los pagos se agrupan por la categoría de su proveedor. Pagado es lo marcado como pagado; previsto es lo que queda por pagar.",
     "budgetToSort": "Pagos cuyo proveedor no tiene categoría o aún no está en tu lista de proveedores. Ordénalos para que cada pago cuente en una categoría.",
     "tasksUpdated": "Una tarea pasa aquí cuando alguien que no es la persona asignada añade una actualización, para que ningún cambio pase desapercibido.",
-    "vendorsLibrary": "Los proveedores de tu equipo, con sus contactos y documentos guardados, agrupados por categoría.",
+    "vendorsLibrary": "Los proveedores de tu equipo, con sus contactos y documentos guardados. Elige uno para ver sus datos.",
     "teamMembers": "El manager dirige el equipo y el aspecto del PDF. El lead ve y asigna todos los proyectos. El miembro trabaja en los proyectos públicos y en los suyos.",
     "teamDetails": "El nombre de la empresa se muestra a los invitados en la página de RSVP como responsable de sus datos. La moneda se aplica a todo el equipo."
   },

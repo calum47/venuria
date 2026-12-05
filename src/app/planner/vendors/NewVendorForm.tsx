@@ -43,7 +43,8 @@ export default function NewVendorForm({ teamId, categories }: { teamId: string; 
         notes: null,
         category_id: categoryId || null,
       })
-      router.push(`/planner/vendors/${v.id}?new=1`)
+      // Phones open the vendor's own page; wider screens show it beside the list.
+      router.push(window.matchMedia('(min-width: 1024px)').matches ? `/planner/vendors?v=${v.id}&new=1` : `/planner/vendors/${v.id}?new=1`)
     } catch (err) {
       const code = typeof err === 'object' && err && 'code' in err ? (err as { code?: string }).code : undefined
       setError(code === '23505' ? t('alreadyExists') : t('couldNotSave'))

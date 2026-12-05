@@ -1,113 +1,21 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { getLocale, getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
-import { projectTitle } from '@/lib/projectTitle'
-import { formatDate, todayIso } from '@/lib/projectDates'
-import type { Locale } from '@/i18n/config'
-import type { DbTeamVendor } from '@/types/db'
-import VendorContact from './VendorContact'
-import VendorDocs, { type LibraryDocView } from './VendorDocs'
-import VendorWeddings, { type VendorWedding } from './VendorWeddings'
+import VendorDetail from '../VendorDetail'
 
-/**
- * One vendor, as a full page: contact details (editable), the weddings it is on (add it to another one here), and its
- * standard documents (upload PDF or image; Managers and Leads only, as RLS on team_vendor_documents says).
- */
+/** One vendor as a full page (phones, and "Open full page" from the Vendors list). */
 export default async function VendorPage({ params, searchParams }: { params: Promise<{ vendorId: string }>; searchParams: Promise<{ new?: string }> }) {
   const { vendorId } = await params
   const { new: isNew } = await searchParams
-  const t = await getTranslations('VendorLibrary')
-  const locale = (await getLocale()) as Locale
   const supabase = await createClient()
   const ctx = await getPlannerContext(supabase)
   if (!ctx) redirect('/planner')
-  const canManage = ctx.planner.role !== 'member'
-
-  const { data: vendorRow } = await supabase.from('team_vendors').select('*').eq('id', vendorId).eq('team_id', ctx.team.id).maybeSingle()
-  if (!vendorRow) notFound()
-  const vendor = vendorRow as DbTeamVendor
-
-  const [{ data: categoryRows }, { data: docRows }, { data: links }, { data: manualRows }, { data: projectRows }, { data: myAssignments }] = await Promise.all([
-    supabase.from('team_categories').select('id, name').eq('team_id', ctx.team.id).order('sort_order').order('name'),
-    canManage
-      ? supabase.from('team_vendor_documents').select('id, label, kind, size_bytes, auto_add, created_at').eq('vendor_id', vendorId).order('created_at')
-      : Promise.resolve({ data: [] }),
-    supabase.rpc('team_vendor_links'),
-    // Hand-made links (migration 094). If the table isn't there yet, this simply returns nothing.
-    supabase.from('project_team_vendors').select('project_id').eq('vendor_id', vendorId),
-    supabase.from('projects').select('id, event_date, couple_names, visibility, venues(name)').eq('team_id', ctx.team.id),
-    supabase.from('project_assignees').select('project_id').eq('planner_id', ctx.planner.id),
-  ])
-  const categories = (categoryRows ?? []) as { id: string; name: string }[]
-  const category = categories.find((c) => c.id === vendor.category_id)
-  const projects = (projectRows ?? []).map((p) => ({
-    id: p.id as string,
-    date: (p.event_date as string | null) ?? null,
-    visibility: p.visibility as string,
-    title: projectTitle(p.couple_names as string | null, (p.venues as unknown as { name: string } | null)?.name ?? ''),
-  }))
-  const projectById = new Map(projects.map((p) => [p.id, p]))
-  const linkedIds = [...new Set(((links ?? []) as { vendor_id: string; project_id: string }[]).filter((l) => l.vendor_id === vendorId).map((l) => l.project_id))].filter((id) => projectById.has(id))
-  const manual = new Set((manualRows ?? []).map((r) => r.project_id as string))
-
-  const { data: existing } = linkedIds.length
-    ? await supabase.from('project_documents').select('project_id, label').in('project_id', linkedIds).ilike('vendor_name', vendor.name.replace(/[%_\\]/g, '\\$&'))
-    : { data: [] }
-  const have = new Map<string, Set<string>>()
-  for (const d of existing ?? []) have.set(d.project_id as string, (have.get(d.project_id as string) ?? new Set<string>()).add((d.label as string).trim().toLowerCase()))
-
-  const docs: LibraryDocView[] = (docRows ?? []).map((d) => ({ id: d.id as string, label: d.label as string, kind: d.kind as string, sizeBytes: Number(d.size_bytes), autoAdd: !!d.auto_add }))
-  const today = todayIso()
-  const weddings: VendorWedding[] = linkedIds
-    .map((id) => projectById.get(id)!)
-    .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))
-    .map((p) => ({
-      id: p.id,
-      title: p.title,
-      dateLabel: p.date ? formatDate(p.date, locale) : null,
-      upcoming: !p.date || p.date >= today,
-      manual: manual.has(p.id),
-      has: docs.filter((d) => have.get(p.id)?.has(d.label.trim().toLowerCase())).map((d) => d.id),
-    }))
-
-  // Weddings to offer: upcoming or undated ones the planner can edit (same rule as planner_can_access_project; the database checks again).
-  const mine = new Set((myAssignments ?? []).map((a) => a.project_id as string))
-  const canEdit = (p: (typeof projects)[number]) => ctx.planner.role === 'manager' || mine.has(p.id) || (ctx.planner.role === 'lead' && p.visibility === 'public')
-  const linked = new Set(linkedIds)
-  const options = projects
-    .filter((p) => !linked.has(p.id) && canEdit(p) && (!p.date || p.date >= today))
-    .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))
-    .map((p) => ({ id: p.id, title: p.date ? `${p.title} · ${formatDate(p.date, locale)}` : p.title }))
+  const detail = await VendorDetail({ vendorId, ctx, startEditing: isNew === '1' })
+  if (!detail) notFound()
 
   return (
     <main className="px-4 py-6 sm:px-6">
-      <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
-        <div>
-          <Link href="/planner/vendors" className="text-xs text-gray-500 hover:text-gray-900">← {t('title')}</Link>
-          <div className="mt-2 flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-serif text-2xl font-semibold text-white" style={{ background: vendor.colour }} aria-hidden>
-              {vendor.name.trim().charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate font-serif text-3xl font-semibold text-gray-900">{vendor.name}</h1>
-              <p className="text-sm text-gray-500">{category?.name ?? t('uncategorised')} · {t('weddings', { count: weddings.length })}</p>
-            </div>
-          </div>
-        </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-          <div className="space-y-5">
-            <VendorContact vendor={vendor} categories={categories} startEditing={isNew === '1'} />
-            {canManage ? (
-              <VendorDocs vendorId={vendor.id} docs={docs} />
-            ) : (
-              <p className="px-1 text-xs text-gray-400">{t('docsLeadsOnly')}</p>
-            )}
-          </div>
-          <VendorWeddings vendorId={vendor.id} weddings={weddings} options={options} docs={canManage ? docs : null} />
-        </div>
-      </div>
+      <div className="mx-auto max-w-6xl 3xl:max-w-[100rem]">{detail}</div>
     </main>
   )
 }

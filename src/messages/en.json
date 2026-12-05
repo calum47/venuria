@@ -2829,7 +2829,8 @@
     "uploadType": "Only PDF, JPG, PNG or WebP files.",
     "uploadTooBig": "Files can be up to 10 MB.",
     "noDocsYet": "No documents yet. Upload a price list, contract or photo to reuse on every wedding.",
-    "docsLeadsOnly": "Documents are managed by Leads and the Manager."
+    "docsLeadsOnly": "Documents are managed by Leads and the Manager.",
+    "openFullPage": "Open full page"
   },
   "ProjectNav": {
     "overview": "Overview",
@@ -3033,7 +3034,7 @@
     "budgetCategories": "Payments are grouped by their vendor’s category. Paid is what is marked paid; planned is what is still to pay.",
     "budgetToSort": "Payments whose vendor has no category, or isn’t on your vendor list yet. Sort them so every payment counts in a category.",
     "tasksUpdated": "A task moves here when anyone other than the assignee adds an update, so changes never go unnoticed.",
-    "vendorsLibrary": "Your team’s vendors, with their contacts and saved documents, grouped by category.",
+    "vendorsLibrary": "Your team’s vendors, with their contacts and saved documents. Pick one to see its details.",
     "teamMembers": "Manager runs the team and the PDF look. Lead sees and assigns every project. Member works on public projects and their own.",
     "teamDetails": "The company name is shown to guests on the RSVP page as responsible for their data. The currency applies to the whole team."
   },
