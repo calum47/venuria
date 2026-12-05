@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { Locale } from '@/i18n/config'
-import { formatDate } from '@/lib/projectDates'
 import { supabase } from '@/lib/supabase/client'
 import { resolveUserRole } from '@/lib/supabase/role'
-import { CHANGELOG, localizedEntry, unseenEntries, whatsNewAllowedOn, type ChangelogEntry } from '@/lib/changelog'
+import { CHANGELOG, groupByArea, localizedEntry, unseenEntries, whatsNewAllowedOn, type ChangelogEntry } from '@/lib/changelog'
 
 const SEEN_KEY = 'last_seen_changelog_id'
 
@@ -68,29 +67,35 @@ export default function WhatsNewModal() {
 
   return (
     <div className={`${theme}fixed inset-0 z-50 flex items-center justify-center bg-black/20`}>
-      <div className="bg-white rounded-xl shadow-xl w-[30rem] max-h-[85vh] flex flex-col">
+      <div className="bg-white rounded-xl shadow-xl w-[36rem] max-w-[calc(100vw-2rem)] max-h-[85vh] flex flex-col">
         <div className="px-6 pt-6 pb-3">
           <h3 className="font-semibold text-gray-900">{t('title')}</h3>
           <p className="text-xs text-gray-400 mt-0.5">{t('subtitle')}</p>
         </div>
 
-        <div className="px-6 overflow-y-auto space-y-5 pb-4">
-          {entries.map((entry) => {
-            const text = localizedEntry(entry, locale)
-            return (
-              <section key={entry.id}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <h4 className="text-sm font-medium text-gray-900">{text.title}</h4>
-                  <span className="text-xs text-gray-400 shrink-0">{formatDate(entry.date, locale)}</span>
-                </div>
-                <ul className="mt-2 space-y-1.5 text-sm text-gray-600 list-disc pl-5">
-                  {text.items.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </section>
-            )
-          })}
+        <div className="px-6 overflow-y-auto space-y-6 pb-4">
+          {groupByArea(entries).map(({ area, entries: group }) => (
+            <section key={area}>
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-brand-600 pb-1.5 border-b border-gray-100">
+                {t(`areas.${area}`)}
+              </h4>
+              <div className="mt-3 space-y-3">
+                {group.map((entry) => {
+                  const text = localizedEntry(entry, locale)
+                  return (
+                    <div key={entry.id}>
+                      <p className="text-sm font-medium text-gray-900">{text.title}</p>
+                      <ul className="mt-1 space-y-1 text-sm text-gray-600 list-disc pl-5">
+                        {text.items.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </div>
 
         <div className="px-6 pb-6 pt-2">

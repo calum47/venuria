@@ -2109,7 +2109,27 @@
   "WhatsNew": {
     "title": "What’s new in Venuria",
     "subtitle": "Changes since you were last here",
-    "gotIt": "Got it"
+    "gotIt": "Got it",
+    "areas": {
+      "general": "General",
+      "home": "Home & menus",
+      "projects": "Projects",
+      "floorPlan": "Floor plan",
+      "furniture": "Furniture",
+      "guests": "Guests",
+      "rsvp": "RSVP page",
+      "timetable": "Timetable",
+      "vendors": "Vendors",
+      "payments": "Payments & budget",
+      "tasks": "Tasks",
+      "stock": "Stock",
+      "requests": "Requests",
+      "rooms": "Rooms & areas",
+      "couple": "The couple",
+      "pdf": "PDF export",
+      "team": "Team",
+      "admin": "Admin"
+    }
   },
   "ProjectVendors": {
     "title": "Vendors and Requests",

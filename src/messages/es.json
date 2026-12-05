@@ -2109,7 +2109,27 @@
   "WhatsNew": {
     "title": "Novedades de Venuria",
     "subtitle": "Cambios desde tu última visita",
-    "gotIt": "Entendido"
+    "gotIt": "Entendido",
+    "areas": {
+      "general": "General",
+      "home": "Inicio y menús",
+      "projects": "Proyectos",
+      "floorPlan": "Plano",
+      "furniture": "Mobiliario",
+      "guests": "Invitados",
+      "rsvp": "Página RSVP",
+      "timetable": "Cronograma",
+      "vendors": "Proveedores",
+      "payments": "Pagos y presupuesto",
+      "tasks": "Tareas",
+      "stock": "Inventario",
+      "requests": "Solicitudes",
+      "rooms": "Salas y áreas",
+      "couple": "La pareja",
+      "pdf": "Exportar PDF",
+      "team": "Equipo",
+      "admin": "Admin"
+    }
   },
   "ProjectVendors": {
     "title": "Proveedores y solicitudes",
