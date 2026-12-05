@@ -46,6 +46,11 @@ export async function removeGuest(guestId: string): Promise<Done> {
   return call('couple_remove_guest', { p_guest: guestId }, ['/client/guests', '/client'])
 }
 
+/** Migration 107: the couple renames one of the events guests answer for (only the name; the planner adds and removes them). */
+export async function renameRsvpDay(dayId: string, name: string): Promise<Done> {
+  return call('couple_rename_rsvp_day', { p_day: dayId, p_name: name }, ['/client/guests'])
+}
+
 export async function setLinkSent(guestId: string, sent: boolean): Promise<Done> {
   return call('couple_set_link_sent', { p_guest: guestId, p_sent: sent }, ['/client/guests', '/client'])
 }

@@ -7,7 +7,8 @@ import { nowMs, zonedToEpoch } from '@/lib/dayOf'
 import { parsePreviewAt, plannerCanPreview } from '@/lib/rsvpPreview'
 import { LANGS, TEXT, pickLang, type Lang } from '@/lib/rsvpText'
 import { pickText } from '@/lib/rsvpTranslations'
-import type { DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import type { DbProjectRsvp, DbRsvpDay, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto } from '@/types/db'
+import { activeDays } from '@/lib/rsvpDays'
 import EmbedBridge from '@/components/rsvp/EmbedBridge'
 import RsvpForm from './RsvpForm'
 import DayOfView from './DayOfView'
@@ -66,12 +67,20 @@ export default async function RsvpPage({ params, searchParams }: Props) {
     )
   }
 
-  const [{ data: project }, { data: photoRows }, { data: hotelRows }, { data: eventRows }] = await Promise.all([
+  const [{ data: project }, { data: photoRows }, { data: hotelRows }, { data: eventRows }, { data: dayRows }] = await Promise.all([
     admin.from('projects').select('event_date, couple_names, team_id, venues(name)').eq('id', cfg.project_id).maybeSingle(),
     admin.from('project_rsvp_photos').select('*').eq('project_id', cfg.project_id).order('position').order('created_at'),
     admin.from('project_rsvp_hotels').select('*').eq('project_id', cfg.project_id).order('position').order('created_at'),
     admin.from('project_rsvp_events').select('*').eq('project_id', cfg.project_id).order('position').order('created_at'),
+    // Migration 107: the events guests answer for (an error, e.g. before the migration, just means none).
+    admin.from('project_rsvp_days').select('*').eq('project_id', cfg.project_id).order('position').order('created_at'),
   ])
+  const answerDays = activeDays((dayRows ?? []) as DbRsvpDay[]).map((d) => ({
+    id: d.id,
+    isMain: d.is_main,
+    date: d.event_date,
+    names: Object.fromEntries(LANGS.map((l) => [l, pickText(d.translations, l, 'name', d.name) ?? d.name])) as Record<Lang, string>,
+  }))
   const photos = (photoRows ?? []) as DbRsvpPhoto[]
   const hotels = (hotelRows ?? []) as DbRsvpHotel[]
 
@@ -134,6 +143,7 @@ export default async function RsvpPage({ params, searchParams }: Props) {
           allowNewPeople={cfg.allow_plus_one}
           allowAnswerForOthers={cfg.allow_answer_for_others}
           ageBands={cfg.age_bands}
+          answerDays={answerDays}
           companionNotes={Object.fromEntries(LANGS.map((l) => [l, pickText(cfg.translations, l, 'companion_note', cfg.companion_note)])) as Record<Lang, string | null>}
           venueName={venueName}
           eventDate={project?.event_date ?? null}

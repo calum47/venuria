@@ -1052,7 +1052,11 @@
     "staySuggestion": "Suggestion: {hotel} from {from} to {to}",
     "stayFrom": "(like {name})",
     "accept": "Accept",
-    "deny": "Deny"
+    "deny": "Deny",
+    "eventYes": "Yes",
+    "eventNo": "No",
+    "eventCounts": "{yes} yes · {no} no · {pending} no answer",
+    "reviewEvent": "{event} changed to {answer} on {date}."
   },
   "Rsvp": {
     "couldNotCopy": "Could not copy. Select the link and copy it by hand.",
@@ -1207,7 +1211,18 @@
     "outlineDayOf": "Day-of view",
     "answerFormTitle": "Answer form",
     "answerFormHelp": "What guests can do when they answer.",
-    "dayOfHelp": "On the wedding day the link shows the schedule and seat finder instead of the form."
+    "dayOfHelp": "On the wedding day the link shows the schedule and seat finder instead of the form.",
+    "mainEventDefault": "Wedding",
+    "daysTitle": "Events guests answer for",
+    "dayName": "Event name",
+    "dayDate": "Date",
+    "dayMainHint": "Yes / No / Maybe",
+    "dayYesNoHint": "Yes / No",
+    "dayRemove": "Remove",
+    "dayRemoveConfirm": "Remove, with its answers",
+    "dayNamePlaceholder": "e.g. Welcome event, Brunch",
+    "dayAdd": "Add event",
+    "dayAddFirst": "Ask about another event"
   },
   "Pay": {
     "readFromPdf": "read from the PDF",
@@ -2699,7 +2714,13 @@
     "sharedPaid": "Paid",
     "stillToPay": "Still to pay · {count}",
     "alreadyPaid": "Paid · {count}",
-    "linksTitle": "Links"
+    "linksTitle": "Links",
+    "eventsTitle": "Events",
+    "eventName": "Event name",
+    "eventCounts": "{yes} yes · {no} no · {pending} no answer",
+    "eventMainHint": "Main answer below",
+    "eventYes": "Yes",
+    "eventNo": "No"
   },
   "CoupleNotice": {
     "titleGuests": "Changes by the couple ({name}) since you last looked",

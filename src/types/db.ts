@@ -115,6 +115,8 @@ export type RsvpReviewReason =
   | { reason: 'attendance_changed'; on: string; from: 'attending' | 'declined' | 'maybe'; to: 'attending' | 'declined' | 'maybe' }
   | { reason: 'dietary_removed'; on: string }
   | { reason: 'planner_edit_replaced'; on: string }
+  /** Migration 107: a Yes / No for an extra event changed. `event` is the event's name at that moment. */
+  | { reason: 'event_changed'; on: string; event: string; to: boolean }
 
 /** Migration 069: partner (symmetric, guest_a < guest_b), parent (a = parent, b = child), companion (a added b). */
 export type DbGuestLink = {
@@ -137,6 +139,8 @@ export type DbGuestRsvpVersion = {
   rsvp_status: 'attending' | 'declined' | 'maybe' | null
   dietary: string | null
   age_group: DbAgeGroup | null
+  /** Migration 107: the Yes / No for each extra event in this submission (event id → attending). */
+  day_answers?: Record<string, boolean> | null
   created_at: string
 }
 
@@ -198,6 +202,29 @@ export type DbProjectRsvp = {
   day_of_mode: 'off' | 'wedding' | 'all'
   /** "HH:MM:SS" on the wedding day from which guests can look up their seat; null = no seat finder. */
   seat_finder_from: string | null
+}
+
+/** Migration 107: an event guests answer the RSVP for. The main one's answer is guests.rsvp_status. */
+export type DbRsvpDay = {
+  id: string
+  project_id: string
+  position: number
+  name: string
+  /** yyyy-mm-dd */
+  event_date: string | null
+  is_main: boolean
+  translations: unknown
+  created_at: string
+}
+
+/** Migration 107: one guest's Yes / No for one extra event. */
+export type DbGuestDayAnswer = {
+  guest_id: string
+  day_id: string
+  project_id: string
+  attending: boolean
+  source: 'link' | 'planner'
+  answered_at: string
 }
 
 /** One day-by-day entry (migration 056). */

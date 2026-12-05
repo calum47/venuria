@@ -7,7 +7,8 @@ import InfoTip from '@/components/ui/InfoTip'
 import type { Locale } from '@/i18n/config'
 import type { Tr } from '@/i18n/types'
 
-import type { DbAgeGroup, DbGuest, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbStaff, DbTeamVendor } from '@/types/db'
+import type { DbAgeGroup, DbGuest, DbGuestDayAnswer, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbRsvpDay, DbStaff, DbTeamVendor } from '@/types/db'
+import { activeDays, answerMap, dayCounts, extraDays, type DayAnswerMap } from '@/lib/rsvpDays'
 import {
   createFamily,
   createGuest,
@@ -45,7 +46,7 @@ import {
   type SeatInfo,
 } from '@/lib/guests'
 import { prepareGuestPhoto } from '@/lib/guestPhoto'
-import { addGuestLink, deleteGuestLink, markRsvpReviewed, setGuestRejected, setGuestRsvp } from '@/lib/supabase/rsvpQueries'
+import { addGuestLink, deleteGuestLink, markRsvpReviewed, setGuestDayAnswer, setGuestRejected, setGuestRsvp } from '@/lib/supabase/rsvpQueries'
 import { RSVP_STATUSES, nearestNames, rsvpSummary, type RsvpStatus } from '@/lib/rsvp'
 import { useLeaveGuard } from '@/hooks/useLeaveGuard'
 import GuestsTabs from './GuestsTabs'
@@ -68,6 +69,9 @@ type Props = {
   vendors: DbTeamVendor[]
   initialDismissals: DbGuestStayDismissal[]
   initialVersions: DbGuestRsvpVersion[]
+  /** Migration 107: the events guests answer for, and the Yes / No answers for the extra ones. */
+  rsvpDays: DbRsvpDay[]
+  initialDayAnswers: DbGuestDayAnswer[]
   seats: Record<string, SeatInfo[]>
   initialPhotoUrls: Record<string, string>
   /** The project's RSVP link settings (null until the planner first opens them). */
@@ -87,10 +91,13 @@ const btn = 'rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text
 const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
 const chipBase = 'rounded-full border px-3 py-1 text-xs'
 
-export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialStaff, vendors, initialDismissals, initialVersions, seats, initialPhotoUrls, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
+export default function GuestsApp({ projectId, teamId, eventDate, initialGuests, initialFamilies, initialStays, initialLinks, initialStaff, vendors, initialDismissals, initialVersions, rsvpDays, initialDayAnswers, seats, initialPhotoUrls, initialSelectedId = null, readOnly = false, initialTab = 'guests' }: Props) {
   const t = useTranslations('Guests')
   const locale = useLocale() as Locale
   const [guests, setGuests] = useState<DbGuest[]>(initialGuests)
+  const extras = useMemo(() => extraDays(rsvpDays), [rsvpDays])
+  const mainDay = activeDays(rsvpDays).find((d) => d.is_main) ?? null
+  const [dayAnswers, setDayAnswers] = useState<DayAnswerMap>(() => answerMap(initialDayAnswers))
   // The nav bell lists guests waiting for review: tell it when that number changes.
   const reviewCount = guests.filter((g) => g.rsvp_needs_review).length
   useEffect(() => {
@@ -277,6 +284,20 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
         })}
       </div>
 
+      {/* Migration 107: Yes / No per extra event, over the same guests as the cards (people turned down are left out). */}
+      {extras.length > 0 && (
+        <div className="flex flex-wrap gap-2 text-xs">
+          {extras.map((d) => {
+            const c = dayCounts(d.id, guests.filter((g) => g.invitation_status !== 'rejected').map((g) => g.id), dayAnswers)
+            return (
+              <span key={d.id} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-gray-600">
+                <span className="font-medium text-gray-900">{d.name}</span> · {t('eventCounts', { yes: c.yes, no: c.no, pending: c.pending })}
+              </span>
+            )
+          })}
+        </div>
+      )}
+
       <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -405,7 +426,8 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                 </th>
                 <th className="px-3 py-2">{t('colGuest')}</th>
                 <th className="px-3 py-2">{t('colFamily')}</th>
-                <th className="px-3 py-2">{t('colRsvp')}</th>
+                <th className="px-3 py-2">{mainDay?.name ?? t('colRsvp')}</th>
+                {extras.map((d) => <th key={d.id} className="px-3 py-2">{d.name}</th>)}
                 <th className="hidden px-3 py-2 md:table-cell">{t('colDietary')}</th>
                 <th className="px-3 py-2">{t('colSeat')}</th>
                 <th className="hidden px-3 py-2 xl:table-cell">{t('colHotel')}</th>
@@ -456,6 +478,9 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
                         ? <span className="ml-1.5"><Pill tone="gray">{t('rejected')}</Pill></span>
                         : g.rsvp_needs_review && <span className="ml-1.5"><Pill tone="blue">{g.rsvp_review.some((r) => r.reason === 'no_match') ? t('notOnList') : t('toReview')}</Pill></span>}
                     </td>
+                    {extras.map((d) => (
+                      <td key={d.id} className="whitespace-nowrap px-3 py-1.5"><DayPill value={dayAnswers[g.id]?.[d.id]} t={t} /></td>
+                    ))}
                     <td className="hidden max-w-[12rem] px-3 py-1.5 text-gray-700 md:table-cell">
                       {hasDietary(g) ? <span className="block truncate" title={g.dietary ?? ''}>{g.dietary}</span> : <span className="text-gray-400">—</span>}
                     </td>
@@ -495,6 +520,10 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
           setDismissals={setDismissals}
           links={liveLinks}
           versions={versions}
+          extras={extras}
+          mainDayName={mainDay?.name ?? null}
+          dayAnswers={dayAnswers[selected.id] ?? {}}
+          setDayAnswers={setDayAnswers}
           seats={seats[selected.id] ?? []}
           multiRoom={multiRoom}
           photoUrl={selected.photo_path ? photoUrls[selected.photo_path] : undefined}
@@ -534,6 +563,12 @@ function Pill({ tone, children }: { tone: 'amber' | 'blue' | 'gray' | 'green' | 
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${c}`}>{children}</span>
 }
 
+/** Yes / No / no answer for one extra event (migration 107). */
+function DayPill({ value, t }: { value: boolean | undefined; t: Tr }) {
+  if (value === undefined) return <span className="text-gray-400">—</span>
+  return <Pill tone={value ? 'green' : 'gray'}>{value ? t('eventYes') : t('eventNo')}</Pill>
+}
+
 /** One label per answer, the same everywhere on the page. */
 function RsvpPill({ status, t }: { status: string | null; t: Tr }) {
   if (!status) return <Pill tone="outline">{t('pending')}</Pill>
@@ -568,6 +603,10 @@ type PanelProps = {
   setDismissals: Dispatch<SetStateAction<DbGuestStayDismissal[]>>
   links: DbGuestLink[]
   versions: DbGuestRsvpVersion[]
+  extras: DbRsvpDay[]
+  mainDayName: string | null
+  dayAnswers: Record<string, boolean>
+  setDayAnswers: Dispatch<SetStateAction<DayAnswerMap>>
   seats: SeatInfo[]
   multiRoom: boolean
   photoUrl: string | undefined
@@ -670,6 +709,17 @@ function GuestPanel(p: PanelProps) {
   const changeRsvp = (value: string) =>
     run('rsvp', async () => {
       replaceGuest(await setGuestRsvp(guest.id, value === '' ? null : (value as RsvpStatus)))
+    })
+
+  const changeDay = (dayId: string, value: boolean | null) =>
+    run('rsvp', async () => {
+      await setGuestDayAnswer(p.projectId, guest.id, dayId, value)
+      p.setDayAnswers((prev) => {
+        const mine = { ...(prev[guest.id] ?? {}) }
+        if (value === null) delete mine[dayId]
+        else mine[dayId] = value
+        return { ...prev, [guest.id]: mine }
+      })
     })
 
   const reviewed = () =>
@@ -915,6 +965,7 @@ function GuestPanel(p: PanelProps) {
                       {r.reason === 'no_match' ? t('reviewNoMatch')
                         : r.reason === 'attendance_changed' ? t('reviewAttendance', { date: shortDate(r.on, locale), from: t(`rsvp_${r.from}`), to: t(`rsvp_${r.to}`) })
                         : r.reason === 'dietary_removed' ? t('reviewDietaryRemoved', { date: shortDate(r.on, locale) })
+                        : r.reason === 'event_changed' ? t('reviewEvent', { date: shortDate(r.on, locale), event: r.event, answer: r.to ? t('eventYes') : t('eventNo') })
                         : t('reviewPlannerEdit', { date: shortDate(r.on, locale) })}
                     </li>
                   ))}
@@ -981,7 +1032,8 @@ function GuestPanel(p: PanelProps) {
             {/* RSVP: saved as soon as it is picked. */}
             <section className={card}>
               <h3 className={heading}>{t('rsvp')}</h3>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('rsvpAnswer')}>
+              {p.mainDayName && <p className="text-xs font-medium text-gray-700">{p.mainDayName}</p>}
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={p.mainDayName ?? t('rsvpAnswer')}>
                 {(['', ...RSVP_STATUSES] as const).map((st) => {
                   const on = (guest.rsvp_status ?? '') === st
                   return (
@@ -991,6 +1043,24 @@ function GuestPanel(p: PanelProps) {
                   )
                 })}
               </div>
+              {p.extras.map((d) => {
+                const cur = p.dayAnswers[d.id]
+                return (
+                  <div key={d.id} className="space-y-1">
+                    <p className="text-xs font-medium text-gray-700">{d.name}</p>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={d.name}>
+                      {([null, true, false] as const).map((v) => {
+                        const on = (cur ?? null) === v
+                        return (
+                          <button key={String(v)} type="button" aria-pressed={on} disabled={busy !== null} onClick={() => !on && changeDay(d.id, v)} className={seg(on)}>
+                            {v === null ? t('pending') : v ? t('eventYes') : t('eventNo')}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
               <p className="text-xs text-gray-500">
                 {guest.rsvp_at
                   ? t(guest.rsvp_source === 'link' ? 'answeredLink' : 'setByTeam', { date: shortDate(guest.rsvp_at.slice(0, 10), locale) })
@@ -1004,6 +1074,7 @@ function GuestPanel(p: PanelProps) {
                       <li key={v.id}>
                         <span className={i === 0 ? 'font-medium text-gray-800' : ''}>
                           {shortDate(v.created_at.slice(0, 10), locale)} · {v.rsvp_status ? t(`rsvp_${v.rsvp_status}`) : t('pending')}
+                          {p.extras.filter((d) => typeof v.day_answers?.[d.id] === 'boolean').map((d) => ` · ${d.name}: ${v.day_answers![d.id] ? t('eventYes') : t('eventNo')}`).join('')}
                           {v.dietary ? ` · ${v.dietary}` : ''}
                         </span>
                         {v.source === 'planner' ? <span className="text-gray-400"> · {t('byTeam')}</span>

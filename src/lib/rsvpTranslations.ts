@@ -13,6 +13,8 @@ export const TRANSLATED_FIELDS = {
   project_rsvp_photos: ['caption'],
   project_rsvp_hotels: ['description', 'booking_note'],
   project_rsvp_events: ['title', 'location', 'description', 'tag'],
+  /** Migration 107: the events guests answer for. */
+  project_rsvp_days: ['name'],
   /** Migration 071: the text guests see for a timetable item (guest title or title), in guest_translations. */
   timetable_blocks: ['title'],
 } as const

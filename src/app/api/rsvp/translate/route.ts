@@ -29,13 +29,15 @@ export async function POST(request: Request) {
   const { data: access } = await supabase.rpc('planner_project_access', { pid: projectId })
   if (access !== 'edit') return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
 
-  const [cfgQ, photosQ, hotelsQ, eventsQ, blocksQ] = await Promise.all([
+  const [cfgQ, photosQ, hotelsQ, eventsQ, blocksQ, daysQ] = await Promise.all([
     supabase.from('project_rsvp').select('*').eq('project_id', projectId).maybeSingle(),
     supabase.from('project_rsvp_photos').select('*').eq('project_id', projectId),
     supabase.from('project_rsvp_hotels').select('*').eq('project_id', projectId),
     supabase.from('project_rsvp_events').select('*').eq('project_id', projectId),
     // Timetable items guests see on the day (migration 071): their guest text, stored in guest_translations under 'title'.
     supabase.from('timetable_blocks').select('id, title, guest_title, guest_translations').eq('project_id', projectId).eq('guest_visible', true),
+    // Migration 107: the events guests answer for (empty until that migration has run).
+    supabase.from('project_rsvp_days').select('*').eq('project_id', projectId),
   ])
   const cfg = cfgQ.data as Row | null
   if (!cfg) return NextResponse.json({ ok: true, translated: 0 })
@@ -46,6 +48,7 @@ export async function POST(request: Request) {
     ...((photosQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_photos' as const, key: { id: String(row.id) }, row })),
     ...((hotelsQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_hotels' as const, key: { id: String(row.id) }, row })),
     ...((eventsQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_events' as const, key: { id: String(row.id) }, row })),
+    ...((daysQ.data ?? []) as Row[]).map((row) => ({ table: 'project_rsvp_days' as const, key: { id: String(row.id) }, row })),
     ...((blocksQ.data ?? []) as Row[]).map((row) => ({
       table: 'timetable_blocks' as const,
       key: { id: String(row.id) },

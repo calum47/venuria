@@ -30,6 +30,28 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-rsvp-per-event',
+    date: '2026-12-05',
+    title: 'RSVP for each event',
+    roles: ['planner', 'admin'],
+    items: [
+      'Guests can now say Yes or No to each event separately, for example the welcome event, the wedding and the brunch. Add the events under Answer form on the RSVP page.',
+      'The wedding keeps its usual answer (including "not sure yet"), so seats and the diet count work as before.',
+      'The guest list shows a column per event, with counts at the top. You can change any answer in the guest panel.',
+      'The couple can rename the events and see the answers in their own guest list.',
+    ],
+  },
+  {
+    id: '2026-12-05-rsvp-per-event-couple',
+    date: '2026-12-05',
+    title: 'Answers for each event',
+    roles: ['client'],
+    items: [
+      'When your planner adds more than one event (for example a welcome dinner or a brunch), your guests answer for each one, and you see their answers in Guests.',
+      'You can rename the events there too.',
+    ],
+  },
+  {
     id: '2026-12-05-shared-chairs-between-areas',
     date: '2026-12-05',
     title: 'Furniture: chairs reused between areas',

@@ -34,12 +34,19 @@ type Props = {
   sectionOrder: RsvpSectionKey[]
   controllerName: string | null
   controllerEmail: string | null
+  /**
+   * Migration 107: the events guests answer for, in order, when there is more than one (empty = one question, as before).
+   * The main one keeps the three answers; every other event is a Yes / No.
+   */
+  answerDays: AnswerDay[]
 }
+
+export type AnswerDay = { id: string; isMain: boolean; date: string | null; names: Record<Lang, string> }
 
 type Step = 'name' | 'choose' | 'confirm' | 'answers' | 'done'
 
 const MAX_COMPANIONS = 8
-type Companion = { key: number; relation: 'partner' | 'child' | 'other'; name: string; status: RsvpStatus; dietary: string; age: string }
+type Companion = { key: number; relation: 'partner' | 'child' | 'other'; name: string; status: RsvpStatus; dietary: string; age: string; days: Record<string, boolean> }
 
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20'
 const primary = 'w-full rounded-lg bg-brand-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50'
@@ -58,7 +65,13 @@ function longDate(iso: string, lang: Lang): string {
   return new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-export default function RsvpForm({ token, initialLang, welcomes, coupleNames, deadline, allowNewPeople, allowAnswerForOthers, ageBands, companionNotes, venueName, eventDate, contents, preview, sectionOrder, controllerName, controllerEmail }: Props) {
+/** "Fri 11 June" next to an event's name. */
+function shortDay(iso: string, lang: Lang): string {
+  const locale = lang === 'en' ? 'en-GB' : lang === 'fr' ? 'fr-FR' : 'es-ES'
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'long' })
+}
+
+export default function RsvpForm({ token, initialLang, welcomes, coupleNames, deadline, allowNewPeople, allowAnswerForOthers, ageBands, companionNotes, venueName, eventDate, contents, preview, sectionOrder, controllerName, controllerEmail, answerDays }: Props) {
   const [lang, setLang] = useState<Lang>(initialLang)
   const [mapSelected, setMapSelected] = useState<string | null>(null)
   const t = TEXT[lang]
@@ -71,6 +84,11 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const [notOnList, setNotOnList] = useState(false)
   const [status, setStatus] = useState<RsvpStatus | ''>('')
   const [dietary, setDietary] = useState('')
+  const [days, setDays] = useState<Record<string, boolean>>({})
+  const extras = answerDays.filter((d) => !d.isMain)
+  const allAnswered = (d: Record<string, boolean>) => extras.every((x) => typeof d[x.id] === 'boolean')
+  const anyYes = (d: Record<string, boolean>) => extras.some((x) => d[x.id] === true)
+  const dayTitle = (d: AnswerDay) => (d.date ? `${d.names[lang]} · ${shortDay(d.date, lang)}` : d.names[lang])
   const [choices, setChoices] = useState<string[]>([])
   const [companions, setCompanions] = useState<Companion[]>([])
   const nextKey = useRef(1)
@@ -78,7 +96,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const companionNote = companionNotes[lang]
   const ageLabelOf: Record<string, string> = { baby: t.ageBaby, child: t.ageChild, teen: t.ageTeen }
   const addCompanion = () =>
-    setCompanions((c) => [...c, { key: nextKey.current++, relation: c.length === 0 ? 'partner' : 'child', name: '', status: 'attending', dietary: '', age: ageBands[0] ?? 'child' }])
+    setCompanions((c) => [...c, { key: nextKey.current++, relation: c.length === 0 ? 'partner' : 'child', name: '', status: 'attending', dietary: '', age: ageBands[0] ?? 'child', days: {} }])
   const patchCompanion = (key: number, patch: Partial<Companion>) => setCompanions((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)))
   const removeCompanion = (key: number) => setCompanions((c) => c.filter((x) => x.key !== key))
   const [consent, setConsent] = useState(false)
@@ -160,19 +178,20 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!status || !consent || busy) return
+    if (!status || !consent || busy || !allAnswered(days)) return
     setBusy(true)
     setMessage(null)
     try {
       const r = await submitRsvp(token, {
         people: [
-          { name: notOnList ? name : matchedName, status, dietary },
+          { name: notOnList ? name : matchedName, status, dietary: coming ? dietary : '', ...(extras.length > 0 ? { days } : {}) },
           ...companions.map((c) => ({
             name: c.name,
             relation: c.relation,
             status: c.status,
-            dietary: c.status === 'declined' ? '' : c.dietary,
+            dietary: c.status === 'declined' && !anyYes(c.days) ? '' : c.dietary,
             ageGroup: c.relation === 'child' && ageBands.length > 0 ? c.age : undefined,
+            ...(extras.length > 0 ? { days: c.days } : {}),
           })),
         ],
         consent,
@@ -193,7 +212,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
     }
   }
 
-  const coming = status === 'attending' || status === 'maybe'
+  const coming = status === 'attending' || status === 'maybe' || anyYes(days)
   const title = coupleNames?.trim() || venueName || t.invited
   const subtitle = [coupleNames?.trim() ? venueName : null, eventDate ? longDate(eventDate, lang) : null].filter(Boolean).join(' · ')
 
@@ -370,7 +389,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const doneBlock = (
     <div className="space-y-3" role="status">
       <p className="rounded-2xl bg-brand-50 px-5 py-6 text-center font-serif text-2xl leading-snug text-brand-900 [font-size-adjust:0.47]">
-        {status === 'declined' ? t.thanksDeclined : status === 'maybe' ? t.thanksMaybe : t.thanksAttending}
+        {status === 'declined' && !anyYes(days) ? t.thanksDeclined : status === 'maybe' ? t.thanksMaybe : t.thanksAttending}
       </p>
       <p className="text-center text-sm text-gray-500">{t.changeViaCouple}</p>
     </div>
@@ -417,15 +436,30 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
           <p className="text-sm font-medium text-gray-900">{notOnList ? name.trim() : matchedName}</p>
           {notOnList && <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600">{t.noMatch}</p>}
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-gray-900">{t.attendQ}</legend>
-            {(['attending', 'declined', 'maybe'] as const).map((s) => (
-              <label key={s} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${status === s ? 'border-brand-600 bg-brand-50' : 'border-gray-300 bg-white'}`}>
-                <input type="radio" name="status" value={s} checked={status === s} onChange={() => setStatus(s)} />
-                {t[s]}
-              </label>
-            ))}
-          </fieldset>
+          {(answerDays.length > 0 ? answerDays : [null]).map((d) =>
+            d === null || d.isMain ? (
+              <fieldset key={d?.id ?? 'main'} className="space-y-2">
+                <legend className="text-sm font-medium text-gray-900">{d ? dayTitle(d) : t.attendQ}</legend>
+                {(['attending', 'declined', 'maybe'] as const).map((s) => (
+                  <label key={s} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm ${status === s ? 'border-brand-600 bg-brand-50' : 'border-gray-300 bg-white'}`}>
+                    <input type="radio" name="status" value={s} checked={status === s} onChange={() => setStatus(s)} />
+                    {t[s]}
+                  </label>
+                ))}
+              </fieldset>
+            ) : (
+              <fieldset key={d.id} className="flex flex-wrap items-center gap-2">
+                <legend className="sr-only">{dayTitle(d)}</legend>
+                <span aria-hidden className="min-w-0 flex-1 text-sm font-medium text-gray-900">{dayTitle(d)}</span>
+                {([true, false] as const).map((v) => (
+                  <label key={String(v)} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm ${days[d.id] === v ? 'border-brand-600 bg-brand-50' : 'border-gray-300 bg-white'}`}>
+                    <input type="radio" name={`day-${d.id}`} checked={days[d.id] === v} onChange={() => setDays((x) => ({ ...x, [d.id]: v }))} />
+                    {v ? t.eventYes : t.eventNo}
+                  </label>
+                ))}
+              </fieldset>
+            ),
+          )}
 
           {coming && (
             <div className="space-y-1">
@@ -466,13 +500,31 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
                       </select>
                     </div>
                   )}
-                  <div className="space-y-1">
-                    <label htmlFor={`st-${c.key}`} className="block text-xs font-medium text-gray-700">{t.personAttendQ}</label>
-                    <select id={`st-${c.key}`} value={c.status} onChange={(e) => patchCompanion(c.key, { status: e.target.value as RsvpStatus })} className={field}>
-                      {(['attending', 'declined', 'maybe'] as const).map((s) => <option key={s} value={s}>{t[s]}</option>)}
-                    </select>
-                  </div>
-                  {c.status !== 'declined' && (
+                  {(answerDays.length > 0 ? answerDays : [null]).map((d) =>
+                    d === null || d.isMain ? (
+                      <div key={d?.id ?? 'main'} className="space-y-1">
+                        <label htmlFor={`st-${c.key}`} className="block text-xs font-medium text-gray-700">{d ? dayTitle(d) : t.personAttendQ}</label>
+                        <select id={`st-${c.key}`} value={c.status} onChange={(e) => patchCompanion(c.key, { status: e.target.value as RsvpStatus })} className={field}>
+                          {(['attending', 'declined', 'maybe'] as const).map((s) => <option key={s} value={s}>{t[s]}</option>)}
+                        </select>
+                      </div>
+                    ) : (
+                      <div key={d.id} className="space-y-1">
+                        <label htmlFor={`sd-${c.key}-${d.id}`} className="block text-xs font-medium text-gray-700">{dayTitle(d)}</label>
+                        <select
+                          id={`sd-${c.key}-${d.id}`}
+                          value={c.days[d.id] === undefined ? '' : c.days[d.id] ? 'yes' : 'no'}
+                          onChange={(e) => patchCompanion(c.key, { days: { ...c.days, [d.id]: e.target.value === 'yes' } })}
+                          className={field}
+                        >
+                          {c.days[d.id] === undefined && <option value="" disabled>{t.eventChoose}</option>}
+                          <option value="yes">{t.eventYes}</option>
+                          <option value="no">{t.eventNo}</option>
+                        </select>
+                      </div>
+                    ),
+                  )}
+                  {(c.status !== 'declined' || anyYes(c.days)) && (
                     <div className="space-y-1">
                       <label htmlFor={`cd-${c.key}`} className="block text-xs font-medium text-gray-700">{t.personDietary}</label>
                       <textarea id={`cd-${c.key}`} value={c.dietary} onChange={(e) => patchCompanion(c.key, { dietary: e.target.value })} maxLength={500} rows={2} className={field} />
@@ -504,7 +556,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
             {coming && <p className="pl-6 text-xs text-gray-500">{t.privacy}</p>}
           </div>
 
-          <button type="submit" disabled={busy || !status || !consent || companions.some((c) => !c.name.trim())} className={primary}>
+          <button type="submit" disabled={busy || !status || !consent || !allAnswered(days) || companions.some((c) => !c.name.trim() || !allAnswered(c.days))} className={primary}>
             {busy ? t.sending : t.submit}
           </button>
           <button type="button" onClick={() => { setStep('name'); setMessage(null) }} className={secondary}>{t.back}</button>

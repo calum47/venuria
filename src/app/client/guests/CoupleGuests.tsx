@@ -3,7 +3,11 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { normalizeName } from '@/lib/rsvp'
-import { addGuest, removeGuest, setLinkSent } from '../actions'
+import { addGuest, removeGuest, renameRsvpDay, setLinkSent } from '../actions'
+import { dayCounts, type DayAnswerMap } from '@/lib/rsvpDays'
+
+/** Migration 107: an event guests answer for. Empty list = one question only (no per-event answers). */
+export type CoupleDay = { id: string; name: string; isMain: boolean }
 
 export type CoupleGuest = {
   id: string
@@ -39,9 +43,12 @@ function initials(name: string) {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
-export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
+export default function CoupleGuests({ initial, days: initialDays, answers }: { initial: CoupleGuest[]; days: CoupleDay[]; answers: DayAnswerMap }) {
   const t = useTranslations('CoupleArea')
   const [guests, setGuests] = useState(initial)
+  const [days, setDays] = useState(initialDays)
+  const [dayNames, setDayNames] = useState<Record<string, string>>(() => Object.fromEntries(initialDays.map((d) => [d.id, d.name])))
+  const extras = days.filter((d) => !d.isMain)
   const [name, setName] = useState('')
   const [age, setAge] = useState<string>('adult')
   const [query, setQuery] = useState('')
@@ -109,6 +116,37 @@ export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
 
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
+      {/* The events guests answer for: you can rename them; the counts are for the extra events. */}
+      {days.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-gray-200 bg-white p-3 sm:p-4">
+          <p className="text-sm font-medium text-gray-900">{t('eventsTitle')}</p>
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {days.map((d) => {
+              const c = d.isMain ? null : dayCounts(d.id, counted.map((g) => g.id), answers)
+              return (
+                <li key={d.id} className="space-y-1">
+                  <input
+                    value={dayNames[d.id] ?? d.name}
+                    maxLength={60}
+                    aria-label={t('eventName')}
+                    disabled={busy === `day-${d.id}`}
+                    onChange={(e) => setDayNames((n) => ({ ...n, [d.id]: e.target.value }))}
+                    onBlur={() => {
+                      const v = (dayNames[d.id] ?? '').trim()
+                      if (!v) return setDayNames((n) => ({ ...n, [d.id]: d.name }))
+                      if (v === d.name) return
+                      void run(`day-${d.id}`, () => renameRsvpDay(d.id, v), () => setDays((cur) => cur.map((x) => (x.id === d.id ? { ...x, name: v } : x))))
+                    }}
+                    className={`${input} w-full`}
+                  />
+                  <p className="text-xs text-gray-500">{c ? t('eventCounts', { yes: c.yes, no: c.no, pending: c.pending }) : t('eventMainHint')}</p>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+
       <div className="rounded-2xl border border-gray-200 bg-white">
         <div className="space-y-3 border-b border-gray-100 p-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,7 +182,15 @@ export default function CoupleGuests({ initial }: { initial: CoupleGuest[] }) {
                     <span className="block text-xs text-gray-500">{t(`age_${ageKey}`)}</span>
                   </span>
                   <span className="order-3 col-span-2 flex flex-wrap items-center gap-2 sm:order-2 sm:col-span-1">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs ${PILL[st]}`}>{t(`rsvp_${st}`)}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs ${PILL[st]}`}>{extras.length > 0 && st !== 'rejected' ? `${days.find((d) => d.isMain)?.name ?? ''}: ` : ''}{t(`rsvp_${st}`)}</span>
+                    {st !== 'rejected' && extras.map((d) => {
+                      const a = answers[g.id]?.[d.id]
+                      return (
+                        <span key={d.id} className={`rounded-full px-2.5 py-0.5 text-xs ${a === true ? PILL.attending : a === false ? PILL.declined : PILL.pending}`}>
+                          {d.name}: {a === true ? t('eventYes') : a === false ? t('eventNo') : '—'}
+                        </span>
+                      )
+                    })}
                     <button
                       type="button"
                       aria-pressed={!!g.link_sent_at}

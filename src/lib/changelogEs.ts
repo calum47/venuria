@@ -11,6 +11,22 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-rsvp-per-event': {
+    title: 'Confirmación para cada evento',
+    items: [
+      'Los invitados ya pueden decir Sí o No a cada evento por separado, por ejemplo la cena de bienvenida, la boda y el brunch. Añade los eventos en Formulario de respuesta, en la página de RSVP.',
+      'La boda mantiene su respuesta de siempre (con "aún no lo sé"), así que los asientos y el recuento de dietas funcionan igual.',
+      'La lista de invitados muestra una columna por evento, con los totales arriba. Puedes cambiar cualquier respuesta en el panel del invitado.',
+      'La pareja puede cambiar el nombre de los eventos y ver las respuestas en su propia lista de invitados.',
+    ],
+  },
+  '2026-12-05-rsvp-per-event-couple': {
+    title: 'Respuestas para cada evento',
+    items: [
+      'Cuando vuestro Wedding Planner añada más de un evento (por ejemplo una cena de bienvenida o un brunch), vuestros invitados responderán a cada uno, y veréis sus respuestas en Invitados.',
+      'Allí también podéis cambiar el nombre de los eventos.',
+    ],
+  },
   '2026-12-05-shared-chairs-between-areas': {
     title: 'Mobiliario: sillas reutilizadas entre áreas',
     items: [

@@ -363,3 +363,90 @@ export async function saveGuestItems(changes: { id: string; guest_visible: boole
   }
   return out
 }
+
+// ── Events guests answer for (migration 107) ────────────────────────────────
+
+import type { DbRsvpDay, DbGuestDayAnswer } from '@/types/db'
+
+/** The project's events, in order. Empty when there are none, or before migration 107 has run. */
+export async function listRsvpDays(projectId: string): Promise<DbRsvpDay[]> {
+  const { data, error } = await supabase.from('project_rsvp_days').select('*').eq('project_id', projectId).order('position').order('created_at')
+  if (error) return []
+  return (data ?? []) as DbRsvpDay[]
+}
+
+/** Adds an extra event. The first extra also creates the main event (the existing RSVP answer), named `mainName`. */
+export async function addRsvpDay(projectId: string, current: DbRsvpDay[], input: { name: string; event_date: string | null }, mainName: string): Promise<DbRsvpDay[]> {
+  const out = [...current]
+  if (!out.some((d) => d.is_main)) {
+    const { data, error } = await supabase
+      .from('project_rsvp_days')
+      .insert({ project_id: projectId, name: mainName.trim(), is_main: true, position: 0 })
+      .select('*')
+      .single()
+    if (error) throw error
+    out.unshift(data as DbRsvpDay)
+  }
+  const position = out.reduce((m, d) => Math.max(m, d.position), 0) + 1
+  const { data, error } = await supabase
+    .from('project_rsvp_days')
+    .insert({ project_id: projectId, name: input.name.trim(), event_date: input.event_date || null, position })
+    .select('*')
+    .single()
+  if (error) throw error
+  return [...out, data as DbRsvpDay]
+}
+
+export async function updateRsvpDay(id: string, patch: { name?: string; event_date?: string | null }): Promise<DbRsvpDay> {
+  const row: Record<string, unknown> = {}
+  if (patch.name !== undefined) row.name = patch.name.trim()
+  if (patch.event_date !== undefined) row.event_date = patch.event_date || null
+  const { data, error } = await supabase.from('project_rsvp_days').update(row).eq('id', id).select('*').single()
+  if (error) throw error
+  return data as DbRsvpDay
+}
+
+/** Removes an extra event and every answer to it. The main event cannot be removed. */
+export async function deleteRsvpDay(id: string): Promise<void> {
+  const { error } = await supabase.from('project_rsvp_days').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Saves the order: each event's position is its index in `ordered`. */
+export async function reorderRsvpDays(ordered: DbRsvpDay[]): Promise<DbRsvpDay[]> {
+  const out: DbRsvpDay[] = []
+  for (let i = 0; i < ordered.length; i++) {
+    const d = ordered[i]
+    if (d.position === i) {
+      out.push(d)
+      continue
+    }
+    const { data, error } = await supabase.from('project_rsvp_days').update({ position: i }).eq('id', d.id).select('*').single()
+    if (error) throw error
+    out.push(data as DbRsvpDay)
+  }
+  return out
+}
+
+/** Every Yes / No for the project's extra events. Empty before migration 107 has run. */
+export async function listGuestDayAnswers(projectId: string): Promise<DbGuestDayAnswer[]> {
+  const { data, error } = await supabase.from('guest_day_answers').select('*').eq('project_id', projectId)
+  if (error) return []
+  return (data ?? []) as DbGuestDayAnswer[]
+}
+
+/** The planner sets (true / false) or clears (null) one guest's answer for one extra event. */
+export async function setGuestDayAnswer(projectId: string, guestId: string, dayId: string, attending: boolean | null): Promise<DbGuestDayAnswer | null> {
+  if (attending === null) {
+    const { error } = await supabase.from('guest_day_answers').delete().eq('guest_id', guestId).eq('day_id', dayId)
+    if (error) throw error
+    return null
+  }
+  const { data, error } = await supabase
+    .from('guest_day_answers')
+    .upsert({ guest_id: guestId, day_id: dayId, project_id: projectId, attending, source: 'planner', answered_at: new Date().toISOString() }, { onConflict: 'guest_id,day_id' })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as DbGuestDayAnswer
+}

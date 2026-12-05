@@ -1052,7 +1052,11 @@
     "staySuggestion": "Sugerencia: {hotel} del {from} al {to}",
     "stayFrom": "(como {name})",
     "accept": "Aceptar",
-    "deny": "Rechazar"
+    "deny": "Rechazar",
+    "eventYes": "Sí",
+    "eventNo": "No",
+    "eventCounts": "{yes} sí · {no} no · {pending} sin respuesta",
+    "reviewEvent": "{event}: cambió a {answer} el {date}."
   },
   "Rsvp": {
     "couldNotCopy": "No se ha podido copiar. Selecciona el enlace y cópialo a mano.",
@@ -1207,7 +1211,18 @@
     "outlineDayOf": "Vista del día",
     "answerFormTitle": "Formulario de respuesta",
     "answerFormHelp": "Lo que pueden hacer los invitados al responder.",
-    "dayOfHelp": "El día de la boda el enlace muestra el horario y el buscador de asiento en lugar del formulario."
+    "dayOfHelp": "El día de la boda el enlace muestra el horario y el buscador de asiento en lugar del formulario.",
+    "mainEventDefault": "Boda",
+    "daysTitle": "Eventos que confirman los invitados",
+    "dayName": "Nombre del evento",
+    "dayDate": "Fecha",
+    "dayMainHint": "Sí / No / Quizá",
+    "dayYesNoHint": "Sí / No",
+    "dayRemove": "Quitar",
+    "dayRemoveConfirm": "Quitar, con sus respuestas",
+    "dayNamePlaceholder": "p. ej. Cena de bienvenida, Brunch",
+    "dayAdd": "Añadir evento",
+    "dayAddFirst": "Preguntar por otro evento"
   },
   "Pay": {
     "readFromPdf": "leído del PDF",
@@ -2699,7 +2714,13 @@
     "sharedPaid": "Pagado",
     "stillToPay": "Por pagar · {count}",
     "alreadyPaid": "Pagado · {count}",
-    "linksTitle": "Enlaces"
+    "linksTitle": "Enlaces",
+    "eventsTitle": "Eventos",
+    "eventName": "Nombre del evento",
+    "eventCounts": "{yes} sí · {no} no · {pending} sin respuesta",
+    "eventMainHint": "Respuesta principal, abajo",
+    "eventYes": "Sí",
+    "eventNo": "No"
   },
   "CoupleNotice": {
     "titleGuests": "Cambios de la pareja ({name}) desde la última vez",

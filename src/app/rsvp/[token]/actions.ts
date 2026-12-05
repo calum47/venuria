@@ -123,6 +123,8 @@ export type PersonInput = {
   dietary: string
   /** Only for relation 'child'. */
   ageGroup?: string
+  /** Migration 107: Yes / No for every extra event (event id → attending), when the project has extra events. */
+  days?: Record<string, boolean>
 }
 
 export type SubmitInput = {
@@ -145,12 +147,15 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
   if ('fail' in gate) return { result: gate.fail }
 
   const admin = createAdminClient()
-  const [cfgRes, people] = await Promise.all([
+  const [cfgRes, people, daysRes] = await Promise.all([
     admin.from('project_rsvp').select('allow_plus_one, allow_answer_for_others, age_bands').eq('project_id', gate.projectId).maybeSingle(),
     loadPeople(gate.projectId),
+    admin.from('project_rsvp_days').select('id').eq('project_id', gate.projectId).eq('is_main', false),
   ])
   if (cfgRes.error || !cfgRes.data || !people) return { result: 'error' }
   const cfg = cfgRes.data as ProjectCfg
+  // Extra events (migration 107). An error (e.g. before the migration has run) means none: the form asks one question.
+  const extraIds = daysRes.error ? [] : ((daysRes.data ?? []) as { id: string }[]).map((d) => d.id)
 
   const used = new Set<string>()
   const payload: Record<string, unknown>[] = []
@@ -162,6 +167,16 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
     if (!(RSVP_STATUSES as string[]).includes(person.status)) return { result: 'invalid' }
     const status = person.status as RsvpStatus
     if (typeof person.dietary !== 'string' || person.dietary.length > 500) return { result: 'invalid' }
+
+    // Every extra event needs a Yes or a No, and nothing else may be sent.
+    let days: Record<string, boolean> | undefined
+    if (extraIds.length > 0) {
+      const sent = person.days && typeof person.days === 'object' ? person.days : {}
+      if (Object.keys(sent).some((k) => !extraIds.includes(k))) return { result: 'invalid' }
+      if (extraIds.some((id) => typeof sent[id] !== 'boolean')) return { result: 'invalid' }
+      days = Object.fromEntries(extraIds.map((id) => [id, sent[id]]))
+    }
+    const away = status === 'declined' && !Object.values(days ?? {}).some(Boolean)
 
     let relation: string | undefined
     let ageGroup = 'adult'
@@ -197,10 +212,11 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
       name,
       relation,
       status,
-      // Data minimisation: someone who is not coming is not asked for, and we do not keep, dietary needs.
-      dietary: status === 'declined' ? '' : person.dietary,
+      // Data minimisation: someone who is not coming to anything is not asked for, and we do not keep, dietary needs.
+      dietary: away ? '' : person.dietary,
       dietary_mode: mode,
       age_group: ageGroup,
+      ...(days ? { days } : {}),
     })
   }
 

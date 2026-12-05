@@ -7,7 +7,7 @@ import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { getProjectHeader } from '@/lib/projectHeader'
 import { RSVP_MEDIA_BUCKET } from '@/lib/rsvpContent'
 import { DEFAULT_TIMEZONE } from '@/lib/dayOf'
-import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpDay, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import RsvpPageApp from './RsvpPageApp'
 
@@ -23,7 +23,7 @@ export default async function RsvpPage({ params }: { params: Promise<{ projectId
   const [ctx, header] = await Promise.all([getPlannerContext(supabase), getProjectHeader(projectId)])
   if (!ctx || !header) notFound()
 
-  const [{ data: project }, rsvpRes, photosRes, hotelsRes, eventsRes, daysRes, blocksRes, guestsRes] = await Promise.all([
+  const [{ data: project }, rsvpRes, photosRes, hotelsRes, eventsRes, daysRes, blocksRes, guestsRes, rsvpDaysRes] = await Promise.all([
     supabase.from('projects').select('id, event_date, couple_names, venues(name, timezone)').eq('id', projectId).maybeSingle(),
     supabase.from('project_rsvp').select('*').eq('project_id', projectId).maybeSingle(),
     supabase.from('project_rsvp_photos').select('*').eq('project_id', projectId).order('position').order('created_at'),
@@ -32,6 +32,8 @@ export default async function RsvpPage({ params }: { params: Promise<{ projectId
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('timetable_blocks').select('*').eq('project_id', projectId).order('start_min'),
     supabase.from('guests').select('*').eq('project_id', projectId).order('name'),
+    // Migration 107 (empty before it has run).
+    supabase.from('project_rsvp_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
   ])
   if (!project) notFound()
 
@@ -73,6 +75,7 @@ export default async function RsvpPage({ params }: { params: Promise<{ projectId
           days={(daysRes.data ?? []) as DbProjectDay[]}
           blocks={(blocksRes.data ?? []) as DbTimetableBlock[]}
           timezone={venue?.timezone ?? DEFAULT_TIMEZONE}
+          rsvpDays={rsvpDaysRes.error ? [] : ((rsvpDaysRes.data ?? []) as DbRsvpDay[])}
           readOnly={readOnly}
         />
       </div>

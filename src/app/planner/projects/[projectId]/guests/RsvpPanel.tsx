@@ -4,7 +4,8 @@ import { LANGS, LANG_NAME, type Lang } from '@/lib/rsvpText'
 import { moveSection, normalizeSectionOrder, type RsvpItem, type RsvpSectionKey } from '@/lib/rsvpSections'
 import { Fragment, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import type { DbGuest, DbProjectDay, DbProjectRsvp, DbRsvpDay, DbRsvpEvent, DbRsvpHotel, DbRsvpPhoto, DbTimetableBlock } from '@/types/db'
+import RsvpDaysEditor from './RsvpDaysEditor'
 import Link from 'next/link'
 import DayOfItemsEditor from './DayOfItemsEditor'
 import { regenerateRsvpToken, saveRsvpSettings, translateRsvpText } from '@/lib/supabase/rsvpQueries'
@@ -53,13 +54,15 @@ type Props = {
   days: DbProjectDay[]
   blocks: DbTimetableBlock[]
   timezone: string
+  /** Migration 107: the events guests answer for. */
+  rsvpDays: DbRsvpDay[]
   readOnly: boolean
   /** Told whenever anything on these tabs is typed but not saved yet (settings bar or a Page section). */
   onDirty?: (dirty: boolean) => void
 }
 
 /** The project's RSVP link: on/off, deadline, welcome text, who guests may add or answer for, and the counts. */
-export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName, days, blocks: initialBlocks, timezone, readOnly, onDirty }: Props) {
+export default function RsvpPanel({ projectId, origin, initial, guests, teamId, initialPhotos, initialHotels, initialEvents, eventDate, initialUrls, hasContactEmail, coupleNames, venueName, days, blocks: initialBlocks, timezone, rsvpDays, readOnly, onDirty }: Props) {
   const t = useTranslations('Rsvp')
   const td = useTranslations('DayOf')
   const [dayOfMode, setDayOfMode] = useState<'off' | 'wedding' | 'all'>(initial?.day_of_mode ?? 'wedding')
@@ -294,6 +297,9 @@ export default function RsvpPanel({ projectId, origin, initial, guests, teamId, 
           {item === 'form' && (
             <section className={card}>
               {heading(t('answerFormTitle'), t('answerFormHelp'))}
+              <div className="mb-4 border-b border-gray-100 pb-4">
+                <RsvpDaysEditor projectId={projectId} initial={rsvpDays} readOnly={readOnly} />
+              </div>
               <div className="divide-y divide-gray-100">
                 <SettingSwitch on={answerOthers} onChange={setAnswerOthers} label={t('allowAnswerForOthers')} help={t('allowAnswerForOthersHelp')} />
                 <SettingSwitch on={plusOne} onChange={setPlusOne} label={t('allowPlusOne')} help={t('allowPlusOneHelp')} />
