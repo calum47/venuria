@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-vendor-links': {
+    title: 'Enlaces de proveedores y Pagos',
+    items: [
+      'Los enlaces con contraseña están ahora en la página del proveedor, no en el Resumen del proyecto. Añade los que necesites, como la página privada de tarifas de un fotógrafo. Marca «Las parejas lo ven» para mostrar un enlace a las parejas de las bodas de ese proveedor.',
+      'Finanzas se llama ahora Pagos. El selector de proyectos y la búsqueda muestran los proyectos nuevos al momento. Invitados tiene una sola tarjeta «Por revisar»; la etiqueta de cada fila sigue indicando cuándo alguien no está en la lista.',
+    ],
+  },
   '2026-12-05-timetable-notes-one-column': {
     title: 'Cronograma: notas en la actividad, una sola columna',
     items: [

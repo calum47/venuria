@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-vendor-links',
+    date: '2026-12-05',
+    title: 'Vendor links and Payments',
+    roles: ['planner'],
+    items: [
+      'Links with a password now live on the vendor’s page, not on the project Overview. Add as many as you need, such as a photographer’s private price page. Tick “Couples see it” to show a link to the couples of that vendor’s weddings.',
+      'Money is now called Payments. The project switcher and search show new projects straight away. Guests has one “To review” card; the row badge still says when someone isn’t on the list.',
+    ],
+  },
+  {
     id: '2026-12-05-timetable-notes-one-column',
     date: '2026-12-05',
     title: 'Timetable: notes on the activity, one column',

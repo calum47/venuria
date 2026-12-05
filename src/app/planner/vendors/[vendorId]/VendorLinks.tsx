@@ -10,8 +10,8 @@ import { deleteLink, revealLinkPassword, saveLink, setLinkShared } from './linkA
 type Draft = { id?: string; label: string; url: string; shared: boolean; needsPassword: boolean; password: string; hadPassword: boolean }
 const EMPTY: Draft = { label: '', url: '', shared: false, needsPassword: false, password: '', hadPassword: false }
 
-/** Overview > Links: the project's websites, each private or shared with the couple, with an optional password. */
-export default function ProjectLinks({ projectId, initial }: { projectId: string; initial: LinkItem[] }) {
+/** A vendor's links (e.g. a private price or gallery page), each with an optional password, private or shown to the couples of its weddings. */
+export default function VendorLinks({ vendorId, initial }: { vendorId: string; initial: LinkItem[] }) {
   const t = useTranslations('Links')
   const [links, setLinks] = useState(initial)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -23,7 +23,7 @@ export default function ProjectLinks({ projectId, initial }: { projectId: string
     if (!draft) return
     setBusy('form')
     setError(null)
-    const r = await saveLink(projectId, draft)
+    const r = await saveLink(vendorId, draft)
     setBusy(null)
     if (!r.ok) return setError(r.error)
     setLinks((ls) => (draft.id ? ls.map((l) => (l.id === r.link.id ? r.link : l)) : [...ls, r.link]))
@@ -33,7 +33,7 @@ export default function ProjectLinks({ projectId, initial }: { projectId: string
   async function toggleShared(l: LinkItem) {
     setBusy(l.id)
     setError(null)
-    const r = await setLinkShared(projectId, l.id, !l.shared)
+    const r = await setLinkShared(vendorId, l.id, !l.shared)
     setBusy(null)
     if (!r.ok) return setError(r.error)
     setLinks((ls) => ls.map((x) => (x.id === l.id ? { ...x, shared: !l.shared } : x)))
@@ -43,7 +43,7 @@ export default function ProjectLinks({ projectId, initial }: { projectId: string
     if (!window.confirm(t('confirmDelete', { label: l.label }))) return
     setBusy(l.id)
     setError(null)
-    const r = await deleteLink(projectId, l.id)
+    const r = await deleteLink(vendorId, l.id)
     setBusy(null)
     if (!r.ok) return setError(r.error)
     setLinks((ls) => ls.filter((x) => x.id !== l.id))
@@ -63,7 +63,7 @@ export default function ProjectLinks({ projectId, initial }: { projectId: string
                   {l.label} <span aria-hidden className="text-gray-300">↗</span>
                 </a>
                 <span className="block truncate text-xs text-gray-400">{displayUrl(l.url)}</span>
-                {l.hasPassword && <LinkPassword reveal={() => revealLinkPassword(projectId, l.id)} />}
+                {l.hasPassword && <LinkPassword reveal={() => revealLinkPassword(vendorId, l.id)} />}
               </div>
               <EyeToggle on={l.shared} disabled={busy === l.id} onClick={() => toggleShared(l)} labelOn={t('hideFromCouple')} labelOff={t('showToCouple')} />
               <button

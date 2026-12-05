@@ -125,8 +125,6 @@ export type RsvpSummary = {
   maybe: number
   pending: number
   needsReview: number
-  /** Added through the link, not on the list, not yet cleared by the planner. They are counted above, and shown separately here. */
-  pendingCompanions: number
   /** Attending or maybe guests who gave dietary needs. */
   dietaryAmongComing: number
 }
@@ -134,14 +132,13 @@ export type RsvpSummary = {
 export function rsvpSummary(all: RsvpGuestLike[]): RsvpSummary {
   // People the couple turned down are not part of the count.
   const guests = all.filter((g) => g.invitation_status !== 'rejected')
-  const s: RsvpSummary = { total: guests.length, attending: 0, declined: 0, maybe: 0, pending: 0, needsReview: 0, pendingCompanions: 0, dietaryAmongComing: 0 }
+  const s: RsvpSummary = { total: guests.length, attending: 0, declined: 0, maybe: 0, pending: 0, needsReview: 0, dietaryAmongComing: 0 }
   for (const g of guests) {
     if (g.rsvp_status === 'attending') s.attending++
     else if (g.rsvp_status === 'declined') s.declined++
     else if (g.rsvp_status === 'maybe') s.maybe++
     else s.pending++
     if (g.rsvp_needs_review) s.needsReview++
-    if (g.rsvp_needs_review && g.rsvp_review?.some((r) => r.reason === 'no_match')) s.pendingCompanions++
     if ((g.rsvp_status === 'attending' || g.rsvp_status === 'maybe') && g.dietary && g.dietary.trim()) s.dietaryAmongComing++
   }
   return s

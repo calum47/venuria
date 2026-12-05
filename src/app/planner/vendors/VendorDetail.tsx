@@ -7,6 +7,8 @@ import { formatDate, todayIso } from '@/lib/projectDates'
 import type { Locale } from '@/i18n/config'
 import type { DbTeamVendor } from '@/types/db'
 import VendorContact from './[vendorId]/VendorContact'
+import VendorLinks from './[vendorId]/VendorLinks'
+import type { LinkItem } from '@/lib/projectLinks'
 import VendorDocs, { type LibraryDocView } from './[vendorId]/VendorDocs'
 import VendorWeddings, { type VendorWedding } from './[vendorId]/VendorWeddings'
 
@@ -28,6 +30,7 @@ export default async function VendorDetail({
   pane?: boolean
 }) {
   const t = await getTranslations('VendorLibrary')
+  const tl = await getTranslations('Links')
   const locale = (await getLocale()) as Locale
   const supabase = await createClient()
   const canManage = ctx.planner.role !== 'member'
@@ -36,7 +39,7 @@ export default async function VendorDetail({
   if (!vendorRow) return null
   const vendor = vendorRow as DbTeamVendor
 
-  const [{ data: categoryRows }, { data: docRows }, { data: links }, { data: manualRows }, { data: projectRows }, { data: myAssignments }] = await Promise.all([
+  const [{ data: categoryRows }, { data: docRows }, { data: links }, { data: manualRows }, { data: projectRows }, { data: myAssignments }, { data: linkRows }] = await Promise.all([
     supabase.from('team_categories').select('id, name').eq('team_id', ctx.team.id).order('sort_order').order('name'),
     canManage
       ? supabase.from('team_vendor_documents').select('id, label, kind, size_bytes, auto_add, created_at').eq('vendor_id', vendorId).order('created_at')
@@ -46,7 +49,11 @@ export default async function VendorDetail({
     supabase.from('project_team_vendors').select('project_id').eq('vendor_id', vendorId),
     supabase.from('projects').select('id, event_date, couple_names, visibility, venues(name)').eq('team_id', ctx.team.id),
     supabase.from('project_assignees').select('project_id').eq('planner_id', ctx.planner.id),
+    // Links (migration 104). The password stays on the server: only whether there is one.
+    supabase.from('vendor_links').select('id, label, url, shared_with_couple, password').eq('vendor_id', vendorId).order('position').order('created_at'),
   ])
+  const vendorLinks: LinkItem[] = ((linkRows ?? []) as { id: string; label: string; url: string; shared_with_couple: boolean; password: string | null }[])
+    .map((r) => ({ id: r.id, label: r.label, url: r.url, shared: r.shared_with_couple, hasPassword: r.password !== null }))
   const categories = (categoryRows ?? []) as { id: string; name: string }[]
   const category = categories.find((c) => c.id === vendor.category_id)
   const projects = (projectRows ?? []).map((p) => ({
@@ -112,6 +119,10 @@ export default async function VendorDetail({
       <div className={`grid gap-5 ${pane ? '2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'} lg:items-start`}>
         <div className="space-y-5">
           <VendorContact vendor={vendor} categories={categories} startEditing={startEditing} selfHref={selfHref} />
+          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <h2 className="mb-3 font-serif text-xl font-semibold text-gray-900">{tl('title')}</h2>
+            <VendorLinks key={vendor.id} vendorId={vendor.id} initial={vendorLinks} />
+          </section>
           {canManage ? (
             <VendorDocs vendorId={vendor.id} docs={docs} />
           ) : (

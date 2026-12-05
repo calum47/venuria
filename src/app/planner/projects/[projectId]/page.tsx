@@ -13,8 +13,6 @@ import type { DbProjectRoomSetting } from '@/types/db'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
 import { HubIcon, type HubIconName } from '@/components/brand/HubIcon'
 import { HubSection } from './HubParts'
-import ProjectLinks from './ProjectLinks'
-import type { LinkItem } from '@/lib/projectLinks'
 import { getProjectHeader } from '@/lib/projectHeader'
 
 type Params = { projectId: string }
@@ -58,7 +56,6 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
     { data: vendorRows },
     { count: threadCount },
     { data: rsvpRow },
-    { data: linkRows },
   ] = await Promise.all([
     supabase.from('project_payments').select('due_date, paid_at, amount').eq('project_id', projectId),
     supabase.from('guests').select('id, is_vip, age_group, seat_dismissed_at, rsvp_status, invitation_status').eq('project_id', projectId),
@@ -72,10 +69,7 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
     supabase.from('project_vendors').select('rental_company_id').eq('project_id', projectId),
     supabase.from('project_vendor_threads').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('project_rsvp').select('enabled').eq('project_id', projectId).maybeSingle(),
-    // RLS returns nothing to view-only planners; the card is hidden for them anyway.
-    supabase.from('project_links').select('id, label, url, shared_with_couple, password').eq('project_id', projectId).order('position').order('created_at'),
   ])
-  const links: LinkItem[] = (linkRows ?? []).map((r) => ({ id: r.id, label: r.label, url: r.url, shared: r.shared_with_couple, hasPassword: r.password !== null }))
 
   const usedItemIds = [...new Set((objectRows ?? []).map((o) => o.catalog_item_id).filter((x): x is string => !!x))]
   const { data: catRows } = usedItemIds.length
@@ -212,11 +206,6 @@ export default async function ProjectOverviewPage({ params }: { params: Promise<
                 </ul>
               )}
             </HubSection>
-            {!viewOnly && (
-              <HubSection open title={th('linksTitle')} status={links.length ? th('linksCount', { count: links.length }) : undefined}>
-                <ProjectLinks projectId={projectId} initial={links} />
-              </HubSection>
-            )}
           </div>
         </div>
       </div>

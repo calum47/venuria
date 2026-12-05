@@ -7,7 +7,7 @@ import { daysUntil, formatDateNoWeekday } from '@/lib/projectDates'
 import { madridToday } from '@/lib/rsvp'
 import { requireCouple, loadCoupleProject } from './data'
 import CoupleLinks from './CoupleLinks'
-import type { LinkItem } from '@/lib/projectLinks'
+import { coupleVendorLinks } from './vendorLinks'
 import { createClient } from '@/lib/supabase/server'
 import GettingStarted from '@/components/onboarding/GettingStarted'
 import { coupleGuide } from '@/lib/gettingStartedServer'
@@ -36,12 +36,10 @@ export default async function CoupleHomePage() {
     admin.from('project_days').select('id, label, day_date, position').eq('project_id', ctx.projectId).order('position'),
     admin.from('timetable_blocks').select('day_id, start_min, end_min').eq('project_id', ctx.projectId),
     admin.from('team_vendors').select('id, name').eq('team_id', project.teamId),
-    // Only links the planner shared; the password itself is fetched on "show" / "copy".
-    admin.from('project_links').select('id, label, url, password').eq('project_id', ctx.projectId).eq('shared_with_couple', true).order('position').order('created_at'),
+    // The vendors on this wedding, for their links (migration 104).
+    admin.rpc('team_vendor_links'),
   ])
-  const links: LinkItem[] = ((linksRes.data ?? []) as { id: string; label: string; url: string; password: string | null }[]).map((r) => ({
-    id: r.id, label: r.label, url: r.url, shared: true, hasPassword: r.password !== null,
-  }))
+  const links = await coupleVendorLinks(admin, project.teamId, ctx.projectId, (linksRes.data ?? []) as { vendor_id: string; project_id: string }[])
 
   const { data: { user } } = await (await createClient()).auth.getUser()
   const guide = roleState(user?.user_metadata, 'couple')

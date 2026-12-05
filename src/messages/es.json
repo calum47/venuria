@@ -366,9 +366,7 @@
     "rsvpOff": "El enlace está desactivado",
     "vendorsHint": "{vendors, plural, =0 {Sin proveedores} one {# proveedor} other {# proveedores}} · {requests, plural, one {# solicitud} other {# solicitudes}}",
     "liveToday": "Es el gran día: abrir Día en directo",
-    "furnitureHint": "Artículos, faltas, pedidos y el PDF",
-    "linksTitle": "Enlaces",
-    "linksCount": "{count, plural, one {# enlace} other {# enlaces}}"
+    "furnitureHint": "Artículos, faltas, pedidos y el PDF"
   },
   "Areas": {
     "nothingPlaced": "Todavía no hay nada colocado",
@@ -1035,7 +1033,6 @@
     "cardDeclined": "No vienen",
     "cardNoAnswer": "Sin respuesta",
     "cardToReview": "Por revisar",
-    "cardNotOnList": "No están en la lista",
     "detailsSection": "Datos",
     "detailsSaveHint": "Los datos se guardan con el botón de abajo. Todo lo demás se guarda al momento.",
     "familyAndLinks": "Familia y vínculos",
@@ -2976,6 +2973,7 @@
     }
   },
   "Links": {
+    "title": "Enlaces",
     "none": "Aún no hay enlaces",
     "add": "Añadir enlace",
     "edit": "Editar",
@@ -2983,15 +2981,15 @@
     "deleteLabel": "Eliminar {label}",
     "confirmDelete": "¿Eliminar «{label}»? No se puede deshacer.",
     "label": "Nombre",
-    "labelPlaceholder": "Nombre (p. ej. Web de la boda)",
+    "labelPlaceholder": "Nombre (p. ej. Tarifas privadas)",
     "url": "Dirección web",
     "urlPlaceholder": "https://…",
     "needsPassword": "¿Necesita contraseña?",
     "password": "Contraseña",
     "passwordKeep": "Contraseña (déjala vacía para mantenerla)",
-    "shareWithCouple": "La pareja lo ve",
-    "showToCouple": "Mostrar a la pareja",
-    "hideFromCouple": "Ocultar a la pareja",
+    "shareWithCouple": "Las parejas lo ven",
+    "showToCouple": "Mostrar a las parejas de las bodas de este proveedor",
+    "hideFromCouple": "Ocultar a las parejas",
     "save": "Guardar",
     "cancel": "Cancelar",
     "show": "Ver",

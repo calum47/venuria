@@ -1,4 +1,4 @@
-/** Website links on a project (migration 097). Safe for the browser: no secrets here. */
+/** Links with an optional password: on a vendor's page (migration 104; 097 was per project). Safe for the browser: no secrets here. */
 
 /** What the browser gets for a link. The password itself is fetched only on "show" or "copy". */
 export type LinkItem = {

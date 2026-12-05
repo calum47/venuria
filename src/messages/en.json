@@ -366,9 +366,7 @@
     "rsvpOff": "Link is off",
     "vendorsHint": "{vendors, plural, =0 {No vendors added} one {# vendor} other {# vendors}} · {requests, plural, one {# request} other {# requests}}",
     "liveToday": "It's the day: open Live day",
-    "furnitureHint": "Items, shortfalls, orders and the PDF",
-    "linksTitle": "Links",
-    "linksCount": "{count, plural, one {# link} other {# links}}"
+    "furnitureHint": "Items, shortfalls, orders and the PDF"
   },
   "Areas": {
     "nothingPlaced": "Nothing placed yet",
@@ -1035,7 +1033,6 @@
     "cardDeclined": "Not coming",
     "cardNoAnswer": "No answer",
     "cardToReview": "To review",
-    "cardNotOnList": "Not on the list",
     "detailsSection": "Details",
     "detailsSaveHint": "Details are saved with the button below. Everything else saves straight away.",
     "familyAndLinks": "Family & links",
@@ -2976,6 +2973,7 @@
     }
   },
   "Links": {
+    "title": "Links",
     "none": "No links yet",
     "add": "Add link",
     "edit": "Edit",
@@ -2983,15 +2981,15 @@
     "deleteLabel": "Delete {label}",
     "confirmDelete": "Delete \"{label}\"? This can't be undone.",
     "label": "Name",
-    "labelPlaceholder": "Name (e.g. Wedding website)",
+    "labelPlaceholder": "Name (e.g. Private prices)",
     "url": "Web address",
     "urlPlaceholder": "https://…",
     "needsPassword": "Needs a password?",
     "password": "Password",
     "passwordKeep": "Password (leave empty to keep it)",
-    "shareWithCouple": "Couple sees it",
-    "showToCouple": "Show to the couple",
-    "hideFromCouple": "Hide from the couple",
+    "shareWithCouple": "Couples see it",
+    "showToCouple": "Show to couples on this vendor's weddings",
+    "hideFromCouple": "Hide from couples",
     "save": "Save",
     "cancel": "Cancel",
     "show": "Show",

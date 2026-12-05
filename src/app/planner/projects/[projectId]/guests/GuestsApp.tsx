@@ -108,7 +108,7 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const [newName, setNewName] = useState('')
   const [adding, setAdding] = useState(false)
   const [importing, setImporting] = useState(false)
-  const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review' | 'newpeople'>('')
+  const [rsvpFilter, setRsvpFilter] = useState<'' | RsvpStatus | 'pending' | 'review'>('')
   const [view, setView] = useState<'guests' | 'staff'>(initialTab)
   const [dismissals, setDismissals] = useState<DbGuestStayDismissal[]>(initialDismissals)
   const [panelDirty, setPanelDirty] = useState(false)
@@ -135,7 +135,6 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
     if (!rsvpFilter) return base
     return base.filter((g) =>
       rsvpFilter === 'review' ? g.rsvp_needs_review
-      : rsvpFilter === 'newpeople' ? g.rsvp_needs_review && g.rsvp_review.some((r) => r.reason === 'no_match')
       // Same rule as the count cards: people the couple turned down are not counted under an answer.
       : g.invitation_status === 'rejected' ? false
       : rsvpFilter === 'pending' ? !g.rsvp_status : g.rsvp_status === rsvpFilter,
@@ -224,14 +223,13 @@ export default function GuestsApp({ projectId, teamId, eventDate, initialGuests,
   const toggle = (k: 'vip' | 'speech' | 'dietary' | 'unseated') => setFilters((f) => ({ ...f, [k]: !f[k] }))
   const chip = (on: boolean) => `${chipBase} ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`
 
-  type CardKey = '' | RsvpStatus | 'pending' | 'review' | 'newpeople'
+  type CardKey = '' | RsvpStatus | 'pending' | 'review'
   const cards: { key: CardKey; label: string; n: number; tone: string }[] = [
     { key: 'attending', label: t('cardAttending'), n: rsvpCounts.attending, tone: 'bg-emerald-500' },
     { key: 'maybe', label: t('cardMaybe'), n: rsvpCounts.maybe, tone: 'bg-amber-400' },
     { key: 'declined', label: t('cardDeclined'), n: rsvpCounts.declined, tone: 'bg-gray-400' },
     { key: 'pending', label: t('cardNoAnswer'), n: rsvpCounts.pending, tone: 'bg-gray-200' },
     ...(rsvpCounts.needsReview > 0 ? [{ key: 'review' as const, label: t('cardToReview'), n: rsvpCounts.needsReview, tone: 'bg-blue-500' }] : []),
-    ...(rsvpCounts.pendingCompanions > 0 ? [{ key: 'newpeople' as const, label: t('cardNotOnList'), n: rsvpCounts.pendingCompanions, tone: 'bg-blue-300' }] : []),
   ]
 
   return (
