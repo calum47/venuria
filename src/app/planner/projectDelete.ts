@@ -5,27 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { projectTitle } from '@/lib/projectTitle'
 import { getTranslations } from 'next-intl/server'
-
-/** Private buckets whose files live under `{team_id}/{project_id}/…` and are not removed by the database cascade. */
-const PROJECT_BUCKETS = ['guest-photos', 'project-documents', 'rsvp-media'] as const
-
-type StorageAdmin = ReturnType<typeof createAdminClient>['storage']
-
-/** Every file path under a prefix (Storage lists one level at a time; folders have no id). */
-async function listAll(storage: StorageAdmin, bucket: string, prefix: string, depth = 0): Promise<string[]> {
-  if (depth > 4) return []
-  const out: string[] = []
-  for (let offset = 0; ; offset += 100) {
-    const { data, error } = await storage.from(bucket).list(prefix, { limit: 100, offset })
-    if (error || !data || data.length === 0) break
-    for (const entry of data) {
-      if (entry.id) out.push(`${prefix}/${entry.name}`)
-      else out.push(...(await listAll(storage, bucket, `${prefix}/${entry.name}`, depth + 1)))
-    }
-    if (data.length < 100) break
-  }
-  return out
-}
+import { removeProjectFiles } from '@/lib/projectFiles'
 
 /**
  * Permanently deletes a project. The database cascades guests, layout, payments, RSVP data etc.; uploaded files are removed here afterwards.
@@ -73,14 +53,7 @@ export async function deleteProject(formData: FormData): Promise<{ error?: strin
   // The row is gone; now remove the files. A failure here must not undo or hide the delete.
   let leftover = 0
   try {
-    const storage = createAdminClient().storage
-    for (const bucket of PROJECT_BUCKETS) {
-      const paths = await listAll(storage, bucket, `${project.team_id}/${projectId}`)
-      for (let i = 0; i < paths.length; i += 100) {
-        const { error: rmErr } = await storage.from(bucket).remove(paths.slice(i, i + 100))
-        if (rmErr) leftover += paths.slice(i, i + 100).length
-      }
-    }
+    leftover = await removeProjectFiles(createAdminClient().storage, project.team_id as string, projectId)
   } catch {
     leftover = -1
   }

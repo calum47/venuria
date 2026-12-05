@@ -27,7 +27,7 @@ export async function createVenue(formData: FormData) {
     return { error: error.message }
   }
 
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   return { success: true }
 }
 
@@ -57,7 +57,7 @@ export async function createRentalCompany(formData: FormData) {
     return { error: error.message }
   }
 
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   return { success: true }
 }
 
@@ -94,7 +94,7 @@ export async function addVendorRole(formData: FormData) {
     return { error: mErr.message }
   }
 
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   return { success: true }
 }
 
@@ -109,7 +109,7 @@ export async function setVendorAccess(companyId: string, isVendor: boolean, hasV
     .select('id')
   if (error) return { error: error.message }
   if (!data || data.length === 0) return { error: t('vendorAccessNotSaved') }
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   revalidatePath('/rental')
   revalidatePath('/planner')
   return { success: true }
@@ -168,7 +168,7 @@ export async function addPlannerRole(formData: FormData) {
     return { error: pErr.message }
   }
 
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   revalidatePath('/planner')
   revalidatePath('/rental')
   return { success: true }
@@ -179,6 +179,6 @@ export async function updateVenueTimezone(venueId: string, timezone: string): Pr
   const supabase = await createClient()
   const { error } = await supabase.from('venues').update({ timezone }).eq('id', venueId)
   if (error) return { error: error.message }
-  revalidatePath('/admin')
+  revalidatePath('/admin', 'layout')
   return {}
 }

@@ -13,9 +13,11 @@ import AdminTabs from '@/app/admin/AdminTabs'
 type Props = {
   venueId: string
   rooms: DbRoom[]
+  /** Admin editing a venue that has no manager yet: areas only, no stock tab. */
+  areasOnly?: boolean
 }
 
-export default function RoomFloorPlanManager({ venueId, rooms: initialRooms }: Props) {
+export default function RoomFloorPlanManager({ venueId, rooms: initialRooms, areasOnly = false }: Props) {
   const t = useTranslations('Venue')
   const tc = useTranslations('Common')
   const [rooms, setRooms] = useState(initialRooms)
@@ -167,6 +169,8 @@ export default function RoomFloorPlanManager({ venueId, rooms: initialRooms }: P
       <StockManager ownerType="venue" ownerId={venueId} />
     </section>
   )
+
+  if (areasOnly) return <div className="space-y-5">{rooms_tab}</div>
 
   return (
     <AdminTabs

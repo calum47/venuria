@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-admin-hub',
+    date: '2026-12-05',
+    title: 'Admin: Home, Venues and deleting test data',
+    roles: ['admin'],
+    items: [
+      'Admin now opens on Home: database and file storage against the plan limits, plus logins, projects, guests and RSVP answers. Creating accounts, venues and companies moved to the side menu; RSVP Lookups has its own page.',
+      'Venues lists the venues with no venue manager yet. Open one to add its areas, floor plans and restricted zones. Once a manager is linked, the venue is theirs to edit.',
+      'Accounts and venues can be deleted. The confirmation shows what goes, and you type the email or venue name to confirm. A venue used by projects can\'t be deleted.',
+    ],
+  },
+  {
     id: '2026-12-05-rsvp-event-not-invited',
     date: '2026-12-05',
     title: 'Not every guest at every event',
