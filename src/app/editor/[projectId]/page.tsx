@@ -481,6 +481,8 @@ export default function EditorPage() {
   // ── Derived values ──────────────────────────────────────────────────────────
 
   const currentRoom = rooms.find((r) => r.id === currentRoomId) ?? null
+  // Ceremony chair rows are only offered in the area used for the Ceremony.
+  const isCeremonyArea = !!currentRoom && !!areaUses && usesOfRoom(areaUses, currentRoom.id).includes('ceremony')
 
   const liveObject = selectedObjectId
     ? layoutObjects.find((o) => o.id === selectedObjectId) ?? null
@@ -601,6 +603,7 @@ export default function EditorPage() {
               >
                 <ToolIcon name="redo" />
               </button>
+              {isCeremonyArea && (<>
               <Divider />
               <button
                 onClick={() => setShowCeremony(true)}
@@ -611,6 +614,7 @@ export default function EditorPage() {
               >
                 <ToolIcon name="ceremony" /><span className={wideLabel}>{te('ceremonyChairs')}</span>
               </button>
+              </>)}
             </>)}
             {!viewOnly && (
               <button
@@ -780,7 +784,7 @@ export default function EditorPage() {
       )}
 
       {/* Ceremony chairs: rows, straight or in a semicircle */}
-      {showCeremony && (
+      {showCeremony && isCeremonyArea && (
         <CeremonyChairsModal
           chairItems={catalogItems.filter((i) => i.category === 'chairs')}
           onClose={() => setShowCeremony(false)}

@@ -278,13 +278,13 @@ export async function getLayoutObjects(projectId: string, roomId: string): Promi
 export async function getAllLayoutObjectsForProject(
   projectId: string,
   client: SupabaseClient = supabase,
-): Promise<LayoutObject[]> {
+): Promise<(LayoutObject & { roomId: string })[]> {
   const { data, error } = await client
     .from('layout_objects')
     .select('*')
     .eq('project_id', projectId)
   if (error) throw error
-  return (data as DbLayoutObject[]).map(mapDbObject)
+  return (data as DbLayoutObject[]).map((o) => ({ ...mapDbObject(o), roomId: o.room_id }))
 }
 
 /** Upserts the project+room's layout objects; DB rows missing from the list are deleted. */

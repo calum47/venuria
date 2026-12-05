@@ -10,6 +10,8 @@ import type { DbCatalogItem } from '@/types/db'
 import type { PdfExportData } from '@/lib/pdfExport/types'
 import { loadPdfExportData } from '@/lib/pdfExport/loadData'
 import ExportPanel from './ExportPanel'
+import ReuseToggle from './ReuseToggle'
+import { loadSharedAreas, placedByRoom, placedNeed, usedItemIds as listUsedItemIds } from '@/lib/furnitureDemand'
 import { getTranslations } from 'next-intl/server'
 import { useTranslations } from 'next-intl'
 import { STOCK_TRACKED_CATEGORIES, tableSettingDemand } from '@/lib/tableSetting'
@@ -49,12 +51,13 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
 
   const venueName = (project.venues as unknown as { name: string } | null)?.name ?? tpdf('unknownVenue')
 
-  const [layoutObjects, { data: venueStockRows }, { data: rentalCompanies }, zones, { data: roomRows }] = await Promise.all([
+  const [layoutObjects, { data: venueStockRows }, { data: rentalCompanies }, zones, { data: roomRows }, sharedAreas] = await Promise.all([
     getAllLayoutObjectsForProject(projectId, supabase),
     supabase.from('catalog_item_stock').select('catalog_item_id, quantity').eq('owner_type', 'venue').eq('owner_id', project.venue_id),
     supabase.from('rental_companies').select('id, name').eq('is_vendor', true).eq('has_vendor_stock', true).order('name'),
     getAllProjectZones(projectId, supabase),
     supabase.from('rooms').select('id, name').eq('venue_id', project.venue_id),
+    loadSharedAreas(supabase, projectId),
   ])
   const roomNameById = new Map<string, string>((roomRows ?? []).map((r) => [r.id, r.name]))
 
@@ -63,18 +66,11 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
 
   const zoneLegend = <ZoneLegend zones={zones} roomNameById={roomNameById} />
 
-  // How many of each catalog item are actually placed across every room, plus the plates,
-  // glasses, candles… that the tables' settings call for (those aren't placed objects).
-  const placedCounts = new Map<string, number>()
-  for (const obj of layoutObjects) {
-    placedCounts.set(obj.catalogItemId, (placedCounts.get(obj.catalogItemId) ?? 0) + 1)
-  }
-  const settingItemIds = new Set<string>()
-  for (const obj of layoutObjects) {
-    if (obj.isChairFor) continue
-    for (const line of obj.tableSetting?.items ?? []) settingItemIds.add(line.catalogItemId)
-  }
-  const usedItemIds = [...new Set([...placedCounts.keys(), ...settingItemIds])]
+  // How many of each catalog item are placed (areas ticked as sharing the same pieces count once, at their largest),
+  // plus the plates, glasses, candles… that the tables' settings call for (those aren't placed objects).
+  const byRoom = placedByRoom(layoutObjects)
+  const placedCounts = placedNeed(byRoom, sharedAreas)
+  const usedItemIds = listUsedItemIds(layoutObjects)
 
   if (usedItemIds.length === 0) {
     return (
@@ -143,6 +139,10 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
         category: item?.category ?? 'other',
         used,
         onTables: onTablesCounts.get(id) ?? 0,
+        // Placed in two areas or more: the planner can tick the areas that use the same pieces.
+        areas: [...(byRoom.get(id) ?? new Map<string, number>())]
+          .map(([roomId, count]) => ({ roomId, name: roomNameById.get(roomId) ?? t('room'), count, shared: !!sharedAreas.get(id)?.has(roomId) }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
         venueStock,
         isStockTracked,
         shortfall,
@@ -180,6 +180,9 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
                   <span className="ml-2 text-xs text-gray-400">
                     {row.onTables === row.used ? t('onTables') : t('nOnTables', { count: row.onTables })}
                   </span>
+                )}
+                {row.areas.length > 1 && (
+                  <ReuseToggle projectId={projectId} itemId={row.id} areas={row.areas} editable={editable} />
                 )}
               </td>
               <td className="px-4 py-2 text-right tabular-nums text-gray-700">{row.used}</td>

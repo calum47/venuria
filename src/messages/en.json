@@ -1919,7 +1919,10 @@
     "requestAccepted": "Confirmed",
     "requestAcceptedPart": "Confirmed {granted} of {asked}",
     "requestDeclined": "Declined",
-    "notCoveredYet": "Not covered yet: {count}"
+    "notCoveredYet": "Not covered yet: {count}",
+    "reusedIn": "Reused between:",
+    "reusedHint": "Tick the areas that use the same pieces, moved from one to the next. They count once, at the largest.",
+    "reuseFailed": "Couldn't save. Try again."
   },
   "ExportStyle": {
     "loadProjectFailed": "Could not load this project for the preview.",

@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-shared-chairs-between-areas': {
+    title: 'Mobiliario: sillas reutilizadas entre áreas',
+    items: [
+      'En la página de Mobiliario, un elemento colocado en más de un área muestra cada área con una casilla. Marca las áreas que usan las mismas piezas, como las sillas de la ceremonia que se llevan a la cena: cuentan una sola vez, por la mayor, así los totales y el PDF no salen duplicados.',
+      'El botón Sillas de ceremonia ahora solo aparece en el área elegida para la Ceremonia.',
+    ],
+  },
   '2026-12-05-ceremony-rows-group-turn': {
     title: 'Plano: filas de ceremonia y girar grupos',
     items: [

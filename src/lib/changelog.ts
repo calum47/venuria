@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-shared-chairs-between-areas',
+    date: '2026-12-05',
+    title: 'Furniture: chairs reused between areas',
+    roles: ['planner'],
+    items: [
+      'On the Furniture page, an item placed in more than one area shows each area with a tick box. Tick the areas that use the same pieces, like Ceremony chairs carried to Dinner: they count once, at the largest, so the totals and the PDF are not doubled.',
+      'The Ceremony chairs button now shows only in the area chosen for the Ceremony.',
+    ],
+  },
+  {
     id: '2026-12-05-ceremony-rows-group-turn',
     date: '2026-12-05',
     title: 'Plan Editor: ceremony rows and turning groups',

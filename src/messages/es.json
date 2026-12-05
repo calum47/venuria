@@ -1919,7 +1919,10 @@
     "requestAccepted": "Confirmado",
     "requestAcceptedPart": "Confirmadas {granted} de {asked}",
     "requestDeclined": "Rechazado",
-    "notCoveredYet": "Sin cubrir todavía: {count}"
+    "notCoveredYet": "Sin cubrir todavía: {count}",
+    "reusedIn": "Se reutilizan entre:",
+    "reusedHint": "Marca las áreas que usan las mismas piezas, llevadas de una a otra. Cuentan una sola vez, por la mayor.",
+    "reuseFailed": "No se ha podido guardar."
   },
   "ExportStyle": {
     "loadProjectFailed": "No se ha podido cargar este proyecto para la vista previa.",

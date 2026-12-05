@@ -653,6 +653,14 @@ export type DbProjectAreaUse = {
   updated_at: string
 }
 
+/** Areas that share the same pieces of an item on a project (migration 106): ticked areas count once, at their largest. */
+export type DbProjectItemReuse = {
+  project_id: string
+  catalog_item_id: string
+  room_id: string
+  created_at: string
+}
+
 /** inspo_images (migration 087). The file lives in the private `inspo-board` bucket, path {team_id}/{project_id}/{uuid}.jpg. */
 export type DbInspoImage = {
   id: string

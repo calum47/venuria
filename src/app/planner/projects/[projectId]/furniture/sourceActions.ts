@@ -52,3 +52,19 @@ async function ensureTeamVendorForRequest(supabase: Awaited<ReturnType<typeof cr
   }
   await supabase.from('team_vendors').insert({ team_id: project.team_id, name: company.name.trim(), rental_company_id: companyId })
 }
+
+/**
+ * Ticks or unticks one area as sharing the same pieces of an item with the project's other ticked areas
+ * (e.g. Ceremony chairs carried to Dinner). RLS on project_item_reuse (migration 106) is the gate: edit access only.
+ */
+export async function setAreaShared(projectId: string, catalogItemId: string, roomId: string, shared: boolean) {
+  const t = await getTranslations('Summary')
+  const supabase = await createClient()
+  const row = { project_id: projectId, catalog_item_id: catalogItemId, room_id: roomId }
+  const { error } = shared
+    ? await supabase.from('project_item_reuse').upsert(row, { onConflict: 'project_id,catalog_item_id,room_id', ignoreDuplicates: true })
+    : await supabase.from('project_item_reuse').delete().eq('project_id', projectId).eq('catalog_item_id', catalogItemId).eq('room_id', roomId)
+  if (error) return { error: t('reuseFailed') }
+  revalidatePath(`/planner/projects/${projectId}/furniture`)
+  return { ok: true as const }
+}

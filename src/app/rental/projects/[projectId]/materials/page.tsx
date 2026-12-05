@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { getAllLayoutObjectsForProject } from '@/lib/supabase/queries'
 import { tableSettingDemand } from '@/lib/tableSetting'
+import { loadSharedAreas, placedByRoom, placedNeed, usedItemIds } from '@/lib/furnitureDemand'
 import { categoryLabel } from '@/lib/categories'
 import type { DbCatalogItem } from '@/types/db'
 import { loadVendorProjectOnce } from '../loadVendorProject'
@@ -20,15 +21,10 @@ export default async function VendorMaterialsPage({ params }: { params: Promise<
   if (!vendorProject) return null // the layout already says there is no access
   const { ctx } = vendorProject
 
-  const objects = await getAllLayoutObjectsForProject(projectId, supabase)
-  const placed = new Map<string, number>()
-  for (const o of objects) placed.set(o.catalogItemId, (placed.get(o.catalogItemId) ?? 0) + 1)
-  const settingIds = new Set<string>()
-  for (const o of objects) {
-    if (o.isChairFor) continue
-    for (const line of o.tableSetting?.items ?? []) settingIds.add(line.catalogItemId)
-  }
-  const ids = [...new Set([...placed.keys(), ...settingIds])]
+  const [objects, shared] = await Promise.all([getAllLayoutObjectsForProject(projectId, supabase), loadSharedAreas(supabase, projectId)])
+  // Areas the planner ticked as sharing the same pieces count once, at their largest (same as the planner's summary).
+  const placed = placedNeed(placedByRoom(objects), shared)
+  const ids = usedItemIds(objects)
   const { data: items } = ids.length > 0 ? await supabase.from('catalog_items').select('*').in('id', ids) : { data: [] }
   const byId = new Map<string, DbCatalogItem>(((items ?? []) as DbCatalogItem[]).map((c) => [c.id, c]))
   const onTables = tableSettingDemand(objects, new Map([...byId].map(([id, c]) => [id, c.scope ?? null])))

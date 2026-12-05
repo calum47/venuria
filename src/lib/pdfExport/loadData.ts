@@ -3,6 +3,7 @@ import { projectTitle } from '@/lib/projectTitle'
 import { mapDbObject } from '@/lib/supabase/queries'
 import { getAllProjectZones } from '@/lib/supabase/queries'
 import { STOCK_TRACKED_CATEGORIES, tableSettingDemand } from '@/lib/tableSetting'
+import { loadSharedAreas, placedByRoom, placedNeed, usedItemIds as listUsedItemIds } from '@/lib/furnitureDemand'
 import type { DbCatalogItem, DbGuest, DbGuestFamily, DbLayoutObject, DbRoom } from '@/types/db'
 import { splitLabels } from '@/lib/diets'
 import { normalizePdfStyle } from './style'
@@ -61,14 +62,9 @@ export async function loadPdfExportData(supabase: SupabaseClient, projectId: str
   const objects = ((rawObjects ?? []) as DbLayoutObject[]).map((o) => ({ ...mapDbObject(o), roomId: o.room_id }))
 
   // ── Items: how many of each catalog item the project uses (placed + on the tables' settings) ──
-  const placedCounts = new Map<string, number>()
-  for (const o of objects) placedCounts.set(o.catalogItemId, (placedCounts.get(o.catalogItemId) ?? 0) + 1)
-  const settingItemIds = new Set<string>()
-  for (const o of objects) {
-    if (o.isChairFor) continue
-    for (const line of o.tableSetting?.items ?? []) settingItemIds.add(line.catalogItemId)
-  }
-  const usedItemIds = [...new Set([...placedCounts.keys(), ...settingItemIds])]
+  // Areas ticked as sharing the same pieces (Furniture summary) count once, at their largest.
+  const placedCounts = placedNeed(placedByRoom(objects), await loadSharedAreas(supabase, projectId))
+  const usedItemIds = listUsedItemIds(objects)
 
   let catalogItems: DbCatalogItem[] = []
   let rentalStockRows: { catalog_item_id: string; owner_id: string; quantity: number }[] = []
