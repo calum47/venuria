@@ -8,7 +8,7 @@ export default async function PlannerLayout({ children }: { children: React.Reac
   const ctx = await getPlannerContext(supabase)
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="theme-pro min-h-screen bg-gray-50 flex flex-col">
       {ctx && (
         <PlannerNav
           plannerName={ctx.planner.name}

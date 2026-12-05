@@ -34,6 +34,17 @@ const cormorant = localFont({
   ],
 });
 
+// Title serif for the Planner theme (globals.css .theme-pro).
+const playfair = localFont({
+  variable: "--font-playfair",
+  display: "swap",
+  src: [
+    { path: "./fonts/playfair-display-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/playfair-display-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/playfair-display-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Meta");
   return { title: "Venuria", description: t("description") };
@@ -48,7 +59,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} ${playfair.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider>

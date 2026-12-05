@@ -76,7 +76,8 @@
   --color-foreground: var(--foreground);
   /* Fallbacks keep the page readable if a web font fails to load. */
   --font-sans: var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: var(--font-cormorant, Georgia), Georgia, "Times New Roman", serif;
+  /* --font-display is set by a theme scope (see .theme-pro below); elsewhere the serif is Cormorant. */
+  --font-serif: var(--font-display, var(--font-cormorant, Georgia)), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono, ui-monospace), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -114,7 +115,7 @@ html[data-embedded='true'] main {
    the serif's small x-height so it does not look undersized next to the sans. */
 h1,
 h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display, var(--font-cormorant, Georgia)), Georgia, "Times New Roman", serif;
   font-size-adjust: 0.47;
   letter-spacing: -0.005em;
 }
@@ -139,6 +140,47 @@ input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
   accent-color: var(--color-brand-600);
+}
+
+/*
+ * Planner theme (Dec 2026): set by the class on the planner layout, so other roles keep the look above until
+ * they move over (add the class to another area's layout). Colours are unchanged; it changes two things:
+ *   - titles: Playfair Display instead of Cormorant
+ *   - shapes: smaller corners (cards 12px, controls 8px); pill-shaped buttons, inputs and badges become soft
+ *     rectangles. Round things without horizontal padding (avatars, dots, switches, progress bars) stay round.
+ */
+.theme-pro {
+  --font-display: var(--font-playfair, Georgia);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+}
+.theme-pro h1,
+.theme-pro h2,
+.theme-pro .font-serif {
+  font-size-adjust: none;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.theme-pro h1[class*="text-xs"],
+.theme-pro h1[class*="text-sm"],
+.theme-pro h1[class*="text-base"],
+.theme-pro h2[class*="text-xs"],
+.theme-pro h2[class*="text-sm"],
+.theme-pro h2[class*="text-base"] {
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.theme-pro [class*="rounded-full"]:is([class*="px-"], [class*=" p-0.5"], [class^="p-0.5"], [class*=" p-1 "]) {
+  border-radius: var(--radius-lg);
+}
+.theme-pro [class*="rounded-full"][class*="p-0.5"] > [class*="rounded-full"] {
+  border-radius: var(--radius-md);
+}
+.theme-pro span[class*="rounded-full"][class*="px-"] {
+  border-radius: var(--radius-md);
 }
 
 /* Side panels (task details) slide in from the right. */

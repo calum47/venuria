@@ -30,6 +30,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-planner-new-look',
+    date: '2026-12-05',
+    title: 'A fresher look',
+    roles: ['planner'],
+    items: ['Titles in your planner area use a new serif, and buttons, fields and cards have slimmer, less rounded corners.'],
+  },
+  {
     id: '2026-12-04-tour-retired',
     date: '2026-12-04',
     title: 'Guided tour retired',

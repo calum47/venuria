@@ -55,7 +55,10 @@ export default async function ProjectLayout({ children, params }: { children: Re
                 )}
               </div>
             )}
-            <Link href={`/planner/projects/${projectId}/furniture#export`} className="shrink-0 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:bg-brand-100">
+            <Link href={`/planner/projects/${projectId}/furniture#export`} className="inline-flex shrink-0 items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:bg-brand-100">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" />
+              </svg>
               {t('exportPdf')}
             </Link>
           </div>
