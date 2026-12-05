@@ -11,6 +11,14 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-timetable-notes-one-column': {
+    title: 'Cronograma: notas en la actividad, una sola columna',
+    items: [
+      'Al añadir a alguien en Personas de una actividad, se añade una línea con su nombre en las Notas, y al quitarlo se borra. Los nombres de los proveedores en las notas se resaltan con el color de cada proveedor.',
+      'Las notas se ven ahora dentro de la actividad en el cronograma.',
+      'Los proveedores ya no tienen una columna cada uno: todo va junto, al lado de la columna de Invitados de la boda.',
+    ],
+  },
   '2026-12-05-vendors-list-detail': {
     title: 'Proveedores: lista y ficha',
     items: ['La página de Proveedores es ahora una lista con los datos del proveedor elegido al lado, para recorrer la lista sin salir de la página. Un pequeño punto marca los proveedores que aún no tienen datos de contacto.'],

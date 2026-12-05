@@ -30,6 +30,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-timetable-notes-one-column',
+    date: '2026-12-05',
+    title: 'Timetable: notes on the activity, one column',
+    roles: ['planner'],
+    items: [
+      'Adding someone to an activity’s People adds a line with their name to its Notes, and taking them out removes it. Vendor names in the notes are highlighted in each vendor’s colour.',
+      'Notes now show inside the activity on the timetable.',
+      'Vendors no longer get a column each: everything sits together next to the Wedding guests column.',
+    ],
+  },
+  {
     id: '2026-12-05-vendors-list-detail',
     date: '2026-12-05',
     title: 'Vendors: list and details',

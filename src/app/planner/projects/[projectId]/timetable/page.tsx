@@ -31,7 +31,7 @@ export default async function TimetablePage({ params }: { params: Promise<Params
 
   const { data: project } = await supabase
     .from('projects')
-    .select('id, event_date, couple_names, timetable_lane_order, venues(name)')
+    .select('id, event_date, couple_names, venues(name)')
     .eq('id', projectId)
     .maybeSingle()
   if (!project) notFound()
@@ -72,7 +72,6 @@ export default async function TimetablePage({ params }: { params: Promise<Params
         <TimetableApp
           shifts={(shiftsRes.data ?? []) as DbTimetableShift[]}
           readOnly={access === 'view'}
-          laneOrder={(project.timetable_lane_order as string[] | null) ?? []}
           projectId={projectId}
           teamId={ctx.team.id}
           eventDate={project.event_date}

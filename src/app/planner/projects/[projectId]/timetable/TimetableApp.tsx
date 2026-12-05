@@ -20,7 +20,6 @@ import {
   updateDay,
   updateVendor,
   type VendorInput,
-  saveLaneOrder,
   saveParticipants,
 } from '@/lib/supabase/timetableQueries'
 import {
@@ -31,6 +30,7 @@ import {
   formatRange,
   instagramHandle,
   isTransportVendor,
+  highlightVendors,
   laneLayout,
   layoutColumns,
   participantRange,
@@ -41,6 +41,7 @@ import {
   resolveTimes,
   shiftBlock,
   snap,
+  syncNotesWithPeople,
   visibleRange,
 } from '@/lib/timetable'
 import { errMsg } from '@/lib/errMsg'
@@ -58,8 +59,6 @@ type Props = {
   categories?: DbTeamCategory[]
   /** Live changes (migration 071), shown only in read-only views. */
   shifts?: DbTimetableShift[]
-  /** Migration 074: vendor column order for this project (team vendor ids, left to right). */
-  laneOrder?: string[]
   /** Migration 084: people in activities. */
   initialParticipants?: DbTimetableParticipant[]
   /** Who can be added to an activity: the project's guests and the planner's own team. Vendors come from the team list. */
@@ -115,7 +114,7 @@ const btnPrimary = 'rounded-lg bg-brand-600 px-3 py-1.5 text-sm text-white hover
 type Editing = { kind: 'block'; id: string } | { kind: 'new'; start: number; end: number } | null
 type Drag = { id: string; mode: 'move' | 'resize'; delta: number }
 
-export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, categories = [], readOnly = false, shifts = [], laneOrder: initialLaneOrder = [], initialParticipants = [], guestOptions = [], teamOptions = [] }: Props) {
+export default function TimetableApp({ projectId, teamId, eventDate, initialDays, initialBlocks, initialVendors, categories = [], readOnly = false, shifts = [], initialParticipants = [], guestOptions = [], teamOptions = [] }: Props) {
   const tr = useTranslations('Timetable')
   const tip = useTranslations('Tips')
   const locale = useLocale() as Locale
@@ -147,32 +146,9 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
     return readOnly && dayShifts.length > 0 ? applyShifts(own, dayShifts) : own
   }, [blocks, day?.id, readOnly, shifts])
   const vendorById = useMemo(() => new Map(vendors.map((v) => [v.id, v])), [vendors])
-  // One column per kind: guests' items on the left, then each vendor, then blocks with no vendor.
-  // Vendor columns in the planner's chosen order (per project); vendors never placed follow in legend order.
-  const [laneOrder, setLaneOrder] = useState<string[]>(initialLaneOrder)
-  const vendorOrder = useMemo(() => {
-    const known = new Set(vendors.map((v) => v.id))
-    const placed = laneOrder.filter((id) => known.has(id))
-    return [...placed, ...vendors.map((v) => v.id).filter((id) => !placed.includes(id))]
-  }, [laneOrder, vendors])
-  const { lanes, placement } = useMemo(() => laneLayout(dayBlocks, vendorOrder), [dayBlocks, vendorOrder])
-  const [dragLane, setDragLane] = useState<string | null>(null)
-  /** Puts vendor `id` where `target` is (before it when moving left, after it when moving right) and saves the order. */
-  const moveLane = (id: string, target: string) => {
-    if (id === target || readOnly) return
-    const from = vendorOrder.indexOf(id)
-    const to = vendorOrder.indexOf(target)
-    if (from < 0 || to < 0) return
-    const next = vendorOrder.filter((x) => x !== id)
-    next.splice(next.indexOf(target) + (from < to ? 1 : 0), 0, id)
-    const before = laneOrder
-    setLaneOrder(next)
-    void saveLaneOrder(projectId, next).catch((e) => {
-      setLaneOrder(before)
-      setError(errMsg(e, tr('somethingWrong')))
-    })
-  }
-  const vendorLanes = lanes.filter((l) => l.kind === 'vendor')
+  // Two columns: guests' items on the left, everything else (every vendor, the team, no vendor) together.
+  const { lanes, placement } = useMemo(() => laneLayout(dayBlocks), [dayBlocks])
+  const vendorMarks = useMemo(() => vendors.map((v) => ({ name: v.name, colour: v.colour })), [vendors])
   // Each column's width follows how many items overlap in it at most (capped), so overlapping items stay readable.
   const laneWeights = useMemo(() => {
     const w = lanes.map(() => 1)
@@ -367,40 +343,17 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
             {lanes.length > 0 && (
               <div className="flex border-b border-gray-100" style={{ minWidth: 64 + totalWeight * LANE_MIN_PX }}>
                 <div className="w-16 shrink-0 border-r border-gray-100" />
-                {lanes.map((lane) => {
-                  const v = lane.vendorId ? vendorById.get(lane.vendorId) : undefined
-                  const movable = lane.kind === 'vendor' && !readOnly
-                  const i = vendorLanes.findIndex((l) => l.key === lane.key)
-                  const left = movable && i > 0 ? vendorLanes[i - 1].vendorId : null
-                  const right = movable && i < vendorLanes.length - 1 ? vendorLanes[i + 1].vendorId : null
-                  return (
-                    <div
-                      key={lane.key}
-                      style={{ flexGrow: laneWeights[lanes.indexOf(lane)] ?? 1, flexBasis: 0 }}
-                      draggable={movable}
-                      onDragStart={movable ? (e) => { setDragLane(lane.vendorId); e.dataTransfer.effectAllowed = 'move' } : undefined}
-                      onDragEnd={() => setDragLane(null)}
-                      onDragOver={movable && dragLane && dragLane !== lane.vendorId ? (e) => e.preventDefault() : undefined}
-                      onDrop={movable ? (e) => { e.preventDefault(); if (dragLane && lane.vendorId) moveLane(dragLane, lane.vendorId); setDragLane(null) } : undefined}
-                      title={movable ? tr('laneDragHelp') : undefined}
-                      className={`group flex min-w-0 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0 ${movable ? 'cursor-grab' : ''} ${dragLane && dragLane === lane.vendorId ? 'opacity-50' : ''} ${dragLane && movable && dragLane !== lane.vendorId ? 'bg-brand-50/60' : ''}`}
-                    >
-                      {lane.kind === 'guests' ? (
-                        <span className="rounded bg-brand-100 px-1 text-[10px] uppercase tracking-wide text-brand-800">{tr('guestsBadge')}</span>
-                      ) : (
-                        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: v?.colour ?? NO_VENDOR_COLOUR }} />
-                      )}
-                      <span className="min-w-0 flex-1 truncate">{lane.kind === 'guests' ? tr('guestsTick') : lane.kind === 'none' ? tr('noVendorLane') : v?.name ?? '—'}</span>
-                      {lane.kind === 'guests' && !readOnly && <InfoTip text={tip('timetableGuests')} />}
-                      {movable && (
-                        <span className="flex shrink-0 gap-0.5 opacity-60 group-hover:opacity-100">
-                          <button type="button" disabled={!left} onClick={() => left && moveLane(lane.vendorId!, left)} aria-label={tr('laneLeft', { name: v?.name ?? '' })} className="rounded px-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:invisible">‹</button>
-                          <button type="button" disabled={!right} onClick={() => right && moveLane(lane.vendorId!, right)} aria-label={tr('laneRight', { name: v?.name ?? '' })} className="rounded px-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:invisible">›</button>
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
+                {lanes.map((lane, i) => (
+                  <div
+                    key={lane.key}
+                    style={{ flexGrow: laneWeights[i] ?? 1, flexBasis: 0 }}
+                    className="flex min-w-0 items-center gap-1.5 border-r border-gray-100 px-2 py-1.5 text-xs font-medium text-gray-700 last:border-r-0"
+                  >
+                    {lane.kind === 'guests' && <span className="rounded bg-brand-100 px-1 text-[10px] uppercase tracking-wide text-brand-800">{tr('guestsBadge')}</span>}
+                    <span className="min-w-0 flex-1 truncate">{lane.kind === 'guests' ? tr('guestsTick') : tr('teamLane')}</span>
+                    {lane.kind === 'guests' && !readOnly && <InfoTip text={tip('timetableGuests')} />}
+                  </div>
+                ))}
               </div>
             )}
             <div className="flex" style={{ minWidth: Math.max(480, 64 + totalWeight * LANE_MIN_PX) }}>
@@ -434,10 +387,10 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                   const height = Math.max(MIN_BLOCK_PX, (t.end - t.start) * ppm)
                   // What fits: two lines, one line (time + title), or just the title.
                   const fit = height >= 40 ? 'two' : height >= 24 ? 'one' : 'tiny'
-                  const lane = lanes[layout.lane]
-                  // The vendor's own column already names it; show it only in the guests / no-vendor columns.
-                  const showVendor = !!v && lane?.kind !== 'vendor'
-                  const full = `${b.title} · ${formatRange(t.start, t.end)}${v ? ` · ${v.name}` : ''}`
+                  const showVendor = !!v
+                  const people = peopleByBlock.get(b.id) ?? []
+                  const inner = people.filter((x) => !x.full_activity && x.start_min !== null && x.end_min !== null)
+                  const full = `${b.title} · ${formatRange(t.start, t.end)}${v ? ` · ${v.name}` : ''}${b.notes ? `\n${b.notes}` : ''}`
                   const isDragging = drag?.id === b.id
                   return (
                     <div
@@ -464,12 +417,17 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                       }}
                     >
                       {fit === 'two' ? (
-                        <div className="px-2 py-1 text-xs leading-tight">
+                        <div className={`px-2 py-1 text-xs leading-tight ${inner.length > 0 ? 'mr-[60%]' : ''}`}>
                           <p className="flex items-center gap-1 truncate font-medium">
                             {b.is_transport && <BusIcon />}
                             <span className="truncate">{b.title}</span>
                           </p>
-                          <p className="truncate tabular-nums opacity-70">{formatRange(t.start, t.end)}{showVendor ? ` · ${v!.name}` : ''}{(peopleByBlock.get(b.id)?.length ?? 0) > 0 ? ` · ${tr('peopleCount', { count: peopleByBlock.get(b.id)!.length })}` : ''}</p>
+                          <p className="truncate tabular-nums opacity-70">{formatRange(t.start, t.end)}{showVendor ? ` · ${v!.name}` : ''}</p>
+                          {b.notes && height >= 56 && (
+                            <p className="mt-1 whitespace-pre-line break-words text-[11px] leading-snug opacity-90">
+                              <Marked text={b.notes} marks={vendorMarks} />
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <p className={`flex items-center gap-1 truncate px-2 leading-none ${fit === 'one' ? 'h-full text-xs' : 'h-full text-[10px]'}`}>
@@ -479,7 +437,7 @@ export default function TimetableApp({ projectId, teamId, eventDate, initialDays
                         </p>
                       )}
                       <InnerPeople
-                        people={(peopleByBlock.get(b.id) ?? []).filter((x) => !x.full_activity && x.start_min !== null && x.end_min !== null)}
+                        people={inner}
                         block={b}
                         shift={t.start - b.start_min}
                         top={t.start}
@@ -627,12 +585,18 @@ function BlockPanel(p: {
   const [nextDay, setNextDay] = useState((block?.start_min ?? p.initialStart ?? 0) >= 1440)
   const [vendorId, setVendorId] = useState(block?.vendor_id ?? '')
   const [person, setPerson] = useState(block?.person ?? '')
-  const [notes, setNotes] = useState(block?.notes ?? '')
+  // The notes keep a line per person of the activity ("Ana: …"); see syncNotesWithPeople.
+  const [notes, setNotes] = useState(() => syncNotesWithPeople(block?.notes ?? '', [], draftsFrom(p.people).map((d) => d.label)))
   const [forGuests, setForGuests] = useState(block?.guest_visible ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [people, setPeople] = useState<ParticipantDraft[]>(() => draftsFrom(p.people))
+  const [people, setPeopleRaw] = useState<ParticipantDraft[]>(() => draftsFrom(p.people))
+  const setPeople = (next: ParticipantDraft[]) => {
+    setNotes((n) => syncNotesWithPeople(n, people.map((d) => d.label), next.map((d) => d.label)))
+    setPeopleRaw(next)
+  }
+  const marks = useMemo(() => p.vendors.map((v) => ({ name: v.name, colour: v.colour })), [p.vendors])
   const options = useMemo<PersonOption[]>(
     () => [
       ...p.guestOptions.map((g) => ({ kind: 'guest' as const, id: g.id, label: g.name, role: g.couple_role ?? undefined })),
@@ -803,13 +767,13 @@ function BlockPanel(p: {
         <ParticipantsEditor people={people} setPeople={setPeople} options={options} blockStart={start} blockEnd={end} />
 
         <div>
-          <label className={fieldLabel} htmlFor="tb-person">{tr('personInCharge')}</label>
-          <input id="tb-person" value={person} onChange={(e) => setPerson(e.target.value)} maxLength={120} className={field} />
+          <label className={fieldLabel} htmlFor="tb-notes">{tr('notes')}</label>
+          <NotesField id="tb-notes" value={notes} onChange={setNotes} marks={marks} />
         </div>
 
         <div>
-          <label className={fieldLabel} htmlFor="tb-notes">{tr('notes')}</label>
-          <textarea id="tb-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} rows={3} className={field} />
+          <label className={fieldLabel} htmlFor="tb-person">{tr('personInCharge')}</label>
+          <input id="tb-person" value={person} onChange={(e) => setPerson(e.target.value)} maxLength={120} className={field} />
         </div>
 
         <button
@@ -1180,6 +1144,46 @@ function BusIcon() {
  * They sit in the right part of the card so the title stays readable; people who overlap share that width.
  * Pointer events pass through, so the activity can still be dragged and opened.
  */
+/** A vendor colour as a soft highlight behind dark text. */
+function markBg(colour: string): string {
+  return /^#[0-9a-f]{6}$/i.test(colour) ? `${colour}55` : '#e5e7eb'
+}
+
+/** Text with every vendor name on a background of that vendor's colour. */
+function Marked({ text, marks }: { text: string; marks: { name: string; colour: string }[] }) {
+  return (
+    <>
+      {highlightVendors(text, marks).map((seg, i) =>
+        seg.colour ? <mark key={i} className="rounded-sm text-inherit" style={{ background: markBg(seg.colour) }}>{seg.text}</mark> : <span key={i}>{seg.text}</span>,
+      )}
+    </>
+  )
+}
+
+/** The activity's notes: a plain textarea over a copy of its text in which vendor names are highlighted. */
+function NotesField({ id, value, onChange, marks }: { id: string; value: string; onChange: (v: string) => void; marks: { name: string; colour: string }[] }) {
+  const backRef = useRef<HTMLDivElement>(null)
+  const shared = 'w-full whitespace-pre-wrap break-words rounded-xl border px-3 py-2 text-sm leading-5'
+  return (
+    <div className="relative">
+      <div ref={backRef} aria-hidden className={`${shared} pointer-events-none absolute inset-0 overflow-hidden border-transparent text-transparent`}>
+        <Marked text={value} marks={marks} />
+        {/* Keeps a last empty line the same height as in the textarea. */}
+        {'\u200b'}
+      </div>
+      <textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onScroll={(e) => { if (backRef.current) backRef.current.scrollTop = e.currentTarget.scrollTop }}
+        maxLength={1000}
+        rows={Math.min(8, Math.max(3, value.split('\n').length))}
+        className={`${shared} relative block resize-y border-gray-300 bg-transparent text-gray-900 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100`}
+      />
+    </div>
+  )
+}
+
 function InnerPeople({ people, block, shift, top, ppm, vendorById }: { people: DbTimetableParticipant[]; block: DbTimetableBlock; shift: number; top: number; ppm: number; vendorById: Map<string, DbTeamVendor> }) {
   if (people.length === 0) return null
   const items = people.map((p) => {

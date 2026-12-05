@@ -137,25 +137,19 @@ export function layoutColumns<B extends BlockLike>(blocks: B[], pinned: (b: B) =
   return out
 }
 
-export type Lane = { key: string; kind: 'guests' | 'vendor' | 'none'; vendorId: string | null }
+export type Lane = { key: 'guests' | 'all'; kind: 'guests' | 'all' }
 export type LanePlacement = { lane: number; col: number; cols: number }
 
 /**
- * One column ("lane") per kind of block for a day: first the items guests see, then one per vendor (in `vendorOrder`),
- * then blocks with no vendor. Only lanes that have blocks are returned. Blocks that overlap inside a lane sit side by side
- * within it. A guest item belongs to the guests' lane whatever its vendor.
+ * Two columns ("lanes") for a day: the items guests see, then everything else (every vendor, the team, no vendor) together.
+ * Only lanes that have blocks are returned. Blocks that overlap inside a lane sit side by side within it.
  */
-export function laneLayout<B extends BlockLike & { vendor_id: string | null; guest_visible?: boolean }>(
-  blocks: B[],
-  vendorOrder: string[],
-): { lanes: Lane[]; placement: Map<string, LanePlacement> } {
-  const keyOf = (b: B) => (b.guest_visible ? 'guests' : b.vendor_id ? `v:${b.vendor_id}` : 'none')
+export function laneLayout<B extends BlockLike & { guest_visible?: boolean }>(blocks: B[]): { lanes: Lane[]; placement: Map<string, LanePlacement> } {
+  const keyOf = (b: B): Lane['key'] => (b.guest_visible ? 'guests' : 'all')
   const present = new Set(blocks.map(keyOf))
   const lanes: Lane[] = []
-  if (present.has('guests')) lanes.push({ key: 'guests', kind: 'guests', vendorId: null })
-  const vendorIds = [...vendorOrder, ...blocks.map((b) => b.vendor_id).filter((v): v is string => !!v && !vendorOrder.includes(v))]
-  for (const id of [...new Set(vendorIds)]) if (present.has(`v:${id}`)) lanes.push({ key: `v:${id}`, kind: 'vendor', vendorId: id })
-  if (present.has('none')) lanes.push({ key: 'none', kind: 'none', vendorId: null })
+  if (present.has('guests')) lanes.push({ key: 'guests', kind: 'guests' })
+  if (present.has('all')) lanes.push({ key: 'all', kind: 'all' })
 
   const placement = new Map<string, LanePlacement>()
   lanes.forEach((lane, i) => {
@@ -163,6 +157,58 @@ export function laneLayout<B extends BlockLike & { vendor_id: string | null; gue
     for (const [id, c] of cols) placement.set(id, { lane: i, col: c.col, cols: c.cols })
   })
   return { lanes, placement }
+}
+
+// ── Notes: one line per person, vendor names highlighted ───────────────────
+
+/** Lines of `notes` that belong to `label` ("Ana: hair at 10", or just "Ana"). */
+function isPersonLine(line: string, label: string): boolean {
+  const l = line.trim().toLowerCase()
+  const n = label.trim().toLowerCase()
+  return n !== '' && (l === n || l.startsWith(`${n}:`))
+}
+
+/**
+ * Keeps the notes in step with the activity's people: a person without a line gets "Name: " added at the end,
+ * and the line of someone taken out is removed. Other lines are left as they are.
+ */
+export function syncNotesWithPeople(notes: string, before: string[], after: string[]): string {
+  const removed = before.filter((b) => !after.some((a) => a.trim().toLowerCase() === b.trim().toLowerCase()))
+  let lines = notes === '' ? [] : notes.split('\n')
+  if (removed.length > 0) lines = lines.filter((line) => !removed.some((r) => isPersonLine(line, r)))
+  for (const name of after) {
+    if (!lines.some((line) => isPersonLine(line, name))) {
+      // Fill an empty last line rather than leave a gap.
+      if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines[lines.length - 1] = `${name}: `
+      else lines.push(`${name}: `)
+    }
+  }
+  return lines.join('\n')
+}
+
+export type NoteSegment = { text: string; colour: string | null }
+
+/** Splits text into plain parts and vendor names (any letter case, longest name first), each name with its vendor's colour. */
+export function highlightVendors(text: string, vendors: { name: string; colour: string }[]): NoteSegment[] {
+  const named = vendors.filter((v) => v.name.trim().length >= 2).sort((a, b) => b.name.length - a.name.length)
+  if (named.length === 0 || text === '') return text === '' ? [] : [{ text, colour: null }]
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(named.map((v) => escape(v.name.trim())).join('|'), 'gi')
+  const colourOf = new Map(named.map((v) => [v.name.trim().toLowerCase(), v.colour]))
+  const out: NoteSegment[] = []
+  let last = 0
+  for (const m of text.matchAll(re)) {
+    const i = m.index ?? 0
+    // Whole words only: "Ana" should not light up inside "Anabel".
+    const before = text[i - 1]
+    const after = text[i + m[0].length]
+    if ((before && /[\p{L}\p{N}]/u.test(before)) || (after && /[\p{L}\p{N}]/u.test(after))) continue
+    if (i > last) out.push({ text: text.slice(last, i), colour: null })
+    out.push({ text: m[0], colour: colourOf.get(m[0].toLowerCase()) ?? null })
+    last = i + m[0].length
+  }
+  if (last < text.length) out.push({ text: text.slice(last), colour: null })
+  return out
 }
 
 /** Hour range the calendar shows: 08:00–24:00 by default, widened to fit every block. */

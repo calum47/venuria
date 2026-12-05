@@ -1582,10 +1582,6 @@
     "guestOverlap": "«{a}» se solaparía con «{b}» ({range}), que los invitados también ven. Los elementos que ven los invitados no pueden solaparse.",
     "editDayNamed": "Editar «{day}»",
     "setDayDate": "Poner fecha a «{day}»",
-    "noVendorLane": "Sin proveedor",
-    "laneDragHelp": "Arrastra para reordenar las columnas, o usa las flechas. Se guarda para este proyecto.",
-    "laneLeft": "Mover {name} a la izquierda",
-    "laneRight": "Mover {name} a la derecha",
     "vendorCategory": "Categoría",
     "vendorNoCategory": "Sin categoría",
     "zoom": "Zoom",
@@ -1602,7 +1598,8 @@
     "customColour": "Otro color",
     "contactSection": "Contacto",
     "printFor": "Para: {vendors}",
-    "printItems": "{count, plural, one {# momento} other {# momentos}}"
+    "printItems": "{count, plural, one {# momento} other {# momentos}}",
+    "teamLane": "Equipo y proveedores"
   },
   "Editor": {
     "loadingProject": "Cargando proyecto…",

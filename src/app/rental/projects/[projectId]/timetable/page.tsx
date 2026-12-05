@@ -40,7 +40,6 @@ export default async function VendorTimetablePage({ params }: { params: Promise<
           <TimetableApp
             shifts={(shiftsRes.data ?? []) as DbTimetableShift[]}
             readOnly
-            laneOrder={project.laneOrder}
             projectId={projectId}
             teamId=""
             eventDate={project.event_date}

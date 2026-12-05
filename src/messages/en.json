@@ -1582,10 +1582,6 @@
     "guestOverlap": "\"{a}\" would overlap \"{b}\" ({range}), which guests also see. Items guests see cannot overlap.",
     "editDayNamed": "Edit \"{day}\"",
     "setDayDate": "Set a date for \"{day}\"",
-    "noVendorLane": "No vendor",
-    "laneDragHelp": "Drag to reorder the columns, or use the arrows. Saved for this project.",
-    "laneLeft": "Move {name} left",
-    "laneRight": "Move {name} right",
     "vendorCategory": "Category",
     "vendorNoCategory": "No category",
     "zoom": "Zoom",
@@ -1602,7 +1598,8 @@
     "customColour": "Other colour",
     "contactSection": "Contact",
     "printFor": "For: {vendors}",
-    "printItems": "{count, plural, one {# item} other {# items}}"
+    "printItems": "{count, plural, one {# item} other {# items}}",
+    "teamLane": "Team & vendors"
   },
   "Editor": {
     "loadingProject": "Loading project…",
