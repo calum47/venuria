@@ -644,7 +644,7 @@ export type DbProjectRoomSetting = {
   updated_at: string
 }
 
-/** Which venue area is used for what on a project (migrations 096, 104: cocktail). room_id null = left blank on purpose. */
+/** Which venue area is used for what on a project (migrations 096, 105: cocktail). room_id null = left blank on purpose. */
 export type DbProjectAreaUse = {
   project_id: string
   use: 'ceremony' | 'cocktail' | 'dinner' | 'lunch' | 'welcome'

@@ -1,5 +1,5 @@
 /**
- * What each venue area is used for on a project (migrations 096, 104): Ceremony, Cocktail, Dinner, Lunch, Welcome.
+ * What each venue area is used for on a project (migrations 096, 105): Ceremony, Cocktail, Dinner, Lunch, Welcome.
  * The planner assigns them on the first visit to the Plan Editor; any may be left blank. One use per area.
  */
 import type { CapacityMode } from '@/lib/capacity'
