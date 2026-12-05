@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-floor-plan-toolbar': {
+    title: 'Barra del plano más limpia',
+    items: [
+      'La barra superior del plano ya no repite el menú ni la vuelta al proyecto: usa la barra de la izquierda, como en el resto de páginas del proyecto.',
+      'En una tablet o una pantalla más pequeña, las herramientas se muestran como iconos (deja el puntero encima para ver su nombre) y las áreas se desplazan de lado, así que nada se solapa.',
+    ],
+  },
   '2026-12-05-planner-new-look': {
     title: 'Un aspecto renovado',
     items: ['Los títulos de tu área de Planner usan una nueva serif, y los botones, campos y tarjetas tienen esquinas más finas y menos redondeadas.'],

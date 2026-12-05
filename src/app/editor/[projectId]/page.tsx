@@ -19,7 +19,6 @@ import AutoArrangeModal from '@/components/canvas/AutoArrangeModal'
 import TableSettingModal from '@/components/canvas/TableSettingModal'
 import ProjectActivityModal from '@/components/changelog/ProjectActivityModal'
 import ZonePanel from '@/components/zones/ZonePanel'
-import EditorNavMenu from '@/components/nav/EditorNavMenu'
 import ProjectSidebar from '@/components/project/ProjectSidebar'
 import { useZoneStore } from '@/stores/zoneStore'
 
@@ -50,8 +49,11 @@ import { getTableSettingCatalogItems, listTemplates } from '@/lib/supabase/table
 // ─── Editor page ──────────────────────────────────────────────────────────────
 
 const toolBtn =
-  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-30'
-const modeBtn = 'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-30'
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-30'
+const modeBtn = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium transition-colors disabled:opacity-30'
+/** Tool labels show only where the toolbar has room; below that the button is its icon (label in the tooltip). */
+const wideLabel = 'hidden 2xl:inline'
+const modeLabel = 'hidden xl:inline'
 
 function Divider() {
   return <span aria-hidden className="h-5 w-px flex-shrink-0 bg-gray-200" />
@@ -59,7 +61,6 @@ function Divider() {
 
 export default function EditorPage() {
   const te = useTranslations('Editor')
-  const tn = useTranslations('ProjectNav')
   const ta = useTranslations('AreaPicker')
   const locale = useLocale() as Locale
   const params = useParams()
@@ -478,29 +479,24 @@ export default function EditorPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
 
-        {/* Toolbar: navigation | rooms + capacity | tools (right) */}
-        <div className="flex-shrink-0 h-12 bg-white border-b border-gray-200 flex items-center px-4 gap-3">
-          {vendorMode ? (
-            <Link href={`/rental/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          ) : (<>
-          <EditorNavMenu />
-          <Link href={`/planner/projects/${projectId}`} className="text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          <Link href={`/planner/projects/${projectId}/furniture`} className={toolBtn}>
-            <ToolIcon name="summary" />{tn('furniture')}
-          </Link>
-          </>)}
-          {viewOnly && (
-            <span className="rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800" title={te('viewOnlyHint')}>{te('viewOnly')}</span>
+        {/* Toolbar: areas + capacity | tools (right). Planners move between sections with the rail on the left;
+            vendors have no rail, so they keep a link back to their project page. */}
+        <div className="flex-shrink-0 h-12 bg-white border-b border-gray-200 flex items-center px-3 gap-2 lg:px-4 lg:gap-3 whitespace-nowrap">
+          {vendorMode && (
+            <Link href={`/rental/projects/${projectId}`} className="shrink-0 text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
           )}
-          <Divider />
-          {/* Room tabs */}
-          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5">
+          {viewOnly && (
+            <span className="shrink-0 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800" title={te('viewOnlyHint')}>{te('viewOnly')}</span>
+          )}
+          {(vendorMode || viewOnly) && <Divider />}
+          {/* Room tabs: scroll sideways when there are more areas than room */}
+          <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-gray-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {rooms.map((room) => (
               <button
                 key={room.id}
                 onClick={() => handleRoomSwitch(room.id)}
                 disabled={isSwitchingRoom}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-50 ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-50 ${
                   room.id === currentRoomId
                     ? 'bg-brand-600 text-white'
                     : 'text-gray-600 hover:bg-white'
@@ -523,7 +519,7 @@ export default function EditorPage() {
           )}
 
           {/* Area capacity: seated / standing choice, load vs the venue's limit, over-the-limit warning */}
-          <fieldset disabled={viewOnly} className="m-0 min-w-0 border-0 p-0">
+          <fieldset disabled={viewOnly} className="m-0 shrink-0 border-0 p-0">
           <RoomCapacity
             projectId={projectId}
             room={currentRoom}
@@ -534,23 +530,26 @@ export default function EditorPage() {
           </fieldset>
 
           {/* Tools */}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {!viewOnly && (
               <button
                 onClick={() => setShowAutoArrange(true)}
                 disabled={!currentRoom || isGuestMode}
                 className={toolBtn}
+                title={te('autoArrange')}
+                aria-label={te('autoArrange')}
               >
-                <ToolIcon name="arrange" />{te('autoArrange')}
+                <ToolIcon name="arrange" /><span className={wideLabel}>{te('autoArrange')}</span>
               </button>
             )}
             <button
               onClick={() => exportJpgRef.current?.().catch((err) => console.error('JPG export failed:', err))}
               disabled={!currentRoom}
               title={te('exportJpgHint')}
+              aria-label={te('exportJpg')}
               className={toolBtn}
             >
-              <ToolIcon name="export" />{te('exportJpg')}
+              <ToolIcon name="export" /><span className={wideLabel}>{te('exportJpg')}</span>
             </button>
 
             {!viewOnly && (<>
@@ -558,35 +557,39 @@ export default function EditorPage() {
             {/* Seating plan toggle (seat guests at tables) */}
             <button
               onClick={() => { if (!isGuestMode) setZoneMode(false); setGuestMode(!isGuestMode) }}
+              title={te('seatingPlan')}
+              aria-label={te('seatingPlan')}
               className={`${modeBtn} ${
                 isGuestMode
                   ? 'bg-amber-500 text-white hover:bg-amber-600'
                   : 'text-gray-600 hover:bg-gray-100 border border-gray-200'
               }`}
             >
-              <ToolIcon name="seating" />{te('seatingPlan')}
+              <ToolIcon name="seating" /><span className={modeLabel}>{te('seatingPlan')}</span>
             </button>
 
             {/* Zone mode toggle */}
             <button
               onClick={toggleZoneMode}
               disabled={!currentRoom}
+              title={zoneMode ? te('zonesOn') : te('zones')}
+              aria-label={zoneMode ? te('zonesOn') : te('zones')}
               className={`${modeBtn} ${
                 zoneMode
                   ? 'bg-indigo-500 text-white hover:bg-indigo-600'
                   : 'text-gray-600 hover:bg-gray-100 border border-gray-200'
               }`}
             >
-              <ToolIcon name="zones" />{zoneMode ? te('zonesOn') : te('zones')}
+              <ToolIcon name="zones" /><span className={modeLabel}>{zoneMode ? te('zonesOn') : te('zones')}</span>
             </button>
             </>)}
           </div>
 
           {/* Pan/zoom hint (the zoom level itself is shown by the control on the canvas) */}
-          {zoom === 1 && <span className="hidden xl:inline text-xs text-gray-400">{te('zoomHint')}</span>}
+          {zoom === 1 && <span className="hidden 3xl:inline text-xs text-gray-400">{te('zoomHint')}</span>}
 
           {/* Save status */}
-          <div className="text-xs text-gray-400">
+          <div className="shrink-0 text-xs text-gray-400">
             {isSwitchingRoom && te('switchingRoom')}
             {!isSwitchingRoom && isSaving && te('saving')}
             {!isSwitchingRoom && !isSaving && lastSaved && te('saved', { time: lastSaved.toLocaleTimeString(INTL_TAG[locale]) })}

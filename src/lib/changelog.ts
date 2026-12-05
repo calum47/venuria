@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-floor-plan-toolbar',
+    date: '2026-12-05',
+    title: 'A tidier floor plan bar',
+    roles: ['planner'],
+    items: [
+      'The floor plan\'s top bar no longer repeats the menu and the way back to the project: use the bar on the left, as on every other project page.',
+      'On a tablet or a smaller screen the tools show as icons (hold the pointer over one to see its name) and the areas scroll sideways, so nothing overlaps.',
+    ],
+  },
+  {
     id: '2026-12-05-planner-new-look',
     date: '2026-12-05',
     title: 'A fresher look',

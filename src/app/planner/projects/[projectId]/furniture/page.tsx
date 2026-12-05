@@ -1,10 +1,8 @@
 import SourcingCell, { type SourceOption } from './SourcingCell'
-import { projectTitle } from '@/lib/projectTitle'
 import { createClient } from '@/lib/supabase/server'
 import { getAllLayoutObjectsForProject, getAllProjectZones } from '@/lib/supabase/queries'
 import { zoneAreaM2 } from '@/lib/zones'
 import type { ProjectZone } from '@/types'
-import Link from 'next/link'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import ProjectOrders from '../ProjectOrders'
 import type { DbStockOrder } from '@/types/db'
@@ -50,7 +48,6 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
   }
 
   const venueName = (project.venues as unknown as { name: string } | null)?.name ?? tpdf('unknownVenue')
-  const title = projectTitle(project.couple_names, venueName)
 
   const [layoutObjects, { data: venueStockRows }, { data: rentalCompanies }, zones, { data: roomRows }] = await Promise.all([
     getAllLayoutObjectsForProject(projectId, supabase),
@@ -81,7 +78,7 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
 
   if (usedItemIds.length === 0) {
     return (
-      <SummaryShell projectId={projectId} title={title}>
+      <SummaryShell projectId={projectId}>
         {exportData && <div id="export" className="scroll-mt-4"><ExportPanel data={exportData} /></div>}
         <p className="text-sm text-gray-400">{t('nothingPlaced')}</p>
         {zoneLegend}
@@ -157,7 +154,7 @@ export default async function ProjectSummaryPage({ params }: { params: Promise<P
   const totalShortfallItems = rows.filter((r) => r.shortfall > 0).length
 
   return (
-    <SummaryShell projectId={projectId} title={title}>
+    <SummaryShell projectId={projectId}>
       {exportData && <div id="export" className="scroll-mt-4"><ExportPanel data={exportData} /></div>}
       {totalShortfallItems > 0 && (
         <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
@@ -239,24 +236,18 @@ function ZoneLegend({ zones, roomNameById }: { zones: ProjectZone[]; roomNameByI
 
 function SummaryShell({
   projectId,
-  title,
   children,
 }: {
   projectId: string
-  title: string
   children: React.ReactNode
 }) {
   const t = useTranslations('Summary')
   const tn = useTranslations('ProjectNav')
-  const tab = (on: boolean) => `-mb-px border-b-2 px-3 py-2.5 text-sm ${on ? 'border-brand-600 font-medium text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-900'}`
   return (
     <main className="px-4 sm:px-6 py-6">
       <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto">
-        <nav className="mb-4 flex gap-1 border-b border-gray-200" aria-label={tn('floorPlan')}>
-          <Link href={`/editor/${projectId}`} className={tab(false)}>{tn('floorPlan')}</Link>
-          <span aria-current="page" className={tab(true)}>{tn('furniture')}</span>
-        </nav>
-        <h1 className="sr-only">{t('title', { title })}</h1>
+        {/* Floor plan and Furniture are both in the project sidebar, so no tabs here. */}
+        <h1 className="mb-2 text-3xl font-semibold tracking-tight text-gray-900">{tn('furniture')}</h1>
         <p className="mb-5 max-w-3xl text-sm text-gray-500">{t('intro')}</p>
         {children}
         <OrdersSection projectId={projectId} />
