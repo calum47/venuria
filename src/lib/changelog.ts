@@ -44,6 +44,9 @@ export const CHANGELOG: ChangelogEntry[] = [
       'A Sweetheart Table now comes with its two chairs straight away.',
       'Chairs now turn with their table, also after you switch chair sides, and a table pushed against a wall keeps its chairs out of it.',
       'New Cocktail option when you choose what each area is used for.',
+    ],
+  },
+  {
     id: '2026-12-05-vendor-links',
     date: '2026-12-05',
     title: 'Vendor links and Payments',

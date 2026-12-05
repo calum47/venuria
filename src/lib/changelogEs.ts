@@ -23,6 +23,8 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
       'La Sweetheart Table trae ya sus dos sillas.',
       'Las sillas giran con su mesa, también después de cambiar los lados con sillas, y una mesa pegada a la pared ya no mete sus sillas en ella.',
       'Nueva opción Cóctel al elegir para qué se usa cada área.',
+    ],
+  },
   '2026-12-05-vendor-links': {
     title: 'Enlaces de proveedores y Pagos',
     items: [
