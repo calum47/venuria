@@ -20,8 +20,8 @@ import { roleState } from '@/lib/gettingStarted'
 const HOME_LIMIT = 5
 
 /**
- * Home: the 12-month wedding line on top, then "Needs attention" and the next payments side by side (5 each, "See more"
- * opens the full list), then the projects, which are the only part the assignee filter narrows. One overview load; RLS decides what each planner gets.
+ * Home: the 12-month wedding line on top; below it the projects on the left (by wedding date; the only part the assignee
+ * filter narrows) and, on the right, "Needs attention" above the next payments (5 each, "See more" opens the full list). One overview load; RLS decides what each planner gets.
  */
 export default async function PlannerHomePage({ searchParams }: { searchParams: Promise<{ assignee?: string | string[] }> }) {
   const tx = await getTranslations('Planner')
@@ -87,68 +87,71 @@ export default async function PlannerHomePage({ searchParams }: { searchParams: 
           />
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <NeedsAttention
-            title={to('attentionTitle')}
-            items={attention.slice(0, HOME_LIMIT)}
-            total={attention.length}
-            empty={to('attentionEmpty')}
-            tip={<InfoTip text={tip('homeAttention')} />}
-            footer={attention.length > HOME_LIMIT ? { href: '/planner/attention', label: to('seeAllCount', { count: attention.length }) } : undefined}
-          />
-          <section>
-            <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
-              <span>{to('upcomingPayments')} {unpaid.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{unpaid.length}</span>}</span>
-              <InfoTip text={tip('homePayments')} />
-            </h2>
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-              {nextPayments.length === 0 ? (
-                <p className="px-4 py-4 text-sm text-gray-400">{to('noPaymentsDue')}</p>
-              ) : (
-                <ul className="divide-y divide-gray-100">
-                  {nextPayments.map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/planner/projects/${p.projectId}/payments`} className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-gray-50">
-                        <span className="w-12 shrink-0 pt-0.5 text-xs text-gray-500">{dayMonth.format(new Date(`${p.due_date}T12:00:00`))}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-gray-900">{p.vendor}</span>
-                          <span className="block truncate text-xs text-gray-400">{p.projectTitle} · {p.label}</span>
-                        </span>
-                        <span className={`shrink-0 tabular-nums ${paymentStatus(p, o.today).kind === 'overdue' ? 'text-red-700' : 'text-gray-700'}`}>{money(p.amount)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+        {/* Weddings on the left, by wedding date; what needs doing (attention, then payments) on the right. */}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section id="new-project" className="scroll-mt-4 space-y-3">
+            <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0 && o.team.length === 0}>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h2 className="font-serif text-2xl font-semibold text-gray-900">{tx('projectsTitle')}</h2>
+                {o.canAssign && <AssigneeFilter teammates={o.teammates} value={o.assigneeFilter} meId={ctx.planner.id} basePath="/planner" />}
+              </div>
+            </NewProjectForm>
+            <div className="space-y-5">
+              <div>
+                {o.team.length > 0 && <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{tx('mine')} <span className="text-gray-400">{o.mine.length}</span></h3>}
+                {o.mine.length === 0 ? (
+                  <p className="rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-400 shadow-sm">{tx('noProjectsYet')}</p>
+                ) : (
+                  <ul className="space-y-3">{o.mine.map((r) => row(r, 'card'))}</ul>
+                )}
+              </div>
+              {o.team.length > 0 && (
+                <div>
+                  <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{tx('teamProjects')} <span className="text-gray-400">{o.team.length}</span></h3>
+                  <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">{o.team.map((r) => row(r, 'row'))}</ul>
+                </div>
               )}
-              <Link href="/planner/payments" className="block border-t border-gray-100 px-4 py-2.5 text-xs text-brand-700 hover:bg-gray-50">{to('seeMore')}</Link>
             </div>
           </section>
-        </div>
-
-        <section id="new-project" className="scroll-mt-4 space-y-3">
-          <NewProjectForm venues={o.venues} defaultOpen={o.mine.length === 0 && o.team.length === 0}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <h2 className="font-serif text-2xl font-semibold text-gray-900">{tx('projectsTitle')}</h2>
-              {o.canAssign && <AssigneeFilter teammates={o.teammates} value={o.assigneeFilter} meId={ctx.planner.id} basePath="/planner" />}
-            </div>
-          </NewProjectForm>
-          <div className="space-y-5">
-            <div>
-              {o.team.length > 0 && <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{tx('mine')} <span className="text-gray-400">{o.mine.length}</span></h3>}
-              {o.mine.length === 0 ? (
-                <p className="rounded-2xl border border-gray-200 bg-white px-5 py-4 text-sm text-gray-400 shadow-sm">{tx('noProjectsYet')}</p>
-              ) : (
-                <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">{o.mine.map((r) => row(r, 'card'))}</ul>
-              )}
-            </div>
-            {o.team.length > 0 && (
-              <div>
-                <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">{tx('teamProjects')} <span className="text-gray-400">{o.team.length}</span></h3>
-                <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">{o.team.map((r) => row(r, 'row'))}</ul>
+          {/* On a phone (one column) attention and payments stay above the projects, as before. */}
+          <div className="order-first space-y-6 lg:order-none">
+            <NeedsAttention
+              title={to('attentionTitle')}
+              items={attention.slice(0, HOME_LIMIT)}
+              total={attention.length}
+              empty={to('attentionEmpty')}
+              tip={<InfoTip text={tip('homeAttention')} />}
+              footer={attention.length > HOME_LIMIT ? { href: '/planner/attention', label: to('seeAllCount', { count: attention.length }) } : undefined}
+            />
+            <section>
+              <h2 className="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-gray-900">
+                <span>{to('upcomingPayments')} {unpaid.length > 0 && <span className="font-sans text-sm font-normal text-gray-400">{unpaid.length}</span>}</span>
+                <InfoTip text={tip('homePayments')} />
+              </h2>
+              <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+                {nextPayments.length === 0 ? (
+                  <p className="px-4 py-4 text-sm text-gray-400">{to('noPaymentsDue')}</p>
+                ) : (
+                  <ul className="divide-y divide-gray-100">
+                    {nextPayments.map((p) => (
+                      <li key={p.id}>
+                        <Link href={`/planner/projects/${p.projectId}/payments`} className="flex items-start gap-3 px-4 py-2.5 text-sm hover:bg-gray-50">
+                          <span className="w-12 shrink-0 pt-0.5 text-xs text-gray-500">{dayMonth.format(new Date(`${p.due_date}T12:00:00`))}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-gray-900">{p.vendor}</span>
+                            <span className="block truncate text-xs text-gray-400">{p.projectTitle} · {p.label}</span>
+                          </span>
+                          <span className={`shrink-0 tabular-nums ${paymentStatus(p, o.today).kind === 'overdue' ? 'text-red-700' : 'text-gray-700'}`}>{money(p.amount)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Link href="/planner/payments" className="block border-t border-gray-100 px-4 py-2.5 text-xs text-brand-700 hover:bg-gray-50">{to('seeMore')}</Link>
               </div>
-            )}
+            </section>
           </div>
-        </section>
+        </div>
       </div>
     </main>
   )

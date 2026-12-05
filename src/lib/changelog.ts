@@ -30,6 +30,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-home-two-columns',
+    date: '2026-12-05',
+    title: 'Home in two columns',
+    roles: ['planner'],
+    items: ['Home now lists your weddings on the left, by wedding date, with Needs attention and Upcoming payments on the right.'],
+  },
+  {
     id: '2026-12-05-vendor-project-sidebar',
     date: '2026-12-05',
     title: 'A sidebar on each project',
