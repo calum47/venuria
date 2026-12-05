@@ -1937,7 +1937,9 @@
     "notCoveredYet": "Sin cubrir todavía: {count}",
     "reusedIn": "Se reutilizan entre:",
     "reusedHint": "Marca las áreas que usan las mismas piezas, llevadas de una a otra. Cuentan una sola vez, por la mayor.",
-    "reuseFailed": "No se ha podido guardar."
+    "reuseFailed": "No se ha podido guardar.",
+    "reusedBoth": "Las mismas piezas en ambas áreas",
+    "reusedTickAnother": "Marca al menos otra área"
   },
   "ExportStyle": {
     "loadProjectFailed": "No se ha podido cargar este proyecto para la vista previa.",

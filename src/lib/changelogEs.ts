@@ -30,7 +30,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
   '2026-12-05-shared-chairs-between-areas': {
     title: 'Mobiliario: sillas reutilizadas entre áreas',
     items: [
-      'En la página de Mobiliario, un elemento colocado en más de un área muestra cada área con una casilla. Marca las áreas que usan las mismas piezas, como las sillas de la ceremonia que se llevan a la cena: cuentan una sola vez, por la mayor, así los totales y el PDF no salen duplicados.',
+      'En la página de Mobiliario, un elemento colocado en dos áreas tiene la casilla «Las mismas piezas en ambas áreas» (con tres o más, marca las áreas que comparten). Úsala para las sillas de la ceremonia que se llevan a la cena: cuentan una sola vez, por la mayor, así los totales y el PDF no salen duplicados.',
       'El botón Sillas de ceremonia ahora solo aparece en el área elegida para la Ceremonia.',
     ],
   },

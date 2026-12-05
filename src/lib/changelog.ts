@@ -57,7 +57,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Furniture: chairs reused between areas',
     roles: ['planner'],
     items: [
-      'On the Furniture page, an item placed in more than one area shows each area with a tick box. Tick the areas that use the same pieces, like Ceremony chairs carried to Dinner: they count once, at the largest, so the totals and the PDF are not doubled.',
+      'On the Furniture page, an item placed in two areas has a "Same pieces in both areas" tick (with three or more, tick the areas that share). Use it for Ceremony chairs carried to Dinner: they count once, at the largest, so the totals and the PDF are not doubled.',
       'The Ceremony chairs button now shows only in the area chosen for the Ceremony.',
     ],
   },

@@ -1937,7 +1937,9 @@
     "notCoveredYet": "Not covered yet: {count}",
     "reusedIn": "Reused between:",
     "reusedHint": "Tick the areas that use the same pieces, moved from one to the next. They count once, at the largest.",
-    "reuseFailed": "Couldn't save. Try again."
+    "reuseFailed": "Couldn't save. Try again.",
+    "reusedBoth": "Same pieces in both areas",
+    "reusedTickAnother": "Tick at least one more area"
   },
   "ExportStyle": {
     "loadProjectFailed": "Could not load this project for the preview.",
