@@ -1,7 +1,26 @@
 /** Small outline icons for the editor toolbar (16px, stroke = currentColor), same style as the hub icons. */
-export type ToolIconName = 'summary' | 'arrange' | 'export' | 'seating' | 'zones' | 'indoor' | 'outdoor'
+export type ToolIconName = 'summary' | 'arrange' | 'export' | 'seating' | 'zones' | 'indoor' | 'outdoor' | 'undo' | 'redo' | 'ceremony'
 
 const PATHS: Record<ToolIconName, React.ReactNode> = {
+  undo: (
+    <>
+      <path d="M9 7L4 12l5 5" />
+      <path d="M4 12h11a5 5 0 010 10h-3" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M15 7l5 5-5 5" />
+      <path d="M20 12H9a5 5 0 000 10h3" />
+    </>
+  ),
+  ceremony: (
+    <>
+      <path d="M4 14a8 8 0 0116 0" />
+      <path d="M7 19a5 5 0 0110 0" />
+      <circle cx="12" cy="5" r="1.5" />
+    </>
+  ),
   summary: (
     <>
       <rect x="5" y="4" width="14" height="17" rx="2" />

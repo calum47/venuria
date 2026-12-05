@@ -1609,10 +1609,15 @@
     "seatingPlan": "Distribución de asientos",
     "zonesOn": "Zonas activadas",
     "zones": "Zonas",
-    "zoomHint": "Arrastra para desplazar · Ctrl+arrastrar para seleccionar · Desplaza o pellizca para hacer zoom",
+    "zoomHint": "Arrastra para desplazar · {mod}+arrastrar para seleccionar · Desplaza o pellizca para hacer zoom",
     "switchingRoom": "Cambiando de sala…",
     "saving": "Guardando…",
-    "saved": "Guardado {time}"
+    "saved": "Guardado {time}",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "undoHint": "Deshacer ({mod}+Z)",
+    "redoHint": "Rehacer ({mod}+Mayús+Z)",
+    "ceremonyChairs": "Sillas de ceremonia"
   },
   "AutoArrange": {
     "selectOne": "Selecciona al menos una mesa para distribuir.",
@@ -1770,7 +1775,8 @@
     "rental": "Alquiler",
     "empty": "No hay artículos en el catálogo",
     "snap": "Ajustar a la cuadrícula",
-    "gridSize": "Tamaño de cuadrícula: {cm} cm"
+    "gridSize": "Tamaño de cuadrícula: {cm} cm",
+    "itemHint": "{name} · {w} × {d} cm · Haz clic para añadir o arrástralo al plano"
   },
   "GuestPanel": {
     "title": "Lista de invitados",
@@ -3045,6 +3051,7 @@
     "standingUnset": "De pie –",
     "usesFor": "Usos de {room}",
     "ceremony": "Ceremonia",
+    "cocktail": "Cóctel",
     "dinner": "Cena",
     "lunch": "Comida",
     "welcome": "Bienvenida",
@@ -3055,5 +3062,17 @@
     "saveError": "No se han podido guardar las áreas. Inténtalo de nuevo.",
     "editButton": "Áreas",
     "editTitle": "Elige qué área se usa para cada momento"
+  },
+  "CeremonyChairs": {
+    "title": "Sillas de ceremonia",
+    "straight": "Filas rectas",
+    "semicircle": "Semicírculo",
+    "rows": "Filas",
+    "perRow": "Sillas por fila",
+    "aisle": "Pasillo central",
+    "seats": "{n, plural, one {# asiento} other {# asientos}}",
+    "noRoom": "No hay suficiente espacio libre para estas sillas. Prueba con menos filas o sillas.",
+    "cancel": "Cancelar",
+    "place": "Colocar sillas"
   }
 }

@@ -6,7 +6,7 @@ import { LayoutObject, ChairSides } from '@/types'
 import { DbCatalogItem, DbTableSettingTemplate } from '@/types/db'
 import TableSettingSection from './TableSettingSection'
 import { generateId } from '@/lib/utils/coordinates'
-import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides } from '@/lib/utils/seating'
+import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides, rotateChairPositions } from '@/lib/utils/seating'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -87,6 +87,11 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
         chairItem.width_cm,
         chairItem.depth_cm,
       )
+      // Spread every chair evenly for the new total (existing chairs keep their ids, so seated guests stay seated).
+      layoutObjects.filter((o) => o.isChairFor === object.id).forEach((chair, i) => {
+        const pos = allChairs[i]
+        if (pos) updateObject(chair.id, { positionCm: pos.positionCm, rotationDeg: pos.rotationDeg })
+      })
       const newChairs = allChairs.slice(currentChairCount)
       updateObject(object.id, {
         chairCount: newTotal,
@@ -96,7 +101,7 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
       addObjects(newChairs)
     } else {
       // Recalculate all positions for the new total, then reposition existing + create new
-      const positions = calculateChairPositionsFromSides(
+      const unrotated = calculateChairPositionsFromSides(
         object.positionCm.x,
         object.positionCm.y,
         catalogItem.width_cm,
@@ -105,6 +110,9 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
         chairItem.depth_cm,
         currentSides,
       )
+      // Edge comes from the unrotated angle; position and angle follow the table's rotation.
+      const edges = unrotated.map((p) => ROTATION_TO_EDGE[p.rotationDeg] ?? 'top')
+      const positions = rotateChairPositions(unrotated, object.positionCm.x, object.positionCm.y, object.rotationDeg ?? 0)
 
       const existingChairs = layoutObjects.filter((o) => o.isChairFor === object.id)
       existingChairs.forEach((chair, i) => {
@@ -113,18 +121,18 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
         updateObject(chair.id, {
           positionCm: { x: pos.x, y: pos.y },
           rotationDeg: pos.rotationDeg,
-          chairEdge: ROTATION_TO_EDGE[pos.rotationDeg] ?? 'top',
+          chairEdge: edges[i],
         })
       })
 
-      const newChairObjects = positions.slice(currentChairCount).map((pos) => ({
+      const newChairObjects = positions.slice(currentChairCount).map((pos, k) => ({
         id: generateId(),
         catalogItemId: chairItem.id,
         positionCm: { x: pos.x, y: pos.y },
         rotationDeg: pos.rotationDeg,
         quantity: 1,
         isChairFor: object.id,
-        chairEdge: ROTATION_TO_EDGE[pos.rotationDeg] ?? 'top',
+        chairEdge: edges[currentChairCount + k],
       }))
 
       updateObject(object.id, {
@@ -155,7 +163,7 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
 
     // calculateChairPositionsFromSides returns {x, y, rotationDeg} — NOT {positionCm, chairEdge}.
     // We must map x/y → positionCm and derive chairEdge from rotationDeg via ROTATION_TO_EDGE.
-    const positions = calculateChairPositionsFromSides(
+    const unrotated = calculateChairPositionsFromSides(
       object.positionCm.x,
       object.positionCm.y,
       catalogItem.width_cm,
@@ -164,6 +172,10 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
       chairItem.depth_cm,
       newSides,
     )
+    // Positions are worked out for an unrotated table, then turned with it (otherwise a rotated table's chairs land
+    // where they would be at 0°). The edge comes from the unrotated angle.
+    const edges = unrotated.map((p) => ROTATION_TO_EDGE[p.rotationDeg] ?? 'top')
+    const positions = rotateChairPositions(unrotated, object.positionCm.x, object.positionCm.y, object.rotationDeg ?? 0)
 
     existingChairs.forEach((chair, i) => {
       const pos = positions[i]
@@ -171,7 +183,7 @@ export default function PropertiesPanel({ object, catalogItems, settingItems, te
       updateObject(chair.id, {
         positionCm: { x: pos.x, y: pos.y },   // x/y → positionCm
         rotationDeg: pos.rotationDeg,
-        chairEdge: ROTATION_TO_EDGE[pos.rotationDeg] ?? 'top',
+        chairEdge: edges[i],
       })
     })
 

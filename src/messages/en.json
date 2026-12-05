@@ -1609,10 +1609,15 @@
     "seatingPlan": "Seating plan",
     "zonesOn": "Zones on",
     "zones": "Zones",
-    "zoomHint": "Drag to pan · Ctrl+drag to select · Scroll or pinch to zoom",
+    "zoomHint": "Drag to pan · {mod}+drag to select · Scroll or pinch to zoom",
     "switchingRoom": "Switching room…",
     "saving": "Saving…",
-    "saved": "Saved {time}"
+    "saved": "Saved {time}",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoHint": "Undo ({mod}+Z)",
+    "redoHint": "Redo ({mod}+Shift+Z)",
+    "ceremonyChairs": "Ceremony chairs"
   },
   "AutoArrange": {
     "selectOne": "Select at least one table to arrange.",
@@ -1770,7 +1775,8 @@
     "rental": "Rental",
     "empty": "No items in catalog",
     "snap": "Snap to grid",
-    "gridSize": "Grid size: {cm} cm"
+    "gridSize": "Grid size: {cm} cm",
+    "itemHint": "{name} · {w} × {d} cm · Click to add, or drag onto the plan"
   },
   "GuestPanel": {
     "title": "Guest List",
@@ -3045,6 +3051,7 @@
     "standingUnset": "Standing –",
     "usesFor": "Uses for {room}",
     "ceremony": "Ceremony",
+    "cocktail": "Cocktail",
     "dinner": "Dinner",
     "lunch": "Lunch",
     "welcome": "Welcome",
@@ -3055,5 +3062,17 @@
     "saveError": "Couldn't save the areas. Try again.",
     "editButton": "Areas",
     "editTitle": "Choose which area is used for what"
+  },
+  "CeremonyChairs": {
+    "title": "Ceremony chairs",
+    "straight": "Straight rows",
+    "semicircle": "Semicircle",
+    "rows": "Rows",
+    "perRow": "Chairs per row",
+    "aisle": "Centre aisle",
+    "seats": "{n, plural, one {# seat} other {# seats}}",
+    "noRoom": "There isn't enough free floor for these chairs. Try fewer rows or chairs.",
+    "cancel": "Cancel",
+    "place": "Place chairs"
   }
 }

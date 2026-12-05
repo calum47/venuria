@@ -27,9 +27,26 @@ type LayoutStore = {
   setSelectedObjectIds: (ids: string[]) => void
   addToSelection: (id: string) => void
   moveSelection: (deltaX: number, deltaY: number) => void
+  /** Sets many positions in one update (a table and its chairs, a group drag). */
+  setPositions: (positions: Map<string, { x: number; y: number }>) => void
   rotateSelection: (deltaDeg: number) => void
   deleteSelection: () => void
+
+  // ── Undo / redo (per area: loading or switching area clears it) ──
+  /** Earlier states of layoutObjects, newest last. A burst of changes (one drag, one rotate, one paste) is one step. */
+  past: LayoutObject[][]
+  future: LayoutObject[][]
+  /** Replaces the objects and clears the history: for loading an area, not for an edit. */
+  loadLayoutObjects: (objects: LayoutObject[]) => void
+  undo: () => void
+  redo: () => void
+  /** While a drag or rotate is in progress, its many small updates stay one undo step. */
+  holdHistory: (hold: boolean) => void
 }
+
+const HISTORY_LIMIT = 100
+/** Changes closer together than this are one undo step. */
+const BURST_MS = 400
 
 
 /** After removing objects, syncs each surviving table's chairIds/chairCount with the chairs that remain (no ghost chairs). */
@@ -47,6 +64,28 @@ function syncChairBookkeeping(objects: LayoutObject[]): LayoutObject[] {
     if (remaining.length === o.chairIds.length && remaining.every((id) => o.chairIds!.includes(id))) return o
     return { ...o, chairIds: remaining, chairCount: remaining.length }
   })
+}
+
+// Burst bookkeeping for undo. The first change of a burst saves the state before it; the burst ends after BURST_MS of quiet
+// (and never while a drag or rotate holds it open).
+const history = {
+  open: false,
+  held: false,
+  applying: false,
+  timer: null as ReturnType<typeof setTimeout> | null,
+  reset() {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    this.open = false
+  },
+  closeSoon() {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => {
+      this.timer = null
+      if (this.held) return
+      this.open = false
+    }, BURST_MS)
+  },
 }
 
 export const useLayoutStore = create<LayoutStore>((set) => ({
@@ -111,6 +150,14 @@ export const useLayoutStore = create<LayoutStore>((set) => ({
           ? { ...obj, positionCm: { x: obj.positionCm.x + deltaX, y: obj.positionCm.y + deltaY } }
           : obj
       ),
+    })),
+
+  setPositions: (positions) =>
+    set((state) => ({
+      layoutObjects: state.layoutObjects.map((obj) => {
+        const p = positions.get(obj.id)
+        return p ? { ...obj, positionCm: { x: p.x, y: p.y } } : obj
+      }),
     })),
 
   rotateSelection: (deltaDeg) =>
@@ -201,6 +248,59 @@ export const useLayoutStore = create<LayoutStore>((set) => ({
   setGridSize: (sizeCm) => set({ gridSizeCm: sizeCm }),
   setProjectId: (id) => set({ projectId: id }),
   setLayoutObjects: (objects) => set({ layoutObjects: objects }),
+
+  past: [],
+  future: [],
+  loadLayoutObjects: (objects) => {
+    history.reset()
+    history.applying = true
+    set({ layoutObjects: objects, past: [], future: [], selectedObjectId: null, selectedObjectIds: [] })
+    history.applying = false
+  },
+  undo: () => {
+    const { past, future, layoutObjects } = useLayoutStore.getState()
+    if (past.length === 0) return
+    history.reset()
+    history.applying = true
+    set({
+      layoutObjects: past[past.length - 1],
+      past: past.slice(0, -1),
+      future: [...future, layoutObjects],
+      selectedObjectId: null,
+      selectedObjectIds: [],
+    })
+    history.applying = false
+  },
+  redo: () => {
+    const { past, future, layoutObjects } = useLayoutStore.getState()
+    if (future.length === 0) return
+    history.reset()
+    history.applying = true
+    set({
+      layoutObjects: future[future.length - 1],
+      future: future.slice(0, -1),
+      past: [...past, layoutObjects],
+      selectedObjectId: null,
+      selectedObjectIds: [],
+    })
+    history.applying = false
+  },
+  holdHistory: (hold) => {
+    history.held = hold
+    if (!hold) history.closeSoon()
+  },
   setIsSaving: (saving) => set({ isSaving: saving }),
   setLastSaved: (date) => set({ lastSaved: date }),
 }))
+
+useLayoutStore.subscribe((state, prev) => {
+  if (state.layoutObjects === prev.layoutObjects || history.applying) return
+  if (!history.open) {
+    history.open = true
+    useLayoutStore.setState({
+      past: [...state.past, prev.layoutObjects].slice(-HISTORY_LIMIT),
+      future: [],
+    })
+  }
+  history.closeSoon()
+})

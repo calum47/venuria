@@ -11,6 +11,18 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-plan-editor-editing': {
+    title: 'Plano: colocar y editar más rápido',
+    items: [
+      'Haz clic en un elemento del catálogo para añadirlo en el centro del plano. Arrastrar sigue funcionando.',
+      'Lo que añadas se coloca en el hueco libre más cercano, lejos de paredes, columnas y otros muebles.',
+      'Deshacer y rehacer con las flechas de la barra, o ⌘/Ctrl+Z y ⌘/Ctrl+Mayús+Z.',
+      'Copia y pega con ⌘/Ctrl+C y ⌘/Ctrl+V, o duplica con ⌘/Ctrl+D. Las mesas se copian con sus sillas.',
+      'Nuevo botón Sillas de ceremonia: filas rectas o en semicírculo, con pasillo central.',
+      'Mayús o ⌘ + clic añade un elemento a la selección.',
+      'La Sweetheart Table trae ya sus dos sillas.',
+      'Las sillas giran con su mesa, también después de cambiar los lados con sillas, y una mesa pegada a la pared ya no mete sus sillas en ella.',
+      'Nueva opción Cóctel al elegir para qué se usa cada área.',
   '2026-12-05-vendor-links': {
     title: 'Enlaces de proveedores y Pagos',
     items: [

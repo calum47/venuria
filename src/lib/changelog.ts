@@ -30,6 +30,20 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-plan-editor-editing',
+    date: '2026-12-05',
+    title: 'Plan Editor: faster placing and editing',
+    roles: ['planner'],
+    items: [
+      'Click an item in the catalog to add it in the middle of the plan. Dragging still works.',
+      'Anything you add lands on the nearest free spot, clear of walls, pillars and other furniture.',
+      'Undo and redo with the arrows in the toolbar, or ⌘/Ctrl+Z and ⌘/Ctrl+Shift+Z.',
+      'Copy and paste with ⌘/Ctrl+C and ⌘/Ctrl+V, or duplicate with ⌘/Ctrl+D. Tables come with their chairs.',
+      'New Ceremony chairs button: rows in straight lines or in a semicircle, with a centre aisle.',
+      'Shift or ⌘ + click adds an item to the selection.',
+      'A Sweetheart Table now comes with its two chairs straight away.',
+      'Chairs now turn with their table, also after you switch chair sides, and a table pushed against a wall keeps its chairs out of it.',
+      'New Cocktail option when you choose what each area is used for.',
     id: '2026-12-05-vendor-links',
     date: '2026-12-05',
     title: 'Vendor links and Payments',

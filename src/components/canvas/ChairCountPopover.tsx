@@ -15,7 +15,7 @@ export default function ChairCountPopover({ tableName, maxChairs, onConfirm, onS
   const options = [2, 4, 6, 8, 10, 12, 14, 16].filter((n) => n <= maxChairs)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
+    <div data-editor-modal className="fixed inset-0 z-50 flex items-center justify-center bg-black/20">
       <div className="bg-white rounded-xl shadow-xl p-6 w-80 space-y-4">
         <div>
           <h3 className="font-semibold text-gray-900">{t('title')}</h3>

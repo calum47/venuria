@@ -19,9 +19,11 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 type Props = {
   catalogItems: DbCatalogItem[]
+  /** Click (or Enter) on an item: add it in the middle of the view. Dragging onto the plan still works. */
+  onPick?: (item: DbCatalogItem) => void
 }
 
-export default function CatalogSidebar({ catalogItems }: Props) {
+export default function CatalogSidebar({ catalogItems, onPick }: Props) {
   const t = useTranslations('CatalogSidebar')
   const tcat = useTranslations('Categories')
   const { snapToGrid, toggleSnapToGrid, gridSizeCm, setGridSize } = useLayoutStore()
@@ -80,8 +82,12 @@ export default function CatalogSidebar({ catalogItems }: Props) {
                   key={item.id}
                   draggable
                   onDragStart={(e) => handleDragStart(e, item)}
-                  title={`${item.name} · ${item.width_cm} × ${item.depth_cm} cm`}
-                  className="flex items-center gap-2 px-2 py-1.5 border border-gray-200 rounded-lg cursor-grab
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onPick?.(item)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick?.(item) } }}
+                  title={t('itemHint', { name: item.name, w: item.width_cm, d: item.depth_cm })}
+                  className="flex items-center gap-2 px-2 py-1.5 border border-gray-200 rounded-lg cursor-pointer active:cursor-grabbing
                              hover:border-blue-400 hover:bg-blue-50 transition-colors select-none"
                 >
                   {/* Category colour chip */}

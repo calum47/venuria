@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Stage, Layer, Rect, Circle, Text, Line, Group, Transformer, Image as KonvaImage } from 'react-konva'
 import { useLayoutStore } from '@/stores/layoutStore'
 import { useGuestStore } from '@/stores/guestStore'
-import { cmToPixels, pixelsToCm, snapToGrid, generateId } from '@/lib/utils/coordinates'
+import { cmToPixels, pixelsToCm, generateId } from '@/lib/utils/coordinates'
 import TableSettingGlyphs from './TableSettingGlyphs'
 import { LayoutObject, ObstacleShape, Point2D, ProjectZone } from '@/types'
 import ZoneOverlay, { type ZoneDraft } from '@/components/zones/ZoneOverlay'
@@ -13,15 +13,32 @@ import type { ZoneTool } from '@/lib/zones'
 import { DbCatalogItem, DbRoom } from '@/types/db'
 import Konva from 'konva'
 import { flattenForJpg, type ExportBranding } from '@/lib/pdfExport/jpgLogo'
-import { mirrorDragRound, mirrorDragRect, rotateChairsWithTable, reassignChairEdge } from '@/lib/utils/seating'
-import { findNearestValidAlongPath, getFootprintCorners, validateFootprint } from '@/lib/utils/geometry'
+import { mirrorDragRound, mirrorDragRect, reassignChairEdge, getTableChairConfig } from '@/lib/utils/seating'
+import { getFootprintCorners, validateFootprint } from '@/lib/utils/geometry'
+import { findClearOffset, type PlacementRect } from '@/lib/utils/placement'
+import { getEditorClipboard, setEditorClipboard } from '@/lib/editorClipboard'
 
 const BASE_SCALE = 2
 const CANVAS_PADDING = 60
 const MIN_ZOOM = 0.1
 const MAX_ZOOM = 3
+/** Space between a table and its chairs (cm), as in seating.ts. */
+const CHAIR_GAP_CM = 5
+
+/** What the editor page can ask the canvas to do. */
+export type CanvasApi = {
+  /** Adds a catalogue item in the middle of the view, on the nearest free spot. False if nothing fits. */
+  addAtCenter: (item: DbCatalogItem) => boolean
+  /** Adds ready-made objects (laid out around the view centre) on the nearest free spot and selects them. */
+  placeGroup: (objects: LayoutObject[]) => boolean
+  /** The middle of the view, in room cm. */
+  viewCenterCm: () => Point2D
+}
+
 
 type Props = {
+  /** The editor fills this with the canvas actions it needs (click to add, ceremony chairs). */
+  apiRef?: React.MutableRefObject<CanvasApi | null>
   /** The editor fills this with a function that downloads the current room as a JPG. */
   exportRef?: React.MutableRefObject<(() => Promise<void>) | null>
   /** The logos for the JPG export: the team's (optional) and the Venuria mark (always). */
@@ -54,6 +71,7 @@ type Props = {
 }
 
 export default function FloorPlanCanvas({
+  apiRef,
   exportRef,
   getExportBranding,
   catalogItems,
@@ -96,6 +114,10 @@ export default function FloorPlanCanvas({
   const isSelecting = useRef(false)
   const multiDragStartPositions = useRef<Map<string, { x: number; y: number }>>(new Map())
   const multiDragStartPosCm = useRef<{ x: number; y: number } | null>(null)
+  // Everything that moves with the current drag: the selection plus the chairs of selected tables, or one table and its chairs.
+  const dragGroupIds = useRef<string[]>([])
+  // The last spot a dragged table chair could sit; it stays there when the pointer goes into a wall, pillar or table.
+  const chairLastValid = useRef<{ x: number; y: number; rotationDeg: number } | null>(null)
 
   const {
     layoutObjects,
@@ -108,6 +130,9 @@ export default function FloorPlanCanvas({
     selectedObjectIds,
     setSelectedObjectIds,
     deleteSelection,
+    setPositions,
+    holdHistory,
+    rotateObjectWithChairs,
   } = useLayoutStore()
 
   const { getGuestForChair } = useGuestStore()
@@ -235,31 +260,8 @@ export default function FloorPlanCanvas({
       transformerRef.current.nodes([])
       transformerRef.current.getLayer()?.batchDraw()
     }
-  }, [selectedObjectId, isGuestMode, zoneMode, viewOnly])
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't hijack keys while typing in a zone name / note field.
-      const tag = (e.target as HTMLElement | null)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      if (zoneMode) {
-        if (e.key === 'Escape') { setZoneDraft(null); zoneRectStart.current = null; onZoneSelect?.(null) }
-        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedZoneId) onZoneDelete?.(selectedZoneId)
-        return
-      }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedObjectIds.length > 0 || selectedObjectId) && !isGuestMode && !viewOnly) {
-        e.preventDefault()
-        const before = new Set(useLayoutStore.getState().layoutObjects.map((o) => o.id))
-        deleteSelection()
-        // Free any guest seated on a chair that just went away (in-memory; the
-        // layout autosave removes the chair rows themselves).
-        const after = new Set(useLayoutStore.getState().layoutObjects.map((o) => o.id))
-        before.forEach((id) => { if (!after.has(id)) useGuestStore.getState().unassignChair(id) })
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedObjectIds, selectedObjectId, deleteSelection, isGuestMode, viewOnly, zoneMode, selectedZoneId, onZoneDelete, onZoneSelect])
+    // layoutObjects: a just-added table is selected before it is drawn (its chair count is asked first), so attach once it exists.
+  }, [selectedObjectId, isGuestMode, zoneMode, viewOnly, layoutObjects])
 
   const handleWheel = useCallback((e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault()
@@ -440,75 +442,32 @@ export default function FloorPlanCanvas({
     }
   }
 
-  /** Snaps a candidate drop position (canvas px) for the dragged table/item to the boundary (see effectiveBoundaryCm) and obstacles. Rotation-aware. */
-  const resolveDragPosition = (
-    xPx: number,
-    yPx: number,
-    widthCm: number,
-    depthCm: number,
-    rotationDeg: number,
-    fallbackCm: { x: number; y: number },
-  ) => {
-    const candidateCm = {
-      x: pixelsToCm(xPx - roomOffsetX, BASE_SCALE),
-      y: pixelsToCm(yPx - roomOffsetY, BASE_SCALE),
-    }
-    const resolvedCm = findNearestValidAlongPath(
-      fallbackCm, candidateCm, widthCm, depthCm, rotationDeg, effectiveBoundaryCm, obstacles,
-    )
-    return {
-      x: cmToPixels(resolvedCm.x, BASE_SCALE) + roomOffsetX,
-      y: cmToPixels(resolvedCm.y, BASE_SCALE) + roomOffsetY,
-    }
-  }
-
-  /**
-   * Same snap as `resolveDragPosition`, but in cm and keyed by object id. Used for every other position written during a drag
-   * (chair pairs, reassigned chairs, table→chair cascade, multi-select). `fromCm` defaults to the object's stored position.
-   * Returns `candidateCm` unchanged only if the object or its catalog item isn't found.
-   */
-  const snapPositionToRoom = (
-    objectId: string,
-    candidateCm: { x: number; y: number },
-    rotationDegOverride?: number,
-    fromCmOverride?: { x: number; y: number },
-  ): { x: number; y: number } => {
-    const target = layoutObjects.find((o) => o.id === objectId)
-    if (!target) return candidateCm
-    const targetCatalogItem = catalogItems.find((i) => i.id === target.catalogItemId)
-    const widthCm = targetCatalogItem?.width_cm ?? 50
-    const depthCm = targetCatalogItem?.depth_cm ?? 50
-    const rotationDeg = rotationDegOverride ?? target.rotationDeg ?? 0
-    const fromCm = fromCmOverride ?? target.positionCm
-    return findNearestValidAlongPath(fromCm, candidateCm, widthCm, depthCm, rotationDeg, effectiveBoundaryCm, obstacles)
-  }
-
   /**
    * Group move: finds the largest scale t∈[0,1] of the requested delta at which EVERY selected footprint stays valid.
-   * One shared t keeps the group rigid and stops it together.
+   * One shared t keeps the group rigid and stops it together (a table and its chairs stop as one, so a chair is never
+   * pushed back into its table). A member that is already out of bounds at the start is left out of the check, so one
+   * bad chair cannot freeze the whole group.
    */
   const resolveGroupDelta = (
     ids: string[],
     startPositions: Map<string, { x: number; y: number }>,
     deltaCm: { x: number; y: number },
   ): number => {
-    const isValidAt = (t: number) => {
-      for (const id of ids) {
-        const start = startPositions.get(id)
-        const memberObj = layoutObjects.find((o) => o.id === id)
-        if (!start || !memberObj) continue
-        const item = catalogItems.find((i) => i.id === memberObj.catalogItemId)
-        const widthCm = item?.width_cm ?? 50
-        const depthCm = item?.depth_cm ?? 50
-        const rotationDeg = memberObj.rotationDeg ?? 0
-        const pos = { x: start.x + deltaCm.x * t, y: start.y + deltaCm.y * t }
-        const footprint = getFootprintCorners(pos, widthCm, depthCm, rotationDeg)
-        if (!validateFootprint(footprint, effectiveBoundaryCm, obstacles).valid) return false
-      }
-      return true
+    const objs = useLayoutStore.getState().layoutObjects
+    const members = ids.flatMap((id) => {
+      const start = startPositions.get(id)
+      const memberObj = objs.find((o) => o.id === id)
+      if (!start || !memberObj) return []
+      const { widthCm, depthCm } = dimsOf(memberObj)
+      return [{ start, widthCm, depthCm, rotationDeg: memberObj.rotationDeg ?? 0 }]
+    })
+    const validAt = (m: (typeof members)[number], t: number) => {
+      const pos = { x: m.start.x + deltaCm.x * t, y: m.start.y + deltaCm.y * t }
+      return validateFootprint(getFootprintCorners(pos, m.widthCm, m.depthCm, m.rotationDeg), effectiveBoundaryCm, obstacles).valid
     }
+    const checked = members.filter((m) => validAt(m, 0))
+    const isValidAt = (t: number) => checked.every((m) => validAt(m, t))
     if (isValidAt(1)) return 1
-    if (!isValidAt(0)) return 0 // group already invalid at its start position — don't move it further into trouble
     let validT = 0
     let invalidT = 1
     for (let i = 0; i < 14; i++) {
@@ -518,6 +477,168 @@ export default function FloorPlanCanvas({
     }
     return validT
   }
+
+  /** Width and depth (cm) of a placed object, from its catalogue item. */
+  const dimsOf = (o: LayoutObject) => {
+    const item = catalogItems.find((i) => i.id === o.catalogItemId)
+    return { widthCm: item?.width_cm ?? 50, depthCm: item?.depth_cm ?? 50 }
+  }
+
+  /** True when an object fits at `pos` (inside the walls, off the pillars). */
+  const fitsAt = (o: LayoutObject, pos: Point2D, rotationDeg = o.rotationDeg ?? 0) => {
+    const { widthCm, depthCm } = dimsOf(o)
+    return validateFootprint(getFootprintCorners(pos, widthCm, depthCm, rotationDeg), effectiveBoundaryCm, obstacles).valid
+  }
+
+  /** The middle of what the person is looking at, in room cm. */
+  const viewCenterCm = (): Point2D => {
+    const px = { x: (stageSize.width / 2 - stagePosRef.current.x) / zoomRef.current, y: (stageSize.height / 2 - stagePosRef.current.y) / zoomRef.current }
+    return { x: pixelsToCm(px.x - roomOffsetX, BASE_SCALE), y: pixelsToCm(px.y - roomOffsetY, BASE_SCALE) }
+  }
+
+  /** The room space a table will need once its chairs are in: the table grown by a chair on every side. */
+  const chairRingRect = (table: LayoutObject, item: DbCatalogItem): PlacementRect => {
+    const chairItem = catalogItems.find((i) => i.category === 'chairs')
+    const pad = getTableChairConfig(item.name).acceptsChairs ? CHAIR_GAP_CM + (chairItem?.depth_cm ?? 45) : 0
+    return { center: table.positionCm, widthCm: (item.width_cm ?? 50) + 2 * pad, depthCm: (item.depth_cm ?? 50) + 2 * pad, rotationDeg: table.rotationDeg ?? 0 }
+  }
+
+  /**
+   * Moves a new group (a table, a paste, a block of ceremony chairs) to the nearest spot where all of it fits: inside the
+   * walls, off the pillars and off the furniture already there. The first object is the anchor that snaps to the grid.
+   * `rects` overrides the space checked (e.g. a table plus room for the chairs it is about to get). null if nothing fits.
+   */
+  const placeGroupClear = (objects: LayoutObject[], rects?: PlacementRect[]): LayoutObject[] | null => {
+    if (objects.length === 0) return objects
+    const ids = new Set(objects.map((o) => o.id))
+    const anchor = objects[0].positionCm
+    const snapStep = snapEnabled ? gridSizeCm : 0
+    const pre = snapStep
+      ? { x: Math.round(anchor.x / snapStep) * snapStep - anchor.x, y: Math.round(anchor.y / snapStep) * snapStep - anchor.y }
+      : { x: 0, y: 0 }
+    const groupRects = (rects ?? objects.map((o) => ({ center: o.positionCm, ...dimsOf(o), rotationDeg: o.rotationDeg ?? 0 })))
+      .map((r) => ({ ...r, center: { x: r.center.x + pre.x, y: r.center.y + pre.y } }))
+    const occupied: PlacementRect[] = useLayoutStore.getState().layoutObjects
+      .filter((o) => !ids.has(o.id))
+      .map((o) => ({ center: o.positionCm, ...dimsOf(o), rotationDeg: o.rotationDeg ?? 0 }))
+    const off = findClearOffset({
+      rects: groupRects,
+      desired: { x: 0, y: 0 },
+      boundary: effectiveBoundaryCm,
+      obstacles,
+      occupied,
+      maxRadiusCm: Math.max(roomWidthCm, roomDepthCm),
+      stepCm: snapStep,
+    })
+    if (!off) return null
+    const dx = pre.x + off.x
+    const dy = pre.y + off.y
+    return objects.map((o) => ({ ...o, positionCm: { x: o.positionCm.x + dx, y: o.positionCm.y + dy } }))
+  }
+
+  /** Selects what was just added: one item gets the properties panel, several become a group selection. */
+  const selectAdded = (objects: LayoutObject[]) => {
+    const tops = objects.filter((o) => !o.isChairFor || !objects.some((t) => t.id === o.isChairFor))
+    if (tops.length === 1) { setSelectedObjectIds([]); selectObject(tops[0].id) }
+    else { selectObject(null); setSelectedObjectIds(objects.map((o) => o.id)) }
+  }
+
+  /** The current selection, with the chairs of selected tables. */
+  const selectionWithChairs = (): LayoutObject[] => {
+    const st = useLayoutStore.getState()
+    const ids = new Set(st.selectedObjectIds.length > 0 ? st.selectedObjectIds : st.selectedObjectId ? [st.selectedObjectId] : [])
+    if (ids.size === 0) return []
+    st.layoutObjects.forEach((o) => { if (o.isChairFor && ids.has(o.isChairFor)) ids.add(o.id) })
+    return st.layoutObjects.filter((o) => ids.has(o.id))
+  }
+
+  const copySelection = (): boolean => {
+    const picked = selectionWithChairs()
+    if (picked.length === 0) return false
+    const pickedIds = new Set(picked.map((o) => o.id))
+    setEditorClipboard({
+      roomId: currentRoom?.id ?? null,
+      // A chair copied without its table becomes a free-standing chair.
+      objects: picked.map((o) => {
+        const copy: LayoutObject = structuredClone(o)
+        if (copy.isChairFor && !pickedIds.has(copy.isChairFor)) { delete copy.isChairFor; delete copy.chairEdge }
+        return copy
+      }),
+    })
+    return true
+  }
+
+  /** Pastes the clipboard next to the original (same area) or in the middle of the view (another area), on free floor. */
+  const pasteClipboard = () => {
+    const clipboard = getEditorClipboard()
+    if (!clipboard || clipboard.objects.length === 0) return
+    const idMap = new Map(clipboard.objects.map((o) => [o.id, generateId()]))
+    let objects: LayoutObject[] = clipboard.objects.map((o) => {
+      const copy: LayoutObject = structuredClone(o)
+      copy.id = idMap.get(o.id)!
+      if (copy.isChairFor) copy.isChairFor = idMap.get(copy.isChairFor)
+      if (copy.chairIds) copy.chairIds = copy.chairIds.map((id) => idMap.get(id)).filter((id): id is string => !!id)
+      // A copy gets no name, so two tables are never both called "Table 1".
+      delete copy.tableLabel
+      return copy
+    })
+    if (clipboard.roomId !== (currentRoom?.id ?? null)) {
+      const xs = objects.map((o) => o.positionCm.x)
+      const ys = objects.map((o) => o.positionCm.y)
+      const c = viewCenterCm()
+      const dx = c.x - (Math.min(...xs) + Math.max(...xs)) / 2
+      const dy = c.y - (Math.min(...ys) + Math.max(...ys)) / 2
+      objects = objects.map((o) => ({ ...o, positionCm: { x: o.positionCm.x + dx, y: o.positionCm.y + dy } }))
+    }
+    // Tables first, so the anchor that snaps to the grid is a table.
+    objects.sort((a, b) => Number(!!a.isChairFor) - Number(!!b.isChairFor))
+    const placed = placeGroupClear(objects)
+    if (!placed) return
+    useLayoutStore.getState().addObjects(placed)
+    selectAdded(placed)
+  }
+
+  // Keyboard: Delete, Escape, undo/redo, copy/paste/duplicate. Re-bound every render so it always sees the latest state.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't hijack keys while typing in a zone name / note field.
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return
+      // Another dialog (chair count, ceremony chairs…) is open on top of the editor.
+      if (document.querySelector('[data-editor-modal]')) return
+      if (zoneMode) {
+        if (e.key === 'Escape') { setZoneDraft(null); zoneRectStart.current = null; onZoneSelect?.(null) }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && selectedZoneId) onZoneDelete?.(selectedZoneId)
+        return
+      }
+      if (isGuestMode || viewOnly) return
+      const mod = e.metaKey || e.ctrlKey
+      const key = e.key.toLowerCase()
+      if (mod && key === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) useLayoutStore.getState().redo()
+        else useLayoutStore.getState().undo()
+        return
+      }
+      if (mod && key === 'y') { e.preventDefault(); useLayoutStore.getState().redo(); return }
+      if (mod && key === 'c') { if (copySelection()) e.preventDefault(); return }
+      if (mod && key === 'v') { if (getEditorClipboard()) { e.preventDefault(); pasteClipboard() } return }
+      if (mod && key === 'd') { e.preventDefault(); if (copySelection()) pasteClipboard(); return }
+      if (e.key === 'Escape') { selectObject(null); setSelectedObjectIds([]); return }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && (selectedObjectIds.length > 0 || selectedObjectId)) {
+        e.preventDefault()
+        const before = new Set(useLayoutStore.getState().layoutObjects.map((o) => o.id))
+        deleteSelection()
+        // Free any guest seated on a chair that just went away (in-memory; the
+        // layout autosave removes the chair rows themselves).
+        const after = new Set(useLayoutStore.getState().layoutObjects.map((o) => o.id))
+        before.forEach((id) => { if (!after.has(id)) useGuestStore.getState().unassignChair(id) })
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  })
 
   // JPG of the current room as drawn: tables, chairs, zones, obstacles and labels,
   // without grid, selection or handles. Renders at 2x for a sharp image on a white
@@ -615,286 +736,247 @@ export default function FloorPlanCanvas({
           ? '#7c3aed'
           : category === 'decorations' ? '#fcd34d' : category === 'chairs' ? '#86efac' : '#93c5fd'
 
+    const toPx = (p: Point2D) => ({ x: cmToPixels(p.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(p.y, BASE_SCALE) + roomOffsetY })
+    const nodeCm = (node: Konva.Node): Point2D => ({ x: pixelsToCm(node.x() - roomOffsetX, BASE_SCALE), y: pixelsToCm(node.y() - roomOffsetY, BASE_SCALE) })
+
+    /** Moves the whole drag group by `delta`, cut short so every piece stays inside; returns the delta actually used. */
+    const moveDragGroup = (delta: Point2D): Point2D => {
+      const ids = dragGroupIds.current
+      const t = resolveGroupDelta(ids, multiDragStartPositions.current, delta)
+      const positions = new Map<string, Point2D>()
+      ids.forEach((id) => {
+        const start = multiDragStartPositions.current.get(id)
+        if (start) positions.set(id, { x: start.x + delta.x * t, y: start.y + delta.y * t })
+      })
+      setPositions(positions)
+      return { x: delta.x * t, y: delta.y * t }
+    }
+
+    /** A table chair goes where it was asked only if it fits there; otherwise it keeps its place (never into a wall or table). */
+    const moveChairIfFits = (chair: LayoutObject, changes: Partial<LayoutObject>) => {
+      const pos = changes.positionCm ?? chair.positionCm
+      const rot = changes.rotationDeg ?? chair.rotationDeg
+      if (fitsAt(chair, pos, rot)) updateObject(chair.id, changes)
+      else if (changes.chairEdge) updateObject(chair.id, { chairEdge: changes.chairEdge })
+    }
+
+    const handleDragStart = (e: Konva.KonvaEventObject<DragEvent>) => {
+      if (isGuestMode || viewOnly) { e.target.stopDrag(); return }
+      holdHistory(true)
+      const store = useLayoutStore.getState()
+      const current = store.layoutObjects.find((o) => o.id === obj.id) ?? obj
+      const sel = store.selectedObjectIds
+      let ids: string[] = []
+      if (sel.length > 1 && sel.includes(obj.id)) {
+        // The selection, plus the chairs of any selected table, so a table never leaves its chairs behind.
+        const set = new Set(sel)
+        store.layoutObjects.forEach((o) => { if (o.isChairFor && set.has(o.isChairFor)) set.add(o.id) })
+        ids = [...set]
+      } else if (!isChair) {
+        ids = [obj.id, ...store.layoutObjects.filter((o) => o.isChairFor === obj.id).map((o) => o.id)]
+      }
+      dragGroupIds.current = ids
+      multiDragStartPositions.current.clear()
+      ids.forEach((id) => {
+        const o = store.layoutObjects.find((lo) => lo.id === id)
+        if (o) multiDragStartPositions.current.set(id, { x: o.positionCm.x, y: o.positionCm.y })
+      })
+      multiDragStartPosCm.current = { x: current.positionCm.x, y: current.positionCm.y }
+      chairLastValid.current = isChair ? { x: current.positionCm.x, y: current.positionCm.y, rotationDeg: current.rotationDeg } : null
+    }
+
     const handleDragMove = (e: Konva.KonvaEventObject<DragEvent>) => {
       if (isGuestMode) return
-      const store = useLayoutStore.getState()
-      const currentSelectedIds = store.selectedObjectIds
 
-      if (currentSelectedIds.length > 1 && currentSelectedIds.includes(obj.id)) {
-        const currentXPx = e.target.x()
-        const currentYPx = e.target.y()
-        const currentXCm = pixelsToCm(currentXPx - roomOffsetX, BASE_SCALE)
-        const currentYCm = pixelsToCm(currentYPx - roomOffsetY, BASE_SCALE)
-        const startPos = multiDragStartPositions.current.get(obj.id)
-        const startCm = multiDragStartPosCm.current
-        if (startPos && startCm) {
-          const deltaCmX = currentXCm - startCm.x
-          const deltaCmY = currentYCm - startCm.y
-          const allObjects = store.layoutObjects
-          const moveFraction = resolveGroupDelta(currentSelectedIds, multiDragStartPositions.current, { x: deltaCmX, y: deltaCmY })
-          if (moveFraction < 1) {
-            // Cap the dragged object's own on-screen position too, so it
-            // doesn't visually outrun the rest of the group once the group
-            // as a whole has hit a wall/obstacle.
-            const cappedCm = { x: startCm.x + deltaCmX * moveFraction, y: startCm.y + deltaCmY * moveFraction }
-            e.target.position({
-              x: cmToPixels(cappedCm.x, BASE_SCALE) + roomOffsetX,
-              y: cmToPixels(cappedCm.y, BASE_SCALE) + roomOffsetY,
-            })
-          }
-          currentSelectedIds.forEach((id) => {
-            if (id === obj.id) return
-            const other = allObjects.find((o) => o.id === id)
-            const otherStart = multiDragStartPositions.current.get(id)
-            if (!other || !otherStart) return
-            store.updateObject(id, { positionCm: { x: otherStart.x + deltaCmX * moveFraction, y: otherStart.y + deltaCmY * moveFraction } })
-          })
-        }
+      // A table (with its chairs), a free item or a selection: moves as one block and stops as one block.
+      if (dragGroupIds.current.length > 0 && multiDragStartPosCm.current) {
+        const start = multiDragStartPosCm.current
+        const cur = nodeCm(e.target)
+        const used = moveDragGroup({ x: cur.x - start.x, y: cur.y - start.y })
+        e.target.position(toPx({ x: start.x + used.x, y: start.y + used.y }))
         return
       }
 
       if (!isChair || !parentTable || !parentTableItem) return
       const existingChairs = layoutObjects.filter((o) => o.isChairFor === parentTable.id)
-      const currentX = e.target.x()
-      const currentY = e.target.y()
       const mirrorOn = parentTable.mirrorEnabled ?? true
+      const cur = nodeCm(e.target)
+      const chairCatalogItem = catalogItems.find((i) => i.id === obj.catalogItemId)
+      const chairDepth = chairCatalogItem?.depth_cm ?? 45
 
       if (parentIsRound) {
-        const chairCatalogItem = catalogItems.find((i) => i.id === obj.catalogItemId)
-        const gapCm = 5
-        const distanceFromCenter = parentTableItem.width_cm / 2 + gapCm + (chairCatalogItem?.depth_cm ?? 45) / 2
-        const currentXCm = pixelsToCm(currentX - roomOffsetX, BASE_SCALE)
-        const currentYCm = pixelsToCm(currentY - roomOffsetY, BASE_SCALE)
-        const dx = currentXCm - parentTable.positionCm.x
-        const dy = currentYCm - parentTable.positionCm.y
-        const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI
+        const distanceFromCenter = parentTableItem.width_cm / 2 + CHAIR_GAP_CM + chairDepth / 2
+        const angleDeg = (Math.atan2(cur.y - parentTable.positionCm.y, cur.x - parentTable.positionCm.x) * 180) / Math.PI
         const angleRad = (angleDeg * Math.PI) / 180
-        const lockedXCm = parentTable.positionCm.x + distanceFromCenter * Math.cos(angleRad)
-        const lockedYCm = parentTable.positionCm.y + distanceFromCenter * Math.sin(angleRad)
-        // Live-snap the dragged chair too, always searching from obj.positionCm (stable for the whole gesture, since round-chair position is only stored on drop).
-        const snappedRoundChair = snapPositionToRoom(obj.id, { x: lockedXCm, y: lockedYCm }, angleDeg + 90)
-        e.target.position({
-          x: cmToPixels(snappedRoundChair.x, BASE_SCALE) + roomOffsetX,
-          y: cmToPixels(snappedRoundChair.y, BASE_SCALE) + roomOffsetY,
-        })
-        updateObject(obj.id, { rotationDeg: angleDeg + 90 })
+        const locked = {
+          x: parentTable.positionCm.x + distanceFromCenter * Math.cos(angleRad),
+          y: parentTable.positionCm.y + distanceFromCenter * Math.sin(angleRad),
+        }
+        if (fitsAt(obj, locked, angleDeg + 90)) chairLastValid.current = { ...locked, rotationDeg: angleDeg + 90 }
+        const lv = chairLastValid.current
+        if (!lv) return
+        e.target.position(toPx(lv))
+        updateObject(obj.id, { rotationDeg: lv.rotationDeg })
         if (existingChairs.length % 2 === 0 && mirrorOn) {
-          const updated = mirrorDragRound(obj.id, angleDeg, parentTable, parentTableItem.width_cm, chairCatalogItem?.depth_cm ?? 45, existingChairs)
-          updated.forEach((chair) => {
-            if (chair.id === obj.id) return
-            updateObject(chair.id, {
-              positionCm: snapPositionToRoom(chair.id, chair.positionCm, chair.rotationDeg),
-              rotationDeg: chair.rotationDeg,
+          mirrorDragRound(obj.id, lv.rotationDeg - 90, parentTable, parentTableItem.width_cm, chairDepth, existingChairs)
+            .forEach((chair) => {
+              if (chair.id === obj.id) return
+              const before = existingChairs.find((c) => c.id === chair.id)
+              if (before) moveChairIfFits(before, { positionCm: chair.positionCm, rotationDeg: chair.rotationDeg })
             })
-          })
         }
-      } else {
-        const currentXCm = pixelsToCm(currentX - roomOffsetX, BASE_SCALE)
-        const currentYCm = pixelsToCm(currentY - roomOffsetY, BASE_SCALE)
-        const chairCatalogItem = catalogItems.find((i) => i.id === obj.catalogItemId)
-        if (mirrorOn) {
-          const updated = mirrorDragRect(obj, { x: currentXCm, y: currentYCm }, parentTable, parentTableItem.width_cm, parentTableItem.depth_cm, chairCatalogItem?.depth_cm ?? 45, existingChairs)
-          updated.forEach((chair) => {
-            const snapped = snapPositionToRoom(chair.id, chair.positionCm, chair.rotationDeg)
-            if (chair.id === obj.id) e.target.position({ x: cmToPixels(snapped.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(snapped.y, BASE_SCALE) + roomOffsetY })
-            updateObject(chair.id, { positionCm: snapped })
-          })
-        } else {
-          rawDragPosCm.current = { x: currentXCm, y: currentYCm }
-          const halfW = parentTableItem.width_cm / 2
-          const halfD = parentTableItem.depth_cm / 2
-          const gapCm = 5
-          const distLong = halfD + gapCm + (chairCatalogItem?.depth_cm ?? 45) / 2
-          const distShort = halfW + gapCm + (chairCatalogItem?.depth_cm ?? 45) / 2
-          const tableRot = parentTable.rotationDeg ?? 0
-          const tx = parentTable.positionCm.x
-          const ty = parentTable.positionCm.y
-          const edge = obj.chairEdge as 'top' | 'bottom' | 'left' | 'right'
-          const cos = Math.cos((-tableRot * Math.PI) / 180)
-          const sin = Math.sin((-tableRot * Math.PI) / 180)
-          const dx = currentXCm - tx
-          const dy = currentYCm - ty
-          const ux = tx + dx * cos - dy * sin
-          const uy = ty + dx * sin + dy * cos
-          let lockedU: { x: number; y: number }
-          if (edge === 'top')         lockedU = { x: Math.max(tx - halfW, Math.min(tx + halfW, ux)), y: ty - distLong }
-          else if (edge === 'bottom') lockedU = { x: Math.max(tx - halfW, Math.min(tx + halfW, ux)), y: ty + distLong }
-          else if (edge === 'left')   lockedU = { x: tx - distShort, y: Math.max(ty - halfD, Math.min(ty + halfD, uy)) }
-          else                        lockedU = { x: tx + distShort, y: Math.max(ty - halfD, Math.min(ty + halfD, uy)) }
-          const cos2 = Math.cos((tableRot * Math.PI) / 180)
-          const sin2 = Math.sin((tableRot * Math.PI) / 180)
-          const dx2 = lockedU.x - tx
-          const dy2 = lockedU.y - ty
-          const lockedXCm = tx + dx2 * cos2 - dy2 * sin2
-          const lockedYCm = ty + dx2 * sin2 + dy2 * cos2
-          const snapped = snapPositionToRoom(obj.id, { x: lockedXCm, y: lockedYCm })
-          e.target.position({ x: cmToPixels(snapped.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(snapped.y, BASE_SCALE) + roomOffsetY })
-          updateObject(obj.id, { positionCm: snapped })
-        }
+        return
       }
+
+      if (mirrorOn) {
+        const updated = mirrorDragRect(obj, cur, parentTable, parentTableItem.width_cm, parentTableItem.depth_cm, chairDepth, existingChairs)
+        updated.forEach((chair) => {
+          if (chair.id === obj.id) {
+            if (fitsAt(obj, chair.positionCm)) chairLastValid.current = { ...chair.positionCm, rotationDeg: obj.rotationDeg }
+            const lv = chairLastValid.current
+            if (!lv) return
+            e.target.position(toPx(lv))
+            updateObject(obj.id, { positionCm: { x: lv.x, y: lv.y } })
+            return
+          }
+          const before = existingChairs.find((c) => c.id === chair.id)
+          if (before && (before.positionCm.x !== chair.positionCm.x || before.positionCm.y !== chair.positionCm.y)) {
+            moveChairIfFits(before, { positionCm: chair.positionCm })
+          }
+        })
+        return
+      }
+
+      rawDragPosCm.current = cur
+      const halfW = parentTableItem.width_cm / 2
+      const halfD = parentTableItem.depth_cm / 2
+      const distLong = halfD + CHAIR_GAP_CM + chairDepth / 2
+      const distShort = halfW + CHAIR_GAP_CM + chairDepth / 2
+      const tableRot = parentTable.rotationDeg ?? 0
+      const tx = parentTable.positionCm.x
+      const ty = parentTable.positionCm.y
+      const edge = obj.chairEdge as 'top' | 'bottom' | 'left' | 'right'
+      const cos = Math.cos((-tableRot * Math.PI) / 180)
+      const sin = Math.sin((-tableRot * Math.PI) / 180)
+      const ux = tx + (cur.x - tx) * cos - (cur.y - ty) * sin
+      const uy = ty + (cur.x - tx) * sin + (cur.y - ty) * cos
+      let lockedU: { x: number; y: number }
+      if (edge === 'top')         lockedU = { x: Math.max(tx - halfW, Math.min(tx + halfW, ux)), y: ty - distLong }
+      else if (edge === 'bottom') lockedU = { x: Math.max(tx - halfW, Math.min(tx + halfW, ux)), y: ty + distLong }
+      else if (edge === 'left')   lockedU = { x: tx - distShort, y: Math.max(ty - halfD, Math.min(ty + halfD, uy)) }
+      else                        lockedU = { x: tx + distShort, y: Math.max(ty - halfD, Math.min(ty + halfD, uy)) }
+      const cos2 = Math.cos((tableRot * Math.PI) / 180)
+      const sin2 = Math.sin((tableRot * Math.PI) / 180)
+      const locked = {
+        x: tx + (lockedU.x - tx) * cos2 - (lockedU.y - ty) * sin2,
+        y: ty + (lockedU.x - tx) * sin2 + (lockedU.y - ty) * cos2,
+      }
+      if (fitsAt(obj, locked)) chairLastValid.current = { ...locked, rotationDeg: obj.rotationDeg }
+      const lv = chairLastValid.current
+      if (!lv) return
+      e.target.position(toPx(lv))
+      updateObject(obj.id, { positionCm: { x: lv.x, y: lv.y } })
     }
 
     const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
       if (isGuestMode) return
-      const store = useLayoutStore.getState()
-      const currentSelectedIds = store.selectedObjectIds
-
-      if (currentSelectedIds.length > 1 && currentSelectedIds.includes(obj.id)) {
-        const currentXPx = e.target.x()
-        const currentYPx = e.target.y()
-        const currentXCm = pixelsToCm(currentXPx - roomOffsetX, BASE_SCALE)
-        const currentYCm = pixelsToCm(currentYPx - roomOffsetY, BASE_SCALE)
-        const startCm = multiDragStartPosCm.current
-        const startPos = multiDragStartPositions.current.get(obj.id)
-        if (startCm && startPos) {
-          const deltaCmX = currentXCm - startCm.x
-          const deltaCmY = currentYCm - startCm.y
-          const allObjects = store.layoutObjects
-          const moveFraction = resolveGroupDelta(currentSelectedIds, multiDragStartPositions.current, { x: deltaCmX, y: deltaCmY })
-          if (moveFraction < 1) {
-            const cappedCm = { x: startCm.x + deltaCmX * moveFraction, y: startCm.y + deltaCmY * moveFraction }
-            e.target.position({
-              x: cmToPixels(cappedCm.x, BASE_SCALE) + roomOffsetX,
-              y: cmToPixels(cappedCm.y, BASE_SCALE) + roomOffsetY,
-            })
+      try {
+        if (dragGroupIds.current.length > 0 && multiDragStartPosCm.current) {
+          const start = multiDragStartPosCm.current
+          let target = nodeCm(e.target)
+          // A single table or item lands on the grid; a multi-selection keeps its exact offsets.
+          const isSelectionDrag = useLayoutStore.getState().selectedObjectIds.length > 1
+          if (snapEnabled && !isSelectionDrag) {
+            target = { x: Math.round(target.x / gridSizeCm) * gridSizeCm, y: Math.round(target.y / gridSizeCm) * gridSizeCm }
           }
-          currentSelectedIds.forEach((id) => {
-            const other = allObjects.find((o) => o.id === id)
-            const otherStart = multiDragStartPositions.current.get(id)
-            if (!other || !otherStart) return
-            store.updateObject(id, { positionCm: { x: otherStart.x + deltaCmX * moveFraction, y: otherStart.y + deltaCmY * moveFraction } })
-          })
+          const used = moveDragGroup({ x: target.x - start.x, y: target.y - start.y })
+          e.target.position(toPx({ x: start.x + used.x, y: start.y + used.y }))
+          return
         }
-        multiDragStartPositions.current.clear()
-        multiDragStartPosCm.current = null
-        return
-      }
 
-      let newX = e.target.x()
-      let newY = e.target.y()
-      if (snapEnabled && !isChair) {
-        newX = snapToGrid(newX - roomOffsetX, gridSizePx) + roomOffsetX
-        newY = snapToGrid(newY - roomOffsetY, gridSizePx) + roomOffsetY
-      }
-      const clamped = resolveDragPosition(
-        newX, newY,
-        catalogItem?.width_cm ?? 50, catalogItem?.depth_cm ?? 50,
-        obj.rotationDeg ?? 0,
-        obj.positionCm,
-      )
-      e.target.position(clamped)
-      const newPosCm = { x: pixelsToCm(clamped.x - roomOffsetX, BASE_SCALE), y: pixelsToCm(clamped.y - roomOffsetY, BASE_SCALE) }
-
-      if (isChair && parentTable && parentTableItem) {
+        if (!isChair || !parentTable || !parentTableItem) return
+        const lv = chairLastValid.current
+        const newPosCm = lv ? { x: lv.x, y: lv.y } : nodeCm(e.target)
         const existingChairs = layoutObjects.filter((o) => o.isChairFor === parentTable.id)
         const isEven = existingChairs.length % 2 === 0
         const mirrorOn = parentTable.mirrorEnabled ?? true
+        const chairCatalogItem = catalogItems.find((i) => i.id === obj.catalogItemId)
+        const chairDepth = chairCatalogItem?.depth_cm ?? 45
+
         if (parentIsRound) {
-          const dx = newPosCm.x - parentTable.positionCm.x
-          const dy = newPosCm.y - parentTable.positionCm.y
-          const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI
-          const chairCatalogItem = catalogItems.find((i) => i.id === obj.catalogItemId)
+          const angleDeg = (Math.atan2(newPosCm.y - parentTable.positionCm.y, newPosCm.x - parentTable.positionCm.x) * 180) / Math.PI
           if (isEven && mirrorOn) {
-            const updated = mirrorDragRound(obj.id, angleDeg, parentTable, parentTableItem.width_cm, chairCatalogItem?.depth_cm ?? 45, existingChairs)
-            updated.forEach((chair) =>
-              updateObject(chair.id, {
-                positionCm: snapPositionToRoom(chair.id, chair.positionCm, chair.rotationDeg),
-                rotationDeg: chair.rotationDeg,
-              }),
-            )
+            mirrorDragRound(obj.id, angleDeg, parentTable, parentTableItem.width_cm, chairDepth, existingChairs)
+              .forEach((chair) => {
+                const before = existingChairs.find((c) => c.id === chair.id)
+                if (before) moveChairIfFits(before, { positionCm: chair.positionCm, rotationDeg: chair.rotationDeg })
+              })
           } else {
-            const gapCm = 5
-            const distanceFromCenter = parentTableItem.width_cm / 2 + gapCm + (chairCatalogItem?.depth_cm ?? 45) / 2
-            const angleRad = (angleDeg * Math.PI) / 180
-            const roundChairPos = {
-              x: parentTable.positionCm.x + distanceFromCenter * Math.cos(angleRad),
-              y: parentTable.positionCm.y + distanceFromCenter * Math.sin(angleRad),
-            }
-            updateObject(obj.id, {
-              positionCm: snapPositionToRoom(obj.id, roundChairPos, angleDeg + 90),
-              rotationDeg: angleDeg + 90,
-            })
+            updateObject(obj.id, { positionCm: newPosCm, rotationDeg: angleDeg + 90 })
           }
-        } else {
-          const chairCatalogItem = catalogItems.find((i) => i.id === obj.catalogItemId)
-          const reassignPos = rawDragPosCm.current ?? newPosCm
-          rawDragPosCm.current = null
-          const reassigned = reassignChairEdge(obj, reassignPos, parentTable, parentTableItem.width_cm, parentTableItem.depth_cm, chairCatalogItem?.depth_cm ?? 45, existingChairs)
-          const draggedResult = reassigned.find((c) => c.id === obj.id)
-          const edgeChanged = draggedResult?.chairEdge !== obj.chairEdge
-          if (edgeChanged) {
-            reassigned.forEach((chair) =>
-              updateObject(chair.id, {
-                positionCm: snapPositionToRoom(chair.id, chair.positionCm, chair.rotationDeg),
-                rotationDeg: chair.rotationDeg,
-                chairEdge: chair.chairEdge,
-              }),
-            )
-            const draggedFinal = reassigned.find((c) => c.id === obj.id)!
-            const draggedSnapped = snapPositionToRoom(obj.id, draggedFinal.positionCm, draggedFinal.rotationDeg)
-            e.target.position({ x: cmToPixels(draggedSnapped.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(draggedSnapped.y, BASE_SCALE) + roomOffsetY })
-          } else if (isEven && mirrorOn) {
-            const updated = mirrorDragRect(obj, newPosCm, parentTable, parentTableItem.width_cm, parentTableItem.depth_cm, chairCatalogItem?.depth_cm ?? 45, existingChairs)
-            updated.forEach((chair) => updateObject(chair.id, { positionCm: snapPositionToRoom(chair.id, chair.positionCm) }))
-          } else {
-            updateObject(obj.id, { positionCm: snapPositionToRoom(obj.id, newPosCm) })
-          }
+          e.target.position(toPx(useLayoutStore.getState().layoutObjects.find((o) => o.id === obj.id)?.positionCm ?? newPosCm))
+          return
         }
-        return
-      }
 
-      updateObject(obj.id, { positionCm: newPosCm })
-      if (obj.chairIds && obj.chairIds.length > 0) {
-        const existingChairs = layoutObjects.filter((o) => o.isChairFor === obj.id)
-        if (existingChairs.length > 0) {
-          const deltaX = newPosCm.x - obj.positionCm.x
-          const deltaY = newPosCm.y - obj.positionCm.y
-          existingChairs.forEach((chair) => {
-            const candidateCm = { x: chair.positionCm.x + deltaX, y: chair.positionCm.y + deltaY }
-            updateObject(chair.id, { positionCm: snapPositionToRoom(chair.id, candidateCm) })
+        const reassignPos = rawDragPosCm.current ?? newPosCm
+        rawDragPosCm.current = null
+        const reassigned = reassignChairEdge(obj, reassignPos, parentTable, parentTableItem.width_cm, parentTableItem.depth_cm, chairDepth, existingChairs)
+        const draggedResult = reassigned.find((c) => c.id === obj.id)
+        const edgeChanged = draggedResult?.chairEdge !== obj.chairEdge
+        if (edgeChanged) {
+          reassigned.forEach((chair) => {
+            const before = existingChairs.find((c) => c.id === chair.id)
+            if (before) moveChairIfFits(before, { positionCm: chair.positionCm, rotationDeg: chair.rotationDeg, chairEdge: chair.chairEdge })
           })
+        } else if (isEven && mirrorOn) {
+          mirrorDragRect(obj, newPosCm, parentTable, parentTableItem.width_cm, parentTableItem.depth_cm, chairDepth, existingChairs)
+            .forEach((chair) => {
+              const before = existingChairs.find((c) => c.id === chair.id)
+              if (before) moveChairIfFits(before, { positionCm: chair.positionCm })
+            })
+        } else {
+          updateObject(obj.id, { positionCm: newPosCm })
         }
-      }
-    }
-
-    const handleDragStart = (e: Konva.KonvaEventObject<DragEvent>) => {
-      if (isGuestMode || viewOnly) { e.target.stopDrag(); return }
-      const store = useLayoutStore.getState()
-      const currentSelectedIds = store.selectedObjectIds
-      if (currentSelectedIds.length > 1 && currentSelectedIds.includes(obj.id)) {
+        e.target.position(toPx(useLayoutStore.getState().layoutObjects.find((o) => o.id === obj.id)?.positionCm ?? newPosCm))
+      } finally {
+        dragGroupIds.current = []
         multiDragStartPositions.current.clear()
-        const allObjects = store.layoutObjects
-        currentSelectedIds.forEach((id) => {
-          const o = allObjects.find((lo) => lo.id === id)
-          if (o) multiDragStartPositions.current.set(id, { x: o.positionCm.x, y: o.positionCm.y })
-        })
-        multiDragStartPosCm.current = {
-          x: pixelsToCm(e.target.x() - roomOffsetX, BASE_SCALE),
-          y: pixelsToCm(e.target.y() - roomOffsetY, BASE_SCALE),
-        }
+        multiDragStartPosCm.current = null
+        chairLastValid.current = null
+        holdHistory(false)
       }
     }
 
+    // Rotating a table turns its chairs with it, live, around the table's centre. Chairs are found by their table
+    // (isChairFor), not by the table's chairIds list, which older tables may lack.
+    const handleTransform = (e: Konva.KonvaEventObject<Event>) => {
+      rotateObjectWithChairs(obj.id, e.target.rotation())
+      // The handle turns the shape around the middle of its outline; keep it on the table's own centre instead.
+      e.target.position(toPx(obj.positionCm))
+    }
     const handleTransformEnd = (e: Konva.KonvaEventObject<Event>) => {
-      const newRotation = e.target.rotation()
-      const oldRotation = obj.rotationDeg
-      updateObject(obj.id, { rotationDeg: newRotation })
-      if (obj.chairIds && obj.chairIds.length > 0) {
-        const existingChairs = layoutObjects.filter((o) => o.isChairFor === obj.id)
-        if (existingChairs.length > 0) {
-          rotateChairsWithTable(obj, newRotation, oldRotation, existingChairs)
-            .forEach((chair) => updateObject(chair.id, { positionCm: chair.positionCm, rotationDeg: chair.rotationDeg }))
-        }
-      }
+      handleTransform(e)
+      holdHistory(false)
     }
 
-    const handleClick = (e: Konva.KonvaEventObject<Event>) => {
+    const handleClick = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       if (isGuestMode && isChair) {
         const box = stageRef.current?.container().getBoundingClientRect()
         const chairRect = e.currentTarget.getClientRect()
         onChairClickInGuestMode?.(obj.id, box ? { left: box.left + chairRect.x, top: box.top + chairRect.y, width: chairRect.width, height: chairRect.height } : undefined)
         return
       }
+      // Shift, ⌘ or Ctrl + click adds the item to the selection, or takes it out.
+      const ev = e.evt as MouseEvent
+      if (!isGuestMode && (ev.shiftKey || ev.metaKey || ev.ctrlKey)) {
+        const st = useLayoutStore.getState()
+        const current = st.selectedObjectIds.length > 0 ? st.selectedObjectIds : st.selectedObjectId ? [st.selectedObjectId] : []
+        const next = current.includes(obj.id) ? current.filter((id) => id !== obj.id) : [...current, obj.id]
+        if (next.length === 1) { setSelectedObjectIds([]); selectObject(next[0]) }
+        else { selectObject(null); setSelectedObjectIds(next) }
+        return
+      }
+      setSelectedObjectIds([])
       selectObject(obj.id)
     }
 
@@ -921,6 +1003,8 @@ export default function FloorPlanCanvas({
         onDragEnd={handleDragEnd}
         onClick={handleClick}
         onTap={handleClick}
+        onTransformStart={() => holdHistory(true)}
+        onTransform={handleTransform}
         onTransformEnd={handleTransformEnd}
       >
         {isRound ? (
@@ -1074,31 +1158,47 @@ export default function FloorPlanCanvas({
     placeCatalogItem(item, { x: pixelsToCm(x - roomOffsetX, BASE_SCALE), y: pixelsToCm(y - roomOffsetY, BASE_SCALE) })
   }
 
-  /** Places a catalogue item at a room position (cm): what a drop does. False if refused. */
+  /**
+   * Places a catalogue item at a room position (cm): what a drop or a click in the catalogue does. If that spot is on a
+   * wall, a pillar or other furniture, the item goes to the nearest free spot instead (a table keeps room for its chairs).
+   * False only when nothing fits anywhere in the area.
+   */
   const placeCatalogItem = (item: DbCatalogItem, candidateCm: Point2D): boolean => {
-    const widthCm = item.width_cm ?? 50
-    const depthCm = item.depth_cm ?? 50
-
-    // A new table has no setup to lose, so a drop outside the boundary or inside an obstacle is refused (no table, no chair-count popover).
-    const footprint = getFootprintCorners(candidateCm, widthCm, depthCm, 0)
-    const { valid } = validateFootprint(footprint, effectiveBoundaryCm, obstacles)
-    if (!valid) return false
-    const placedCm = candidateCm
-
-    const placedPx = { x: cmToPixels(placedCm.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(placedCm.y, BASE_SCALE) + roomOffsetY }
-    const snappedX = snapEnabled ? snapToGrid(placedPx.x - roomOffsetX, gridSizePx) + roomOffsetX : placedPx.x
-    const snappedY = snapEnabled ? snapToGrid(placedPx.y - roomOffsetY, gridSizePx) + roomOffsetY : placedPx.y
     const newObject: LayoutObject = {
       id: generateId(),
       catalogItemId: item.id,
-      positionCm: { x: pixelsToCm(snappedX - roomOffsetX, BASE_SCALE), y: pixelsToCm(snappedY - roomOffsetY, BASE_SCALE) },
+      positionCm: candidateCm,
       rotationDeg: 0,
       quantity: 1,
     }
-    if (item.category === 'tables' && onTableDropped) onTableDropped(newObject, item)
-    else addObject(newObject)
+    const rects = item.category === 'tables' ? [chairRingRect(newObject, item)] : undefined
+    const placed = placeGroupClear([newObject], rects)?.[0]
+    if (!placed) return false
+    if (item.category === 'tables' && onTableDropped) onTableDropped(placed, item)
+    else addObject(placed)
+    setSelectedObjectIds([])
+    selectObject(placed.id)
     return true
   }
+
+  /** Ready-made objects (ceremony chairs): placed as one block on free floor, then selected so they move together. */
+  const placeGroup = (objects: LayoutObject[]): boolean => {
+    const placed = placeGroupClear(objects)
+    if (!placed) return false
+    useLayoutStore.getState().addObjects(placed)
+    selectAdded(placed)
+    return true
+  }
+
+  useEffect(() => {
+    if (!apiRef) return
+    apiRef.current = {
+      addAtCenter: (item) => (isGuestMode || zoneMode || viewOnly ? false : placeCatalogItem(item, viewCenterCm())),
+      placeGroup,
+      viewCenterCm,
+    }
+    return () => { apiRef.current = null }
+  })
 
   return (
     <div className="relative w-full h-full">

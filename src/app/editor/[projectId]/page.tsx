@@ -1,12 +1,13 @@
 'use client'
 
 import CoupleChangesNotice from '@/components/couple/CoupleChangesNotice'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 
-import FloorPlanCanvas from '@/components/canvas/FloorPlanCanvas'
+import FloorPlanCanvas, { type CanvasApi } from '@/components/canvas/FloorPlanCanvas'
+import CeremonyChairsModal, { type CeremonyLayout } from '@/components/canvas/CeremonyChairsModal'
 import { supabase } from '@/lib/supabase/client'
 import { loadExportBrandingForProject } from '@/lib/pdfExport/assets'
 import CatalogSidebar from '@/components/canvas/CatalogSidebar'
@@ -25,7 +26,7 @@ import { useLayoutStore } from '@/stores/layoutStore'
 import { useGuestStore } from '@/stores/guestStore'
 import { LayoutObject } from '@/types'
 import { DbCatalogItem, DbRoom, DbTableSettingTemplate } from '@/types/db'
-import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides } from '@/lib/utils/seating'
+import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides, ceremonyChairPositions } from '@/lib/utils/seating'
 import { generateId } from '@/lib/utils/coordinates'
 import RoomCapacity from '@/components/canvas/RoomCapacity'
 import AreaPicker from '@/components/canvas/AreaPicker'
@@ -54,6 +55,8 @@ const modeBtn = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rou
 const wideLabel = 'hidden 2xl:inline'
 const modeLabel = 'hidden xl:inline'
 
+const noopSubscribe = () => () => {}
+
 function Divider() {
   return <span aria-hidden className="h-5 w-px flex-shrink-0 bg-gray-200" />
 }
@@ -73,8 +76,12 @@ export default function EditorPage() {
     layoutObjects,
     isSaving,
     lastSaved,
+    past,
+    future,
+    undo,
+    redo,
     setProjectId,
-    setLayoutObjects,
+    loadLayoutObjects,
     setIsSaving,
     setLastSaved,
   } = useLayoutStore()
@@ -142,6 +149,14 @@ export default function EditorPage() {
   // ── Refs (keep stable values accessible inside async callbacks) ─────────────
 
   const exportJpgRef = useRef<(() => Promise<void>) | null>(null)
+  const canvasApiRef = useRef<CanvasApi | null>(null)
+  const [showCeremony, setShowCeremony] = useState(false)
+  // ⌘ on a Mac, Ctrl elsewhere: for the shortcut hints. Known only in the browser.
+  const modKey = useSyncExternalStore(
+    noopSubscribe,
+    () => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl'),
+    () => 'Ctrl',
+  )
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const currentRoomIdRef = useRef<string | null>(null)
   const layoutObjectsRef = useRef<LayoutObject[]>([])
@@ -216,7 +231,7 @@ export default function EditorPage() {
           setCurrentRoomId(firstRoom.id)
           currentRoomIdRef.current = firstRoom.id
           const objects = await getLayoutObjects(projectId, firstRoom.id)
-          setLayoutObjects(objects)
+          loadLayoutObjects(objects)
         }
         setRestored(true)
       } catch (err) {
@@ -228,7 +243,7 @@ export default function EditorPage() {
     }
 
     init()
-  }, [projectId, router, setProjectId, setLayoutObjects, setGuests, setSeatAssignments])
+  }, [projectId, router, setProjectId, loadLayoutObjects, setGuests, setSeatAssignments])
 
   // ── Last area: remember it so the next visit opens there ────────────────────
 
@@ -307,7 +322,7 @@ export default function EditorPage() {
 
     try {
       const objects = await getLayoutObjects(projectId, roomId)
-      setLayoutObjects(objects)
+      loadLayoutObjects(objects)
       setCurrentRoomId(roomId)
       currentRoomIdRef.current = roomId
     } catch (err) {
@@ -338,13 +353,22 @@ export default function EditorPage() {
       return
     }
 
+    // A Sweetheart Table always seats the couple: two chairs, no question.
+    if (tableItem.name === 'Sweetheart Table') {
+      addTableWithChairs(tableObject, tableItem, 2)
+      return
+    }
+
     setPendingTableDrop({ tableObject, tableItem, maxChairs })
   }
 
   const handleChairCountConfirm = (chairCount: number) => {
     if (!pendingTableDrop) return
-    const { tableObject, tableItem } = pendingTableDrop
+    addTableWithChairs(pendingTableDrop.tableObject, pendingTableDrop.tableItem, chairCount)
+    setPendingTableDrop(null)
+  }
 
+  const addTableWithChairs = (tableObject: LayoutObject, tableItem: DbCatalogItem, chairCount: number) => {
     const chairItem = catalogItems.find((i) => i.category === 'chairs')
       ?? catalogItems.find((i) => i.name.toLowerCase().includes('chair'))
 
@@ -402,14 +426,39 @@ export default function EditorPage() {
         useLayoutStore.getState().addObjects(chairs)
       }
     }
-
-    setPendingTableDrop(null)
   }
 
   const handleChairSkip = () => {
     if (!pendingTableDrop) return
     useLayoutStore.getState().addObject(pendingTableDrop.tableObject)
     setPendingTableDrop(null)
+  }
+
+  // ── Ceremony chairs ─────────────────────────────────────────────────────────
+
+  const placeCeremonyChairs = (layout: CeremonyLayout): boolean => {
+    const api = canvasApiRef.current
+    const chair = catalogItems.find((i) => i.id === layout.chairItemId)
+    if (!api || !chair) return false
+    const positions = ceremonyChairPositions({
+      center: api.viewCenterCm(),
+      rows: layout.rows,
+      perRow: layout.perRow,
+      aisleCm: layout.aisle ? 150 : 0,
+      shape: layout.shape,
+      chairWidthCm: chair.width_cm,
+      chairDepthCm: chair.depth_cm,
+    })
+    const objects: LayoutObject[] = positions.map((p) => ({
+      id: generateId(),
+      catalogItemId: chair.id,
+      positionCm: { x: p.x, y: p.y },
+      rotationDeg: p.rotationDeg,
+      quantity: 1,
+    }))
+    if (!api.placeGroup(objects)) return false
+    setShowCeremony(false)
+    return true
   }
 
   // ── Guest seat assignment ───────────────────────────────────────────────────
@@ -472,7 +521,7 @@ export default function EditorPage() {
       {/* Left sidebar — item catalog (hidden in guest and zone modes) */}
       {!viewOnly && !isGuestMode && !zoneMode && (
         <div className="flex-shrink-0">
-          <CatalogSidebar catalogItems={catalogItems} />
+          <CatalogSidebar catalogItems={catalogItems} onPick={(item) => canvasApiRef.current?.addAtCenter(item)} />
         </div>
       )}
 
@@ -526,6 +575,36 @@ export default function EditorPage() {
 
           {/* Tools */}
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            {!viewOnly && (<>
+              <button
+                onClick={undo}
+                disabled={past.length === 0 || isGuestMode || zoneMode}
+                className={toolBtn}
+                title={te('undoHint', { mod: modKey })}
+                aria-label={te('undo')}
+              >
+                <ToolIcon name="undo" />
+              </button>
+              <button
+                onClick={redo}
+                disabled={future.length === 0 || isGuestMode || zoneMode}
+                className={toolBtn}
+                title={te('redoHint', { mod: modKey })}
+                aria-label={te('redo')}
+              >
+                <ToolIcon name="redo" />
+              </button>
+              <Divider />
+              <button
+                onClick={() => setShowCeremony(true)}
+                disabled={!currentRoom || isGuestMode || zoneMode || !catalogItems.some((i) => i.category === 'chairs')}
+                className={toolBtn}
+                title={te('ceremonyChairs')}
+                aria-label={te('ceremonyChairs')}
+              >
+                <ToolIcon name="ceremony" /><span className={wideLabel}>{te('ceremonyChairs')}</span>
+              </button>
+            </>)}
             {!viewOnly && (
               <button
                 onClick={() => setShowAutoArrange(true)}
@@ -581,7 +660,7 @@ export default function EditorPage() {
           </div>
 
           {/* Pan/zoom hint (the zoom level itself is shown by the control on the canvas) */}
-          {zoom === 1 && <span className="hidden 3xl:inline text-xs text-gray-400">{te('zoomHint')}</span>}
+          {zoom === 1 && <span className="hidden 3xl:inline text-xs text-gray-400">{te('zoomHint', { mod: modKey })}</span>}
 
           {/* Save status */}
           <div className="shrink-0 text-xs text-gray-400">
@@ -595,6 +674,7 @@ export default function EditorPage() {
         <div className="flex-1 flex min-w-0 min-h-0">
           <div className="flex-1 overflow-hidden min-w-0">
             <FloorPlanCanvas
+              apiRef={canvasApiRef}
               exportRef={exportJpgRef}
               getExportBranding={() => loadExportBrandingForProject(supabase, projectId)}
               catalogItems={catalogItems}
@@ -682,6 +762,15 @@ export default function EditorPage() {
           templates={templates}
           onClose={() => setShowTemplates(false)}
           onChanged={async () => setTemplates(await listTemplates())}
+        />
+      )}
+
+      {/* Ceremony chairs: rows, straight or in a semicircle */}
+      {showCeremony && (
+        <CeremonyChairsModal
+          chairItems={catalogItems.filter((i) => i.category === 'chairs')}
+          onClose={() => setShowCeremony(false)}
+          onPlace={placeCeremonyChairs}
         />
       )}
 

@@ -542,3 +542,80 @@ export function mirrorDragRect(
     return chair
   })
 }
+/**
+ * Turns chair positions computed for an unrotated table (calculateChairPositions*, generateChairObjects) to match the
+ * table's rotation, around the table centre. Without this, adding chairs or switching sides on a rotated table put the
+ * chairs where they would be if the table had never been turned.
+ */
+export function rotateChairPositions<T extends { x: number; y: number; rotationDeg: number }>(
+  positions: T[],
+  tableCx: number,
+  tableCy: number,
+  tableRotationDeg: number,
+): T[] {
+  if (!tableRotationDeg) return positions
+  return positions.map((p) => {
+    const r = rotatePoint(p.x, p.y, tableCx, tableCy, tableRotationDeg)
+    return { ...p, x: r.x, y: r.y, rotationDeg: p.rotationDeg + tableRotationDeg }
+  })
+}
+
+/**
+ * Chairs in rows for a ceremony, facing the front (the top of the block, −y before rotation), centred on `center`.
+ * `semicircle`: each row is an arc around a point in front of the first row, so every seat looks at the altar.
+ * The aisle is a gap down the middle when `aisleCm` > 0 (seats split evenly left and right).
+ */
+export function ceremonyChairPositions(opts: {
+  center: { x: number; y: number }
+  rows: number
+  perRow: number
+  aisleCm: number
+  shape: 'straight' | 'semicircle'
+  chairWidthCm: number
+  chairDepthCm: number
+  /** Space between chairs in a row and between rows (cm). */
+  seatGapCm?: number
+  rowGapCm?: number
+}): Array<{ x: number; y: number; rotationDeg: number }> {
+  const { center, rows, perRow, aisleCm, shape, chairWidthCm, chairDepthCm } = opts
+  const seatGap = opts.seatGapCm ?? 10
+  const rowPitch = chairDepthCm + (opts.rowGapCm ?? 45)
+  const pitch = chairWidthCm + seatGap
+  const left = aisleCm > 0 ? Math.ceil(perRow / 2) : perRow
+  const right = aisleCm > 0 ? perRow - left : 0
+  const out: Array<{ x: number; y: number; rotationDeg: number }> = []
+
+  // Seat offsets along a row, measured from the row's middle (aisle included).
+  const offsets: number[] = []
+  if (aisleCm > 0) {
+    for (let i = 0; i < left; i++) offsets.push(-(aisleCm / 2 + chairWidthCm / 2 + i * pitch))
+    for (let i = 0; i < right; i++) offsets.push(aisleCm / 2 + chairWidthCm / 2 + i * pitch)
+  } else {
+    for (let i = 0; i < perRow; i++) offsets.push((i - (perRow - 1) / 2) * pitch)
+  }
+
+  if (shape === 'straight') {
+    for (let r = 0; r < rows; r++) {
+      for (const dx of offsets) out.push({ x: dx, y: r * rowPitch, rotationDeg: 0 })
+    }
+  } else {
+    // The first row bends until its end seats sit about 60° to each side of the middle: close to a half circle.
+    const halfArc = Math.max(...offsets.map(Math.abs))
+    const firstRadius = Math.max(halfArc / ((60 * Math.PI) / 180), 150)
+    for (let r = 0; r < rows; r++) {
+      const radius = firstRadius + r * rowPitch
+      for (const dx of offsets) {
+        // Keep the same spacing along the arc as in a straight row: arc length = dx.
+        const angle = dx / radius
+        out.push({ x: radius * Math.sin(angle), y: radius * Math.cos(angle) - firstRadius, rotationDeg: (-angle * 180) / Math.PI })
+      }
+    }
+  }
+
+  // Centre the block on `center`.
+  const xs = out.map((p) => p.x)
+  const ys = out.map((p) => p.y)
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+  return out.map((p) => ({ x: p.x - cx + center.x, y: p.y - cy + center.y, rotationDeg: p.rotationDeg }))
+}
