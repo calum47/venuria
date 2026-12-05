@@ -16,7 +16,7 @@ export const CHANGELOG_ES: Record<string, ChangelogText> = {
     items: [
       'Admin abre ahora en Inicio: base de datos y almacenamiento de archivos frente a los límites del plan, además de cuentas, proyectos, invitados y confirmaciones. Crear cuentas, venues y empresas está en el menú lateral; Consultas RSVP tiene su propia página.',
       'Venues muestra los venues que aún no tienen responsable. Abre uno para añadir sus áreas, planos y zonas restringidas. En cuanto se vincula un responsable, el venue pasa a ser suyo.',
-      'Las cuentas y los venues se pueden eliminar. La confirmación muestra qué se elimina, y escribes el email o el nombre del venue para confirmar. Un venue que usan proyectos no se puede eliminar.',
+      'Las cuentas, los venues, los proveedores y las empresas de alquiler se pueden eliminar. La confirmación muestra qué se elimina, y escribes el email o el nombre para confirmar. Un venue o una empresa que usan proyectos no se puede eliminar.',
     ],
   },
   '2026-12-05-rsvp-event-not-invited': {

@@ -5,10 +5,13 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   deleteAccount,
+  deleteCompany,
   deleteVenue,
+  previewCompanyDelete,
   previewAccountDelete,
   previewVenueDelete,
   type AccountPreview,
+  type CompanyPreview,
   type ProjectRef,
   type VenuePreview,
 } from './deleteActions'
@@ -246,7 +249,7 @@ export function DeleteVenueButton({ venueId, label }: { venueId: string; label: 
 
 function VenueBody({ p, close, t }: { p: VenuePreview; close: () => void; t: ReturnType<typeof useTranslations<'Admin'>> }) {
   const [withLogins, setWithLogins] = useState(false)
-  const blocked = p.projects.length > 0
+  const blocked = p.projects.length > 0 || p.catalogInUse > 0
   const deletable = p.managers.filter((m) => !m.otherRoles)
   const kept = p.managers.filter((m) => m.otherRoles)
 
@@ -255,8 +258,14 @@ function VenueBody({ p, close, t }: { p: VenuePreview; close: () => void; t: Ret
       <h2 className="font-serif text-2xl font-semibold text-gray-900">{t('deleteVenueTitle', { name: p.name })}</h2>
       {blocked ? (
         <div className="mt-2 text-sm text-red-700">
-          {t('blockedVenue', { count: p.projects.length })}
-          <ProjectList projects={p.projects} />
+          {p.projects.length > 0 ? (
+            <>
+              {t('blockedVenue', { count: p.projects.length })}
+              <ProjectList projects={p.projects} />
+            </>
+          ) : (
+            t('blockedCatalog', { count: p.catalogInUse })
+          )}
         </div>
       ) : (
         <>
@@ -291,6 +300,77 @@ function VenueBody({ p, close, t }: { p: VenuePreview; close: () => void; t: Ret
           fd.set('confirm', typed)
           if (withLogins) fd.set('deleteLogins', 'yes')
           return deleteVenue(fd)
+        }}
+      />
+    </>
+  )
+}
+
+export function DeleteCompanyButton({ companyId, label }: { companyId: string; label: string }) {
+  const t = useTranslations('Admin')
+  return (
+    <DeleteShell<CompanyPreview>
+      label={label}
+      load={() => previewCompanyDelete(companyId)}
+      render={(p, close) => <CompanyBody p={p} close={close} t={t} />}
+    />
+  )
+}
+
+function CompanyBody({ p, close, t }: { p: CompanyPreview; close: () => void; t: ReturnType<typeof useTranslations<'Admin'>> }) {
+  const [withLogins, setWithLogins] = useState(false)
+  const blocked = p.projects.length > 0 || p.catalogInUse > 0
+  const deletable = p.logins.filter((m) => !m.otherRoles)
+  const kept = p.logins.filter((m) => m.otherRoles)
+
+  return (
+    <>
+      <h2 className="font-serif text-2xl font-semibold text-gray-900">{t('deleteCompanyTitle', { name: p.name })}</h2>
+      {blocked ? (
+        <div className="mt-2 text-sm text-red-700">
+          {p.projects.length > 0 ? (
+            <>
+              {t('blockedCompany', { count: p.projects.length })}
+              <ProjectList projects={p.projects} />
+            </>
+          ) : (
+            t('blockedCatalog', { count: p.catalogInUse })
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-gray-400">{t('thisDeletes')}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-gray-700">
+            {p.catalogItems > 0 && <li>{t('delCompanyCatalog', { count: p.catalogItems })}</li>}
+            {p.teamDeleted && <li>{t('delCompanyTeam')}</li>}
+            {p.logins.map((m) => (
+              <li key={m.userId}>{t('delCompanyLogin', { name: m.name, email: m.email })}</li>
+            ))}
+          </ul>
+          {p.directoryEntries > 0 && <p className="mt-2 text-xs text-gray-500">{t('directoryKept', { count: p.directoryEntries })}</p>}
+          {kept.map((m) => (
+            <p key={m.userId} className="mt-2 text-xs text-gray-500">{t('loginKeptOtherRoles', { name: m.name })}</p>
+          ))}
+        </>
+      )}
+      <ConfirmFooter
+        word={p.name}
+        blocked={blocked}
+        close={close}
+        extra={
+          deletable.length > 0 ? (
+            <label className="flex items-center gap-2 text-sm text-gray-800">
+              <input type="checkbox" checked={withLogins} onChange={(e) => setWithLogins(e.target.checked)} />
+              {t('alsoDeleteVendorLogins', { count: deletable.length, names: deletable.map((m) => m.name).join(', ') })}
+            </label>
+          ) : null
+        }
+        onConfirm={(typed) => {
+          const fd = new FormData()
+          fd.set('companyId', p.companyId)
+          fd.set('confirm', typed)
+          if (withLogins) fd.set('deleteLogins', 'yes')
+          return deleteCompany(fd)
         }}
       />
     </>

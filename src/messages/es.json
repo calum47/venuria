@@ -281,7 +281,10 @@
     "deletedButSomeFilesRemain": "Eliminado, pero no se han podido quitar algunos archivos del almacenamiento.",
     "venueNotFound": "No se ha encontrado el venue.",
     "venueHasProjects": "Hay proyectos que usan este venue, así que no se puede eliminar.",
-    "confirmTextMismatch": "Lo que has escrito no coincide."
+    "confirmTextMismatch": "Lo que has escrito no coincide.",
+    "companyNotFound": "No se ha encontrado la empresa.",
+    "companyHasProjects": "Esta empresa está en proyectos, así que no se puede eliminar.",
+    "catalogInUse": "Sus artículos del catálogo están colocados en planos o en plantillas de mesa, así que no se puede eliminar."
   },
   "Capacity": {
     "seated": "Sentados",
@@ -614,7 +617,15 @@
     "delVenueStock": "{count, plural, one {# artículo del inventario del venue} other {# artículos del inventario del venue}}",
     "delManagerLink": "El vínculo con su responsable {name} ({email})",
     "loginKeptOtherRoles": "La cuenta de {name} tiene otros roles, así que se queda.",
-    "alsoDeleteManagerLogins": "Eliminar también {count, plural, one {la cuenta} other {las cuentas}} del responsable ({names})"
+    "alsoDeleteManagerLogins": "Eliminar también {count, plural, one {la cuenta} other {las cuentas}} del responsable ({names})",
+    "deleteCompanyTitle": "¿Eliminar {name}?",
+    "blockedCompany": "Esta empresa está en {count, plural, one {# proyecto} other {# proyectos}}. Quítala primero de {count, plural, one {ese proyecto} other {esos proyectos}}:",
+    "blockedCatalog": "{count, plural, one {# pieza colocada o elemento de plantilla usa} other {# piezas colocadas o elementos de plantilla usan}} su catálogo, así que no se puede eliminar.",
+    "delCompanyCatalog": "{count, plural, one {# artículo del catálogo} other {# artículos del catálogo}}, con sus existencias",
+    "delCompanyTeam": "Su propio inventario (productos, pedidos, reservas)",
+    "delCompanyLogin": "El vínculo de proveedor de {name} ({email})",
+    "directoryKept": "{count, plural, one {# equipo de planners la mantiene} other {# equipos de planners la mantienen}} en su lista de proveedores, solo con el nombre.",
+    "alsoDeleteVendorLogins": "Eliminar también {count, plural, one {su cuenta} other {sus cuentas}} ({names})"
   },
   "Venue": {
     "tabRooms": "Salas y planos",

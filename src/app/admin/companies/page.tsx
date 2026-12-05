@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { CreateRentalCompanyForm } from '../CreateRentalCompanyForm'
 import { DirectoryList, AdminTitle } from '../DirectoryList'
 import { loadAdminDirectory } from '../adminData'
+import { DeleteCompanyButton } from '../DeleteDialogs'
 
 export default async function AdminCompaniesPage() {
   const t = await getTranslations('Admin')
@@ -15,7 +16,7 @@ export default async function AdminCompaniesPage() {
         <DirectoryList
           title={t('rentalCompaniesCount', { count: rentalCompanies.length })}
           empty={t('noRentalCompaniesYet')}
-          rows={rentalCompanies.map((rc) => ({ id: rc.id, primary: rc.name, side: rc.contact_email ?? '—' }))}
+          rows={rentalCompanies.map((rc) => ({ id: rc.id, primary: rc.name, side: rc.contact_email ?? '—', control: <DeleteCompanyButton companyId={rc.id} label={rc.name} /> }))}
         />
       </div>
     </div>

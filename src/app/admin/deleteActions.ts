@@ -37,6 +37,19 @@ export type AccountPreview = {
   blocked: 'admin' | 'managerWithTeam' | null
 }
 
+export type CompanyPreview = {
+  companyId: string
+  name: string
+  catalogItems: number
+  /** Placed pieces or table-setting templates that point at its catalog: deleting would strip them, so it blocks. */
+  catalogInUse: number
+  projects: ProjectRef[]
+  logins: { userId: string; name: string; email: string; otherRoles: boolean }[]
+  /** Its own stock team (vendor-only company), deleted with it. */
+  teamDeleted: boolean
+  directoryEntries: number
+}
+
 export type VenuePreview = {
   venueId: string
   name: string
@@ -44,6 +57,7 @@ export type VenuePreview = {
   stockItems: number
   projects: ProjectRef[]
   managers: { userId: string; name: string; email: string; otherRoles: boolean }[]
+  catalogInUse: number
 }
 
 /** The caller must be the admin. Returns the service-role client, or null. */
@@ -201,6 +215,117 @@ export async function deleteAccount(formData: FormData): Promise<{ ok?: true; wa
   return leftover === 0 ? { ok: true } : { ok: true, warning: t('deletedButSomeFilesRemain') }
 }
 
+/** Does this login have a role other than the one being removed? Then the login itself must stay. */
+async function hasOtherRoles(db: Admin, uid: string, except: 'venue' | 'vendor'): Promise<boolean> {
+  const [{ count: a }, { count: b }, { count: c }, { count: d }, { count: e }] = await Promise.all([
+    db.from('planners').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+    except === 'vendor' ? Promise.resolve({ count: 0 }) : db.from('rental_managers').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+    db.from('couple_accounts').select('user_id', { count: 'exact', head: true }).eq('user_id', uid),
+    db.from('admins').select('user_id', { count: 'exact', head: true }).eq('user_id', uid),
+    except === 'venue' ? Promise.resolve({ count: 0 }) : db.from('venue_managers').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+  ])
+  return (a ?? 0) + (b ?? 0) + (c ?? 0) + (d ?? 0) + (e ?? 0) > 0
+}
+
+/** Catalog items of an owner that are placed on a plan or used in a table-setting template. */
+async function catalogUseCount(db: Admin, column: 'venue_id' | 'rental_company_id', ownerId: string): Promise<number> {
+  const { data: items } = await db.from('catalog_items').select('id').eq(column, ownerId)
+  const ids = (items ?? []).map((i) => i.id as string)
+  if (ids.length === 0) return 0
+  const [{ count: placed }, { count: templ }] = await Promise.all([
+    db.from('layout_objects').select('id', { count: 'exact', head: true }).in('catalog_item_id', ids),
+    db.from('table_setting_template_items').select('catalog_item_id', { count: 'exact', head: true }).in('catalog_item_id', ids),
+  ])
+  return (placed ?? 0) + (templ ?? 0)
+}
+
+async function buildCompanyPreview(db: Admin, companyId: string): Promise<CompanyPreview | null> {
+  const { data: company } = await db.from('rental_companies').select('id, name, team_id').eq('id', companyId).maybeSingle()
+  if (!company) return null
+  const teamId = company.team_id as string | null
+  const [{ count: catalogItems }, catalogInUse, { data: pv }, { data: managers }, { count: directoryEntries }, teamPlanners, teamCompanies] = await Promise.all([
+    db.from('catalog_items').select('id', { count: 'exact', head: true }).eq('rental_company_id', companyId),
+    catalogUseCount(db, 'rental_company_id', companyId),
+    db.from('project_vendors').select('projects(id, couple_names, venues(name), planners(name), teams(name))').eq('rental_company_id', companyId),
+    db.from('rental_managers').select('user_id, name, email').eq('rental_company_id', companyId),
+    db.from('team_vendors').select('id', { count: 'exact', head: true }).eq('rental_company_id', companyId),
+    teamId ? db.from('planners').select('id', { count: 'exact', head: true }).eq('team_id', teamId) : Promise.resolve({ count: 1 }),
+    teamId ? db.from('rental_companies').select('id', { count: 'exact', head: true }).eq('team_id', teamId).neq('id', companyId) : Promise.resolve({ count: 1 }),
+  ])
+  type P = { id: string; couple_names: string | null; venues: Named; planners: Named; teams: Named } | null
+  const projects = (pv ?? [])
+    .map((r) => r.projects as unknown as P)
+    .filter((p): p is NonNullable<P> => !!p)
+    .map((p) => ({ id: p.id, title: projectTitle(p.couple_names, p.venues?.name ?? ''), owner: p.planners?.name ?? null, team: p.teams?.name ?? null }))
+  const logins = await Promise.all(
+    (managers ?? []).map(async (m) => ({
+      userId: m.user_id as string,
+      name: m.name as string,
+      email: m.email as string,
+      otherRoles: await hasOtherRoles(db, m.user_id as string, 'vendor'),
+    })),
+  )
+  return {
+    companyId,
+    name: company.name as string,
+    catalogItems: catalogItems ?? 0,
+    catalogInUse,
+    projects,
+    logins,
+    teamDeleted: !!teamId && (teamPlanners.count ?? 0) === 0 && (teamCompanies.count ?? 0) === 0,
+    directoryEntries: directoryEntries ?? 0,
+  }
+}
+
+export async function previewCompanyDelete(companyId: string): Promise<{ preview?: CompanyPreview; error?: string }> {
+  const t = await getTranslations('Errors')
+  const db = await adminOnly()
+  if (!db) return { error: t('adminAccessRequired') }
+  const preview = await buildCompanyPreview(db, companyId)
+  return preview ? { preview } : { error: t('companyNotFound') }
+}
+
+export async function deleteCompany(formData: FormData): Promise<{ ok?: true; warning?: string; error?: string }> {
+  const t = await getTranslations('Errors')
+  const db = await adminOnly()
+  if (!db) return { error: t('adminAccessRequired') }
+
+  const companyId = (formData.get('companyId') as string) ?? ''
+  const typed = ((formData.get('confirm') as string | null) ?? '').trim().toLowerCase()
+  const withLogins = formData.get('deleteLogins') === 'yes'
+
+  const c = await buildCompanyPreview(db, companyId)
+  if (!c) return { error: t('companyNotFound') }
+  if (!typed || typed !== c.name.trim().toLowerCase()) return { error: t('confirmTextMismatch') }
+  if (c.projects.length > 0) return { error: t('companyHasProjects') }
+  if (c.catalogInUse > 0) return { error: t('catalogInUse') }
+
+  const { data: company } = await db.from('rental_companies').select('team_id').eq('id', companyId).single()
+  // Its furniture catalog would otherwise be left with no owner (catalog_items.rental_company_id is SET NULL).
+  const { error: catErr } = await db.from('catalog_items').delete().eq('rental_company_id', companyId)
+  if (catErr) return { error: catErr.message }
+  // Cascades its logins' vendor links; planners' vendor directory entries keep the name without the link.
+  const { error } = await db.from('rental_companies').delete().eq('id', companyId)
+  if (error) return { error: error.message }
+
+  let leftover = 0
+  if (c.teamDeleted && company?.team_id) {
+    const teamId = company.team_id as string
+    const { error: teamErr } = await db.from('teams').delete().eq('id', teamId)
+    if (teamErr) leftover += 1
+    else for (const bucket of ['team-logos', 'stock-photos']) leftover += await removeFilesUnder(db.storage, bucket, teamId).catch(() => 1)
+  }
+  if (withLogins) {
+    for (const m of c.logins.filter((x) => !x.otherRoles)) {
+      const { error: uErr } = await db.auth.admin.deleteUser(m.userId)
+      if (uErr) leftover += 1
+    }
+  }
+
+  revalidatePath('/admin', 'layout')
+  return leftover === 0 ? { ok: true } : { ok: true, warning: t('deletedButSomeFilesRemain') }
+}
+
 async function buildVenuePreview(db: Admin, venueId: string): Promise<VenuePreview | null> {
   const { data: venue } = await db.from('venues').select('id, name').eq('id', venueId).maybeSingle()
   if (!venue) return null
@@ -211,17 +336,14 @@ async function buildVenuePreview(db: Admin, venueId: string): Promise<VenuePrevi
     db.from('venue_managers').select('user_id, name, email').eq('venue_id', venueId),
   ])
   const mgrs = await Promise.all(
-    (managers ?? []).map(async (m) => {
-      const uid = m.user_id as string
-      const [{ count: a }, { count: b }, { count: c }, { count: d }] = await Promise.all([
-        db.from('planners').select('id', { count: 'exact', head: true }).eq('user_id', uid),
-        db.from('rental_managers').select('id', { count: 'exact', head: true }).eq('user_id', uid),
-        db.from('couple_accounts').select('user_id', { count: 'exact', head: true }).eq('user_id', uid),
-        db.from('admins').select('user_id', { count: 'exact', head: true }).eq('user_id', uid),
-      ])
-      return { userId: uid, name: m.name as string, email: m.email as string, otherRoles: (a ?? 0) + (b ?? 0) + (c ?? 0) + (d ?? 0) > 0 }
-    }),
+    (managers ?? []).map(async (m) => ({
+      userId: m.user_id as string,
+      name: m.name as string,
+      email: m.email as string,
+      otherRoles: await hasOtherRoles(db, m.user_id as string, 'venue'),
+    })),
   )
+  const catalogInUse = await catalogUseCount(db, 'venue_id', venueId)
   return {
     venueId,
     name: venue.name as string,
@@ -234,6 +356,7 @@ async function buildVenuePreview(db: Admin, venueId: string): Promise<VenuePrevi
       team: (p.teams as unknown as Named)?.name ?? null,
     })),
     managers: mgrs,
+    catalogInUse,
   }
 }
 
@@ -259,6 +382,7 @@ export async function deleteVenue(formData: FormData): Promise<{ ok?: true; warn
   if (!typed || typed !== v.name.trim().toLowerCase()) return { error: t('confirmTextMismatch') }
   // Projects would keep running with their areas' tables and chairs gone, so a venue in use can't be deleted.
   if (v.projects.length > 0) return { error: t('venueHasProjects') }
+  if (v.catalogInUse > 0) return { error: t('catalogInUse') }
 
   // Venue stock would otherwise be left with no owner (catalog_items.venue_id is SET NULL).
   const { error: stockErr } = await db.from('catalog_items').delete().eq('venue_id', venueId)

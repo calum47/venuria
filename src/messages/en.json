@@ -281,7 +281,10 @@
     "deletedButSomeFilesRemain": "Deleted, but some files could not be removed from storage.",
     "venueNotFound": "That venue was not found.",
     "venueHasProjects": "Projects use this venue, so it can't be deleted.",
-    "confirmTextMismatch": "What you typed does not match."
+    "confirmTextMismatch": "What you typed does not match.",
+    "companyNotFound": "That company was not found.",
+    "companyHasProjects": "This company is on projects, so it can't be deleted.",
+    "catalogInUse": "Its catalog items are placed on plans or used in table-setting templates, so it can't be deleted."
   },
   "Capacity": {
     "seated": "Seated",
@@ -614,7 +617,15 @@
     "delVenueStock": "{count, plural, one {# venue stock item} other {# venue stock items}}",
     "delManagerLink": "The link to its venue manager {name} ({email})",
     "loginKeptOtherRoles": "{name}'s login has other roles, so it stays.",
-    "alsoDeleteManagerLogins": "Also delete the venue manager's {count, plural, one {login} other {logins}} ({names})"
+    "alsoDeleteManagerLogins": "Also delete the venue manager's {count, plural, one {login} other {logins}} ({names})",
+    "deleteCompanyTitle": "Delete {name}?",
+    "blockedCompany": "This company is on {count, plural, one {# project} other {# projects}}. Remove it from {count, plural, one {that project} other {those projects}} first:",
+    "blockedCatalog": "{count, plural, one {# placed piece or template item uses} other {# placed pieces or template items use}} its catalog, so it can't be deleted.",
+    "delCompanyCatalog": "{count, plural, one {# catalog item} other {# catalog items}}, with their stock counts",
+    "delCompanyTeam": "Its own stock (products, orders, reservations)",
+    "delCompanyLogin": "The vendor link of {name} ({email})",
+    "directoryKept": "{count, plural, one {# planner team keeps} other {# planner teams keep}} it in their vendor list as a name only.",
+    "alsoDeleteVendorLogins": "Also delete {count, plural, one {its login} other {its logins}} ({names})"
   },
   "Venue": {
     "tabRooms": "Rooms & floor plans",
