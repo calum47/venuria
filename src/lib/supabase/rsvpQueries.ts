@@ -450,3 +450,13 @@ export async function setGuestDayAnswer(projectId: string, guestId: string, dayI
   if (error) throw error
   return data as DbGuestDayAnswer
 }
+
+// ── Not invited to an extra event (migration 108) ───────────────────────────
+
+/** The planner invites (true) or leaves out (false) a guest for one extra event. Leaving out removes their answer for it. */
+export async function setGuestDayInvite(projectId: string, guestId: string, dayId: string, invited: boolean): Promise<void> {
+  const { error } = invited
+    ? await supabase.from('guest_day_exclusions').delete().eq('guest_id', guestId).eq('day_id', dayId)
+    : await supabase.from('guest_day_exclusions').upsert({ guest_id: guestId, day_id: dayId, project_id: projectId }, { onConflict: 'guest_id,day_id', ignoreDuplicates: true })
+  if (error) throw error
+}

@@ -1056,7 +1056,9 @@
     "eventYes": "Yes",
     "eventNo": "No",
     "eventCounts": "{yes} yes · {no} no · {pending} no answer",
-    "reviewEvent": "{event} changed to {answer} on {date}."
+    "reviewEvent": "{event} changed to {answer} on {date}.",
+    "eventNotInvited": "Not invited",
+    "eventNotInvitedCount": "{count} not invited"
   },
   "Rsvp": {
     "couldNotCopy": "Could not copy. Select the link and copy it by hand.",
@@ -2722,7 +2724,13 @@
     "eventCounts": "{yes} yes · {no} no · {pending} no answer",
     "eventMainHint": "Main answer below",
     "eventYes": "Yes",
-    "eventNo": "No"
+    "eventNo": "No",
+    "eventNotInvited": "Not invited",
+    "eventNotInvitedCount": "{count} not invited",
+    "uninviteConfirm": "Take out of {event}? Their answer is removed.",
+    "uninviteYes": "Take out",
+    "uninviteHint": "Click if this guest is not invited to {event}",
+    "inviteHint": "Click to invite this guest to {event}"
   },
   "CoupleNotice": {
     "titleGuests": "Changes by the couple ({name}) since you last looked",

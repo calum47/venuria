@@ -11,6 +11,20 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-rsvp-event-not-invited': {
+    title: 'No todos los invitados van a todos los eventos',
+    items: [
+      'Puedes dejar a un invitado fuera de un evento extra, como el brunch: elige "No invitado" para ese evento en el panel del invitado. La pareja también puede hacerlo desde su lista de invitados.',
+      'En la página de RSVP, cada invitado solo ve los eventos a los que está invitado.',
+    ],
+  },
+  '2026-12-05-rsvp-event-not-invited-couple': {
+    title: 'Elegid quién va a cada evento',
+    items: [
+      'En Invitados, haced clic en un evento junto a un invitado (por ejemplo el brunch) para dejarle fuera. Volved a hacer clic para invitarle de nuevo.',
+      'Vuestros invitados solo verán los eventos a los que están invitados.',
+    ],
+  },
   '2026-12-05-rsvp-per-event': {
     title: 'Confirmación para cada evento',
     items: [

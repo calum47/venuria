@@ -30,6 +30,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-rsvp-event-not-invited',
+    date: '2026-12-05',
+    title: 'Not every guest at every event',
+    roles: ['planner', 'admin'],
+    items: [
+      'A guest can be left out of an extra event, like the brunch: pick "Not invited" for that event in the guest panel. The couple can do it from their guest list too.',
+      'On the RSVP page, guests are only asked about the events they are invited to.',
+    ],
+  },
+  {
+    id: '2026-12-05-rsvp-event-not-invited-couple',
+    date: '2026-12-05',
+    title: 'Choose who comes to each event',
+    roles: ['client'],
+    items: [
+      'In Guests, click an event next to a guest (for example the brunch) to leave them out of it. Click again to invite them back.',
+      'Your guests are only asked about the events they are invited to.',
+    ],
+  },
+  {
     id: '2026-12-05-rsvp-per-event',
     date: '2026-12-05',
     title: 'RSVP for each event',

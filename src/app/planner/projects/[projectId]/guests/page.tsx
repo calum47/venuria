@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getPlannerContext } from '@/lib/supabase/plannerContext'
 import { GUEST_PHOTOS_BUCKET, buildSeatIndex, type SeatInfo } from '@/lib/guests'
 import { buildSeatIndex as buildTableIndex, tableName, type RawCatalog, type RawObject, type RawRoom } from '@/lib/seatFinder'
-import type { DbGuest, DbGuestDayAnswer, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbRsvpDay, DbStaff, DbTeamVendor } from '@/types/db'
+import type { DbGuest, DbGuestDayAnswer, DbGuestDayExclusion, DbGuestFamily, DbGuestLink, DbGuestRsvpVersion, DbGuestStay, DbGuestStayDismissal, DbRsvpDay, DbStaff, DbTeamVendor } from '@/types/db'
 import GuestsApp from './GuestsApp'
 import { getProjectAccessCached } from '@/lib/projectHeader'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
@@ -46,7 +46,7 @@ export default async function GuestsPage({
   if (!project) notFound()
   const access = await getProjectAccessCached(projectId)
 
-  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, linksRes, versionsRes, staffRes, vendorsRes, dismissalsRes, daysRes, dayAnswersRes] = await Promise.all([
+  const [guestsRes, familiesRes, staysRes, assignRes, objectsRes, roomsRes, linksRes, versionsRes, staffRes, vendorsRes, dismissalsRes, daysRes, dayAnswersRes, exclusionsRes] = await Promise.all([
     supabase.from('guests').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_families').select('*').eq('project_id', projectId).order('name'),
     supabase.from('guest_stays').select('*').eq('project_id', projectId).order('night'),
@@ -63,6 +63,8 @@ export default async function GuestsPage({
     // Migration 107. Not part of loadError: before that migration has run these simply come back empty.
     supabase.from('project_rsvp_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
     supabase.from('guest_day_answers').select('*').eq('project_id', projectId),
+    // Migration 108 (empty before it has run).
+    supabase.from('guest_day_exclusions').select('*').eq('project_id', projectId),
   ])
 
   const objects = objectsRes.data ?? []
@@ -133,6 +135,7 @@ export default async function GuestsPage({
           initialVersions={(versionsRes.data ?? []) as DbGuestRsvpVersion[]}
           rsvpDays={daysRes.error ? [] : ((daysRes.data ?? []) as DbRsvpDay[])}
           initialDayAnswers={dayAnswersRes.error ? [] : ((dayAnswersRes.data ?? []) as DbGuestDayAnswer[])}
+          initialExclusions={exclusionsRes.error ? [] : ((exclusionsRes.data ?? []) as DbGuestDayExclusion[])}
           seats={seats}
           initialSelectedId={guests.some((g) => g.id === preselect) ? preselect : null}
           initialTab={tabParam === 'staff' ? 'staff' : 'guests'}

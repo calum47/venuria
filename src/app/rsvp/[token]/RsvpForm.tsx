@@ -8,7 +8,7 @@ import type { RsvpSectionKey } from '@/lib/rsvpSections'
 import RsvpHero from '@/components/rsvp/RsvpHero'
 import { notifyEmbedScroll } from '@/lib/rsvpEmbed'
 import RsvpMap, { type MapTexts } from './RsvpMap'
-import { lookupGuest, submitRsvp, type LookupResult, type SubmitResult } from './actions'
+import { eventsNotInvited, lookupGuest, submitRsvp, type LookupResult, type SubmitResult } from './actions'
 
 type Props = {
   token: string
@@ -46,7 +46,7 @@ export type AnswerDay = { id: string; isMain: boolean; date: string | null; name
 type Step = 'name' | 'choose' | 'confirm' | 'answers' | 'done'
 
 const MAX_COMPANIONS = 8
-type Companion = { key: number; relation: 'partner' | 'child' | 'other'; name: string; status: RsvpStatus; dietary: string; age: string; days: Record<string, boolean> }
+type Companion = { key: number; relation: 'partner' | 'child' | 'other'; name: string; status: RsvpStatus; dietary: string; age: string; days: Record<string, boolean>; notInvited: string[] }
 
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20'
 const primary = 'w-full rounded-lg bg-brand-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50'
@@ -85,9 +85,24 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const [status, setStatus] = useState<RsvpStatus | ''>('')
   const [dietary, setDietary] = useState('')
   const [days, setDays] = useState<Record<string, boolean>>({})
+  // Migration 108: extra events the guest filling in the form is not invited to; they are not asked about them.
+  const [notInvited, setNotInvited] = useState<string[]>([])
   const extras = answerDays.filter((d) => !d.isMain)
-  const allAnswered = (d: Record<string, boolean>) => extras.every((x) => typeof d[x.id] === 'boolean')
-  const anyYes = (d: Record<string, boolean>) => extras.some((x) => d[x.id] === true)
+  /** The events asked of one person: all of them, minus extra events they are not invited to. */
+  const daysFor = (out: string[]) => answerDays.filter((d) => d.isMain || !out.includes(d.id))
+  const allAnswered = (d: Record<string, boolean>, out: string[]) => extras.every((x) => out.includes(x.id) || typeof d[x.id] === 'boolean')
+  const anyYes = (d: Record<string, boolean>, out: string[] = []) => extras.some((x) => !out.includes(x.id) && d[x.id] === true)
+  /** Only the answers for events the person is asked about. */
+  const sendDays = (d: Record<string, boolean>, out: string[]) => Object.fromEntries(Object.entries(d).filter(([k]) => !out.includes(k)))
+  const checkCompanion = async (key: number, typed: string) => {
+    if (extras.length === 0 || !typed.trim()) return
+    try {
+      const out = await eventsNotInvited(token, typed)
+      setCompanions((c) => c.map((x) => (x.key === key && x.name === typed ? { ...x, notInvited: out } : x)))
+    } catch {
+      // Nothing to hide then: they are asked about every event.
+    }
+  }
   const dayTitle = (d: AnswerDay) => (d.date ? `${d.names[lang]} · ${shortDay(d.date, lang)}` : d.names[lang])
   const [choices, setChoices] = useState<string[]>([])
   const [companions, setCompanions] = useState<Companion[]>([])
@@ -96,7 +111,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const companionNote = companionNotes[lang]
   const ageLabelOf: Record<string, string> = { baby: t.ageBaby, child: t.ageChild, teen: t.ageTeen }
   const addCompanion = () =>
-    setCompanions((c) => [...c, { key: nextKey.current++, relation: c.length === 0 ? 'partner' : 'child', name: '', status: 'attending', dietary: '', age: ageBands[0] ?? 'child', days: {} }])
+    setCompanions((c) => [...c, { key: nextKey.current++, relation: c.length === 0 ? 'partner' : 'child', name: '', status: 'attending', dietary: '', age: ageBands[0] ?? 'child', days: {}, notInvited: [] }])
   const patchCompanion = (key: number, patch: Partial<Companion>) => setCompanions((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)))
   const removeCompanion = (key: number) => setCompanions((c) => c.filter((x) => x.key !== key))
   const [consent, setConsent] = useState(false)
@@ -136,6 +151,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
         setName(r.displayName)
         setMatchedName(r.displayName)
         setDietary(r.dietary ?? '')
+        setNotInvited(r.notInvited ?? [])
         setNotOnList(false)
         return setStep('confirm')
       }
@@ -145,6 +161,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
       }
       if (r.state === 'none') {
         setNotOnList(true)
+        setNotInvited([])
         setDietary('')
         return setStep('answers')
       }
@@ -178,20 +195,20 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!status || !consent || busy || !allAnswered(days)) return
+    if (!status || !consent || busy || !allAnswered(days, notInvited)) return
     setBusy(true)
     setMessage(null)
     try {
       const r = await submitRsvp(token, {
         people: [
-          { name: notOnList ? name : matchedName, status, dietary: coming ? dietary : '', ...(extras.length > 0 ? { days } : {}) },
+          { name: notOnList ? name : matchedName, status, dietary: coming ? dietary : '', ...(extras.length > 0 ? { days: sendDays(days, notInvited) } : {}) },
           ...companions.map((c) => ({
             name: c.name,
             relation: c.relation,
             status: c.status,
-            dietary: c.status === 'declined' && !anyYes(c.days) ? '' : c.dietary,
+            dietary: c.status === 'declined' && !anyYes(c.days, c.notInvited) ? '' : c.dietary,
             ageGroup: c.relation === 'child' && ageBands.length > 0 ? c.age : undefined,
-            ...(extras.length > 0 ? { days: c.days } : {}),
+            ...(extras.length > 0 ? { days: sendDays(c.days, c.notInvited) } : {}),
           })),
         ],
         consent,
@@ -212,7 +229,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
     }
   }
 
-  const coming = status === 'attending' || status === 'maybe' || anyYes(days)
+  const coming = status === 'attending' || status === 'maybe' || anyYes(days, notInvited)
   const title = coupleNames?.trim() || venueName || t.invited
   const subtitle = [coupleNames?.trim() ? venueName : null, eventDate ? longDate(eventDate, lang) : null].filter(Boolean).join(' · ')
 
@@ -389,7 +406,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
   const doneBlock = (
     <div className="space-y-3" role="status">
       <p className="rounded-2xl bg-brand-50 px-5 py-6 text-center font-serif text-2xl leading-snug text-brand-900 [font-size-adjust:0.47]">
-        {status === 'declined' && !anyYes(days) ? t.thanksDeclined : status === 'maybe' ? t.thanksMaybe : t.thanksAttending}
+        {status === 'declined' && !anyYes(days, notInvited) ? t.thanksDeclined : status === 'maybe' ? t.thanksMaybe : t.thanksAttending}
       </p>
       <p className="text-center text-sm text-gray-500">{t.changeViaCouple}</p>
     </div>
@@ -436,7 +453,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
           <p className="text-sm font-medium text-gray-900">{notOnList ? name.trim() : matchedName}</p>
           {notOnList && <p className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600">{t.noMatch}</p>}
 
-          {(answerDays.length > 0 ? answerDays : [null]).map((d) =>
+          {(answerDays.length > 0 ? daysFor(notInvited) : [null]).map((d) =>
             d === null || d.isMain ? (
               <fieldset key={d?.id ?? 'main'} className="space-y-2">
                 <legend className="text-sm font-medium text-gray-900">{d ? dayTitle(d) : t.attendQ}</legend>
@@ -489,7 +506,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
                   </div>
                   <div className="space-y-1">
                     <label htmlFor={`cn-${c.key}`} className="block text-xs font-medium text-gray-700">{t.companionName}</label>
-                    <input id={`cn-${c.key}`} value={c.name} onChange={(e) => patchCompanion(c.key, { name: e.target.value })} maxLength={120} className={field} />
+                    <input id={`cn-${c.key}`} value={c.name} onChange={(e) => patchCompanion(c.key, { name: e.target.value, notInvited: [] })} onBlur={(e) => void checkCompanion(c.key, e.target.value)} maxLength={120} className={field} />
                     <p className="text-xs text-gray-500">{t.companionNameHelp}</p>
                   </div>
                   {c.relation === 'child' && ageBands.length > 0 && (
@@ -500,7 +517,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
                       </select>
                     </div>
                   )}
-                  {(answerDays.length > 0 ? answerDays : [null]).map((d) =>
+                  {(answerDays.length > 0 ? daysFor(c.notInvited) : [null]).map((d) =>
                     d === null || d.isMain ? (
                       <div key={d?.id ?? 'main'} className="space-y-1">
                         <label htmlFor={`st-${c.key}`} className="block text-xs font-medium text-gray-700">{d ? dayTitle(d) : t.personAttendQ}</label>
@@ -524,7 +541,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
                       </div>
                     ),
                   )}
-                  {(c.status !== 'declined' || anyYes(c.days)) && (
+                  {(c.status !== 'declined' || anyYes(c.days, c.notInvited)) && (
                     <div className="space-y-1">
                       <label htmlFor={`cd-${c.key}`} className="block text-xs font-medium text-gray-700">{t.personDietary}</label>
                       <textarea id={`cd-${c.key}`} value={c.dietary} onChange={(e) => patchCompanion(c.key, { dietary: e.target.value })} maxLength={500} rows={2} className={field} />
@@ -556,7 +573,7 @@ export default function RsvpForm({ token, initialLang, welcomes, coupleNames, de
             {coming && <p className="pl-6 text-xs text-gray-500">{t.privacy}</p>}
           </div>
 
-          <button type="submit" disabled={busy || !status || !consent || !allAnswered(days) || companions.some((c) => !c.name.trim() || !allAnswered(c.days))} className={primary}>
+          <button type="submit" disabled={busy || !status || !consent || !allAnswered(days, notInvited) || companions.some((c) => !c.name.trim() || !allAnswered(c.days, c.notInvited))} className={primary}>
             {busy ? t.sending : t.submit}
           </button>
           <button type="button" onClick={() => { setStep('name'); setMessage(null) }} className={secondary}>{t.back}</button>

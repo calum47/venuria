@@ -1056,7 +1056,9 @@
     "eventYes": "Sí",
     "eventNo": "No",
     "eventCounts": "{yes} sí · {no} no · {pending} sin respuesta",
-    "reviewEvent": "{event}: cambió a {answer} el {date}."
+    "reviewEvent": "{event}: cambió a {answer} el {date}.",
+    "eventNotInvited": "No invitado",
+    "eventNotInvitedCount": "{count} no invitados"
   },
   "Rsvp": {
     "couldNotCopy": "No se ha podido copiar. Selecciona el enlace y cópialo a mano.",
@@ -2722,7 +2724,13 @@
     "eventCounts": "{yes} sí · {no} no · {pending} sin respuesta",
     "eventMainHint": "Respuesta principal, abajo",
     "eventYes": "Sí",
-    "eventNo": "No"
+    "eventNo": "No",
+    "eventNotInvited": "No invitado",
+    "eventNotInvitedCount": "{count} no invitados",
+    "uninviteConfirm": "¿Quitar de {event}? Se elimina su respuesta.",
+    "uninviteYes": "Quitar",
+    "uninviteHint": "Haced clic si este invitado no está invitado a {event}",
+    "inviteHint": "Haced clic para invitarle a {event}"
   },
   "CoupleNotice": {
     "titleGuests": "Cambios de la pareja ({name}) desde la última vez",

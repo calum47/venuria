@@ -16,8 +16,11 @@ import { buildSeatIndex, type RawCatalog, type RawObject, type RawRoom, type Roo
  */
 
 export type LookupResult =
-  /** `dietary` is the saved text to prefill (adults only, never a child's row), or null. */
-  | { state: 'match'; displayName: string; dietary: string | null }
+  /**
+   * `dietary` is the saved text to prefill (adults only, never a child's row), or null.
+   * `notInvited`: the extra events this guest is not invited to (migration 108), so the form does not ask about them.
+   */
+  | { state: 'match'; displayName: string; dietary: string | null; notInvited: string[] }
   /** Several guests fit: the guest picks their own name from the list. */
   | { state: 'choose'; names: string[] }
   | { state: 'none' }
@@ -102,6 +105,7 @@ export async function lookupGuest(token: string, rawName: string): Promise<Looku
     return { state: 'choose', names: found.candidates.map((c) => c.name).sort((a, b) => a.localeCompare(b)) }
   }
 
+  const notInvited = await excludedDays(gate.projectId, found.guest.id)
   let dietary: string | null = null
   const saved = found.guest.dietary?.trim()
   if (saved && prefillAllowed(found.guest, people.childIds)) {
@@ -112,7 +116,31 @@ export async function lookupGuest(token: string, rawName: string): Promise<Looku
       .insert({ project_id: gate.projectId, guest_id: found.guest.id, visitor_hash: await visitorHash() })
     if (!error) dietary = saved
   }
-  return { state: 'match', displayName: found.guest.name, dietary }
+  return { state: 'match', displayName: found.guest.name, dietary, notInvited }
+}
+
+/** The extra events a guest is not invited to (migration 108). An error (e.g. before that migration) = invited to all. */
+async function excludedDays(projectId: string, guestId: string): Promise<string[]> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.from('guest_day_exclusions').select('day_id').eq('project_id', projectId).eq('guest_id', guestId)
+  if (error) return []
+  return ((data ?? []) as { day_id: string }[]).map((r) => r.day_id)
+}
+
+/**
+ * For a person the guest is answering for: which extra events NOT to ask about, once their name matches someone on
+ * the list. Anything else (no match, several matches, closed) returns an empty list, and the form asks about every event.
+ * Counts as a lookup for the rate limit; returns no other detail about the person.
+ */
+export async function eventsNotInvited(token: string, rawName: string): Promise<string[]> {
+  const name = cleanName(rawName)
+  if (name.length < 1 || name.length > 120) return []
+  const gate = await openProject(token)
+  if ('fail' in gate) return []
+  const people = await loadPeople(gate.projectId)
+  if (!people) return []
+  const found = matchGuest(name, people.guests)
+  return found.kind === 'match' ? excludedDays(gate.projectId, found.guest.id) : []
 }
 
 export type PersonInput = {
@@ -147,15 +175,22 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
   if ('fail' in gate) return { result: gate.fail }
 
   const admin = createAdminClient()
-  const [cfgRes, people, daysRes] = await Promise.all([
+  const [cfgRes, people, daysRes, exRes] = await Promise.all([
     admin.from('project_rsvp').select('allow_plus_one, allow_answer_for_others, age_bands').eq('project_id', gate.projectId).maybeSingle(),
     loadPeople(gate.projectId),
     admin.from('project_rsvp_days').select('id').eq('project_id', gate.projectId).eq('is_main', false),
+    admin.from('guest_day_exclusions').select('guest_id, day_id').eq('project_id', gate.projectId),
   ])
   if (cfgRes.error || !cfgRes.data || !people) return { result: 'error' }
   const cfg = cfgRes.data as ProjectCfg
   // Extra events (migration 107). An error (e.g. before the migration has run) means none: the form asks one question.
   const extraIds = daysRes.error ? [] : ((daysRes.data ?? []) as { id: string }[]).map((d) => d.id)
+  // Migration 108: guest id → extra events they are not invited to.
+  const excluded = new Map<string, Set<string>>()
+  for (const r of (exRes.error ? [] : exRes.data ?? []) as { guest_id: string; day_id: string }[]) {
+    if (!excluded.has(r.guest_id)) excluded.set(r.guest_id, new Set())
+    excluded.get(r.guest_id)!.add(r.day_id)
+  }
 
   const used = new Set<string>()
   const payload: Record<string, unknown>[] = []
@@ -168,13 +203,18 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
     const status = person.status as RsvpStatus
     if (typeof person.dietary !== 'string' || person.dietary.length > 500) return { result: 'invalid' }
 
-    // Every extra event needs a Yes or a No, and nothing else may be sent.
+    const found = matchGuest(name, people.guests)
+
+    // Every extra event the person is invited to needs a Yes or a No. Answers for events they are not invited
+    // to (migration 108) are dropped; anything that is not an extra event is refused.
     let days: Record<string, boolean> | undefined
     if (extraIds.length > 0) {
       const sent = person.days && typeof person.days === 'object' ? person.days : {}
       if (Object.keys(sent).some((k) => !extraIds.includes(k))) return { result: 'invalid' }
-      if (extraIds.some((id) => typeof sent[id] !== 'boolean')) return { result: 'invalid' }
-      days = Object.fromEntries(extraIds.map((id) => [id, sent[id]]))
+      const out = found.kind === 'match' ? excluded.get(found.guest.id) : undefined
+      const asked = extraIds.filter((id) => !out?.has(id))
+      if (asked.some((id) => typeof sent[id] !== 'boolean')) return { result: 'invalid' }
+      days = Object.fromEntries(asked.map((id) => [id, sent[id]]))
     }
     const away = status === 'declined' && !Object.values(days ?? {}).some(Boolean)
 
@@ -191,7 +231,6 @@ export async function submitRsvp(token: string, input: SubmitInput): Promise<Sub
       }
     }
 
-    const found = matchGuest(name, people.guests)
     if (found.kind === 'ambiguous') return i === 0 ? { result: 'ambiguous' } : { result: 'person_ambiguous', index: i }
 
     let guestId: string | null = null

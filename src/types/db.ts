@@ -227,6 +227,14 @@ export type DbGuestDayAnswer = {
   answered_at: string
 }
 
+/** Migration 108: this guest is NOT invited to this extra event (no row = invited). */
+export type DbGuestDayExclusion = {
+  guest_id: string
+  day_id: string
+  project_id: string
+  created_at: string
+}
+
 /** One day-by-day entry (migration 056). */
 export type DbRsvpEvent = {
   id: string

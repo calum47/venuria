@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { normalizeName } from '@/lib/rsvp'
-import { addGuest, removeGuest, renameRsvpDay, setLinkSent } from '../actions'
-import { dayCounts, type DayAnswerMap } from '@/lib/rsvpDays'
+import { addGuest, removeGuest, renameRsvpDay, setDayInvite, setLinkSent } from '../actions'
+import { dayCounts, isInvited, type DayAnswerMap, type ExclusionMap } from '@/lib/rsvpDays'
 
 /** Migration 107: an event guests answer for. Empty list = one question only (no per-event answers). */
 export type CoupleDay = { id: string; name: string; isMain: boolean }
@@ -43,7 +43,10 @@ function initials(name: string) {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
-export default function CoupleGuests({ initial, days: initialDays, answers }: { initial: CoupleGuest[]; days: CoupleDay[]; answers: DayAnswerMap }) {
+export default function CoupleGuests({ initial, days: initialDays, answers: initialAnswers, notInvited }: { initial: CoupleGuest[]; days: CoupleDay[]; answers: DayAnswerMap; notInvited: Record<string, string[]> }) {
+  const [answers, setAnswers] = useState(initialAnswers)
+  // Migration 108: guest id → extra events they are not invited to.
+  const [exclusions, setExclusions] = useState<ExclusionMap>(() => Object.fromEntries(Object.entries(notInvited).map(([k, v]) => [k, new Set(v)])))
   const t = useTranslations('CoupleArea')
   const [guests, setGuests] = useState(initial)
   const [days, setDays] = useState(initialDays)
@@ -122,7 +125,7 @@ export default function CoupleGuests({ initial, days: initialDays, answers }: { 
           <p className="text-sm font-medium text-gray-900">{t('eventsTitle')}</p>
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {days.map((d) => {
-              const c = d.isMain ? null : dayCounts(d.id, counted.map((g) => g.id), answers)
+              const c = d.isMain ? null : dayCounts(d.id, counted.map((g) => g.id), answers, exclusions)
               return (
                 <li key={d.id} className="space-y-1">
                   <input
@@ -139,7 +142,7 @@ export default function CoupleGuests({ initial, days: initialDays, answers }: { 
                     }}
                     className={`${input} w-full`}
                   />
-                  <p className="text-xs text-gray-500">{c ? t('eventCounts', { yes: c.yes, no: c.no, pending: c.pending }) : t('eventMainHint')}</p>
+                  <p className="text-xs text-gray-500">{c ? t('eventCounts', { yes: c.yes, no: c.no, pending: c.pending }) + (c.out > 0 ? ` · ${t('eventNotInvitedCount', { count: c.out })}` : '') : t('eventMainHint')}</p>
                 </li>
               )
             })}
@@ -185,10 +188,41 @@ export default function CoupleGuests({ initial, days: initialDays, answers }: { 
                     <span className={`rounded-full px-2.5 py-0.5 text-xs ${PILL[st]}`}>{extras.length > 0 && st !== 'rejected' ? `${days.find((d) => d.isMain)?.name ?? ''}: ` : ''}{t(`rsvp_${st}`)}</span>
                     {st !== 'rejected' && extras.map((d) => {
                       const a = answers[g.id]?.[d.id]
+                      const invited = isInvited(exclusions, g.id, d.id)
+                      const key = `${g.id}:${d.id}`
+                      // Click to leave the guest out of this event (or invite them again). Taking away an answer asks first.
+                      const toggle = () =>
+                        void run(key, () => setDayInvite(g.id, d.id, !invited), () => {
+                          setConfirm(null)
+                          setExclusions((cur) => {
+                            const mine = new Set(cur[g.id] ?? [])
+                            if (invited) mine.add(d.id)
+                            else mine.delete(d.id)
+                            return { ...cur, [g.id]: mine }
+                          })
+                          if (invited) setAnswers((cur) => ({ ...cur, [g.id]: Object.fromEntries(Object.entries(cur[g.id] ?? {}).filter(([k]) => k !== d.id)) }))
+                        })
+                      if (confirm === key) {
+                        return (
+                          <span key={d.id} className="flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs text-red-800">
+                            {t('uninviteConfirm', { event: d.name })}
+                            <button type="button" disabled={busy === key} onClick={toggle} className="font-medium underline">{t('uninviteYes')}</button>
+                            <button type="button" onClick={() => setConfirm(null)} className="text-gray-500">{t('keep')}</button>
+                          </span>
+                        )
+                      }
                       return (
-                        <span key={d.id} className={`rounded-full px-2.5 py-0.5 text-xs ${a === true ? PILL.attending : a === false ? PILL.declined : PILL.pending}`}>
-                          {d.name}: {a === true ? t('eventYes') : a === false ? t('eventNo') : '—'}
-                        </span>
+                        <button
+                          key={d.id}
+                          type="button"
+                          aria-pressed={invited}
+                          disabled={busy === key}
+                          title={invited ? t('uninviteHint', { event: d.name }) : t('inviteHint', { event: d.name })}
+                          onClick={() => (invited && a !== undefined ? setConfirm(key) : toggle())}
+                          className={`rounded-full px-2.5 py-0.5 text-xs disabled:opacity-50 ${!invited ? 'border border-dashed border-gray-300 text-gray-400 line-through' : a === true ? PILL.attending : a === false ? PILL.declined : PILL.pending}`}
+                        >
+                          {d.name}: {!invited ? t('eventNotInvited') : a === true ? t('eventYes') : a === false ? t('eventNo') : '—'}
+                        </button>
                       )
                     })}
                     <button
