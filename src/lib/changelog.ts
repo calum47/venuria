@@ -30,6 +30,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-rename-rooms',
+    date: '2026-12-05',
+    title: 'Rename your rooms',
+    roles: ['venue'],
+    items: ['Pick a room and press Rename to change its name. Planners see the new name everywhere, including the floor plan.'],
+  },
+  {
     id: '2026-12-05-home-two-columns',
     date: '2026-12-05',
     title: 'Home in two columns',

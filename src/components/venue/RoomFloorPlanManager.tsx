@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DbRoom } from '@/types/db'
-import { createRoom } from '@/lib/supabase/queries'
+import { createRoom, renameRoom } from '@/lib/supabase/queries'
 import FloorPlanEditor from './FloorPlanEditor'
 import RoomCapacityForm from './RoomCapacityForm'
 import RoomPhotoForm from './RoomPhotoForm'
@@ -25,11 +25,32 @@ export default function RoomFloorPlanManager({ venueId, rooms: initialRooms }: P
   const [newRoomType, setNewRoomType] = useState<'indoor' | 'outdoor'>('indoor')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [savingName, setSavingName] = useState(false)
 
   const selectedRoom = rooms.find((r) => r.id === selectedRoomId) ?? null
 
   const handleRoomUpdated = (updated: DbRoom) => {
     setRooms((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+  }
+
+  const handleRename = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const name = renameValue.trim()
+    if (!selectedRoom || !name) return
+    if (name === selectedRoom.name) return setRenaming(false)
+    setSavingName(true)
+    setError(null)
+    try {
+      await renameRoom(selectedRoom.id, name)
+      handleRoomUpdated({ ...selectedRoom, name })
+      setRenaming(false)
+    } catch {
+      setError(t('renameRoomFailed'))
+    } finally {
+      setSavingName(false)
+    }
   }
 
   const handleCreateRoom = async (e: React.FormEvent) => {
@@ -58,16 +79,36 @@ export default function RoomFloorPlanManager({ venueId, rooms: initialRooms }: P
     <>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('roomLabel')}>
         {rooms.map((r) => (
-          <button key={r.id} type="button" aria-pressed={r.id === selectedRoomId} onClick={() => setSelectedRoomId(r.id)} className={chip(r.id === selectedRoomId)}>
+          <button key={r.id} type="button" aria-pressed={r.id === selectedRoomId} onClick={() => { setSelectedRoomId(r.id); setRenaming(false) }} className={chip(r.id === selectedRoomId)}>
             {r.name}
           </button>
         ))}
+        {selectedRoom && !renaming && (
+          <button type="button" onClick={() => { setRenameValue(selectedRoom.name); setRenaming(true); setError(null) }} className="px-1 text-sm text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline">
+            {t('renameRoom')}
+          </button>
+        )}
         {!showNewRoomForm && (
           <button type="button" onClick={() => setShowNewRoomForm(true)} className="rounded-full border border-dashed border-gray-300 px-3 py-1 text-sm text-gray-600 hover:bg-gray-50">
             {t('newRoom')}
           </button>
         )}
       </div>
+
+      {selectedRoom && renaming && (
+        <form onSubmit={handleRename} className="flex flex-wrap items-end gap-3 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="rename-room" className="text-xs text-gray-500">{t('roomName')}</label>
+            <input id="rename-room" value={renameValue} onChange={(e) => setRenameValue(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setRenaming(false)} maxLength={80} className={field} autoFocus />
+          </div>
+          <button type="submit" disabled={savingName || !renameValue.trim()} className="rounded-full bg-brand-600 px-4 py-1.5 text-sm text-white hover:bg-brand-700 disabled:opacity-40">
+            {savingName ? tc('saving') : tc('save')}
+          </button>
+          <button type="button" onClick={() => setRenaming(false)} className="rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
+            {tc('cancel')}
+          </button>
+        </form>
+      )}
 
       {rooms.length === 0 && !showNewRoomForm && <p className="text-sm text-gray-500">{t('noRooms')}</p>}
 

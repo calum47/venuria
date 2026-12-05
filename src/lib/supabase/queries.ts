@@ -116,6 +116,12 @@ export async function createRoom(venueId: string, name: string, type: 'indoor' |
   return data
 }
 
+/** Venue Manager renames a room (an "area" in the Plan Editor). RLS venue_manage_own_rooms limits it to their own venue. */
+export async function renameRoom(roomId: string, name: string) {
+  const { error } = await supabase.from('rooms').update({ name }).eq('id', roomId)
+  if (error) throw error
+}
+
 // ─── Catalog stock ───────────────────────────────────────────────────────────
 // catalog_items with no venue and no rental company are the shared master list (names + sizes).
 // catalog_item_stock counts how many each venue or rental company owns; informational, not a placement limit.

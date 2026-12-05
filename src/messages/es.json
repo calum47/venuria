@@ -581,6 +581,8 @@
     "indoor": "Interior",
     "outdoor": "Exterior",
     "createRoom": "Crear sala",
+    "renameRoom": "Cambiar nombre",
+    "renameRoomFailed": "No se ha podido cambiar el nombre de la sala.",
     "stockTitle": "Inventario: mesas y sillas",
     "stockHelp": "Cuántas unidades de cada artículo estándar posee este venue. No es un límite estricto: lo que lo supere se muestra a los Planners como necesidad de alquiler.",
     "fpPngOnly": "Los planos deben ser un archivo PNG.",

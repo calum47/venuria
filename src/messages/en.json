@@ -581,6 +581,8 @@
     "indoor": "Indoor",
     "outdoor": "Outdoor",
     "createRoom": "Create room",
+    "renameRoom": "Rename",
+    "renameRoomFailed": "Couldn't rename the room.",
     "stockTitle": "Stock — tables & chairs",
     "stockHelp": "How many of each standard item this venue owns. Not a hard limit: anything beyond it is shown to planners as needing rental.",
     "fpPngOnly": "Floor plans must be a PNG file.",

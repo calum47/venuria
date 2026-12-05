@@ -11,6 +11,10 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-rename-rooms': {
+    title: 'Cambia el nombre de tus salas',
+    items: ['Elige una sala y pulsa Cambiar nombre. Los Planners ven el nuevo nombre en todas partes, también en el plano.'],
+  },
   '2026-12-05-home-two-columns': {
     title: 'Inicio en dos columnas',
     items: ['Inicio muestra ahora tus bodas a la izquierda, por fecha de la boda, con Requiere atención y Próximos pagos a la derecha.'],
