@@ -32,7 +32,7 @@ export default function SearchDialog() {
     setQ('')
     setHits([])
     setActive(0)
-    loadProjectList(tc('unknownVenue')).then(setProjects).catch(() => setProjects([]))
+    loadProjectList(tc('unknownVenue'), setProjects)
   }, [tc])
 
   useEffect(() => {

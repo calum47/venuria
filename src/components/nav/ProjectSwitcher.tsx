@@ -42,7 +42,7 @@ export default function ProjectSwitcher() {
     setOpen(next)
     if (next) {
       setQ('')
-      loadProjectList(tc('unknownVenue')).then(setAll).catch(() => setAll([]))
+      loadProjectList(tc('unknownVenue'), setAll)
       loadRecentIds().then(setRecent).catch(() => setRecent([]))
     }
   }
