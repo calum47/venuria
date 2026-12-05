@@ -17,6 +17,7 @@ import { mirrorDragRound, mirrorDragRect, reassignChairEdge, getTableChairConfig
 import { getFootprintCorners, validateFootprint } from '@/lib/utils/geometry'
 import { findClearOffset, type PlacementRect } from '@/lib/utils/placement'
 import { getEditorClipboard, setEditorClipboard } from '@/lib/editorClipboard'
+import { poseOf, remapBlockIds } from '@/lib/ceremonyBlock'
 
 const BASE_SCALE = 2
 const CANVAS_PADDING = 60
@@ -35,6 +36,17 @@ export type CanvasApi = {
   viewCenterCm: () => Point2D
 }
 
+
+/** A selection plus the chairs of its tables and the rest of any ceremony block in it: what moves and turns together. */
+function groupIds(ids: string[]): string[] {
+  const objs = useLayoutStore.getState().layoutObjects
+  const set = new Set(ids)
+  const blocks = new Set(objs.filter((o) => set.has(o.id) && o.ceremony).map((o) => o.ceremony!.blockId))
+  objs.forEach((o) => {
+    if ((o.isChairFor && set.has(o.isChairFor)) || (o.ceremony && blocks.has(o.ceremony.blockId))) set.add(o.id)
+  })
+  return [...set]
+}
 
 type Props = {
   /** The editor fills this with the canvas actions it needs (click to add, ceremony chairs). */
@@ -250,18 +262,15 @@ export default function FloorPlanCanvas({
 
   useEffect(() => {
     if (!transformerRef.current || !stageRef.current) return
-    if (selectedObjectId && !isGuestMode && !zoneMode && !viewOnly) {
-      const shape = stageRef.current.findOne(`#${selectedObjectId}`)
-      if (shape) {
-        transformerRef.current.nodes([shape])
-        transformerRef.current.getLayer()?.batchDraw()
-      }
-    } else {
-      transformerRef.current.nodes([])
-      transformerRef.current.getLayer()?.batchDraw()
-    }
+    const stage = stageRef.current
+    const editing = !isGuestMode && !zoneMode && !viewOnly
+    // One item: its own rotate handle. A group: one handle that turns everything around the group's middle.
+    const ids = !editing ? [] : selectedObjectIds.length > 1 ? groupIds(selectedObjectIds) : selectedObjectId ? [selectedObjectId] : []
+    const nodes = ids.map((id) => stage.findOne(`#${id}`)).filter((n): n is Konva.Node => !!n)
+    transformerRef.current.nodes(nodes)
+    transformerRef.current.getLayer()?.batchDraw()
     // layoutObjects: a just-added table is selected before it is drawn (its chair count is asked first), so attach once it exists.
-  }, [selectedObjectId, isGuestMode, zoneMode, viewOnly, layoutObjects])
+  }, [selectedObjectId, selectedObjectIds, isGuestMode, zoneMode, viewOnly, layoutObjects])
 
   const handleWheel = useCallback((e: Konva.KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault()
@@ -432,7 +441,7 @@ export default function FloorPlanCanvas({
               const oy = cmToPixels(obj.positionCm.y, BASE_SCALE) + roomOffsetY
               return ox >= rect.x && ox <= rect.x + rect.w && oy >= rect.y && oy <= rect.y + rect.h
             })
-            setSelectedObjectIds(selected.map((o) => o.id))
+            setSelectedObjectIds(withWholeBlocks(selected.map((o) => o.id)))
           }
         }
       }
@@ -485,6 +494,16 @@ export default function FloorPlanCanvas({
   }
 
   /** True when an object fits at `pos` (inside the walls, off the pillars). */
+  /** Ids plus every other chair of any ceremony block among them: a block is picked, moved and deleted as one. */
+  const withWholeBlocks = (ids: string[]): string[] => {
+    const objs = useLayoutStore.getState().layoutObjects
+    const blocks = new Set(objs.filter((o) => ids.includes(o.id) && o.ceremony).map((o) => o.ceremony!.blockId))
+    if (blocks.size === 0) return ids
+    const set = new Set(ids)
+    objs.forEach((o) => { if (o.ceremony && blocks.has(o.ceremony.blockId)) set.add(o.id) })
+    return [...set]
+  }
+
   const fitsAt = (o: LayoutObject, pos: Point2D, rotationDeg = o.rotationDeg ?? 0) => {
     const { widthCm, depthCm } = dimsOf(o)
     return validateFootprint(getFootprintCorners(pos, widthCm, depthCm, rotationDeg), effectiveBoundaryCm, obstacles).valid
@@ -573,7 +592,7 @@ export default function FloorPlanCanvas({
     const clipboard = getEditorClipboard()
     if (!clipboard || clipboard.objects.length === 0) return
     const idMap = new Map(clipboard.objects.map((o) => [o.id, generateId()]))
-    let objects: LayoutObject[] = clipboard.objects.map((o) => {
+    let objects: LayoutObject[] = remapBlockIds(clipboard.objects).map((o) => {
       const copy: LayoutObject = structuredClone(o)
       copy.id = idMap.get(o.id)!
       if (copy.isChairFor) copy.isChairFor = idMap.get(copy.isChairFor)
@@ -769,9 +788,11 @@ export default function FloorPlanCanvas({
       let ids: string[] = []
       if (sel.length > 1 && sel.includes(obj.id)) {
         // The selection, plus the chairs of any selected table, so a table never leaves its chairs behind.
-        const set = new Set(sel)
+        const set = new Set(withWholeBlocks(sel))
         store.layoutObjects.forEach((o) => { if (o.isChairFor && set.has(o.isChairFor)) set.add(o.id) })
         ids = [...set]
+      } else if (obj.ceremony) {
+        ids = withWholeBlocks([obj.id])
       } else if (!isChair) {
         ids = [obj.id, ...store.layoutObjects.filter((o) => o.isChairFor === obj.id).map((o) => o.id)]
       }
@@ -949,13 +970,17 @@ export default function FloorPlanCanvas({
 
     // Rotating a table turns its chairs with it, live, around the table's centre. Chairs are found by their table
     // (isChairFor), not by the table's chairIds list, which older tables may lack.
+    // With a group selected, the handle turns every piece around the group's middle; each piece stores its own result.
+    const isGroupTransform = () => (transformerRef.current?.nodes().length ?? 0) > 1
     const handleTransform = (e: Konva.KonvaEventObject<Event>) => {
+      if (isGroupTransform()) return
       rotateObjectWithChairs(obj.id, e.target.rotation())
       // The handle turns the shape around the middle of its outline; keep it on the table's own centre instead.
       e.target.position(toPx(obj.positionCm))
     }
     const handleTransformEnd = (e: Konva.KonvaEventObject<Event>) => {
-      handleTransform(e)
+      if (isGroupTransform()) updateObject(obj.id, { positionCm: nodeCm(e.target), rotationDeg: e.target.rotation() })
+      else handleTransform(e)
       holdHistory(false)
     }
 
@@ -971,11 +996,14 @@ export default function FloorPlanCanvas({
       if (!isGuestMode && (ev.shiftKey || ev.metaKey || ev.ctrlKey)) {
         const st = useLayoutStore.getState()
         const current = st.selectedObjectIds.length > 0 ? st.selectedObjectIds : st.selectedObjectId ? [st.selectedObjectId] : []
-        const next = current.includes(obj.id) ? current.filter((id) => id !== obj.id) : [...current, obj.id]
+        const mine = withWholeBlocks([obj.id])
+        const next = current.includes(obj.id) ? current.filter((id) => !mine.includes(id)) : [...current, ...mine]
         if (next.length === 1) { setSelectedObjectIds([]); selectObject(next[0]) }
         else { selectObject(null); setSelectedObjectIds(next) }
         return
       }
+      // A ceremony chair picks its whole block (edited in the side panel).
+      if (obj.ceremony) { selectObject(null); setSelectedObjectIds(withWholeBlocks([obj.id])); return }
       setSelectedObjectIds([])
       selectObject(obj.id)
     }
@@ -1066,6 +1094,57 @@ export default function FloorPlanCanvas({
             onMouseLeave={() => setTooltip(null)}
           />
         )}
+      </Group>
+    )
+  }
+
+  // Ceremony blocks: a small marker at the front (where the altar goes). Drag it to move the block; click it to edit.
+  const blockMarkerStart = useRef<{ pose: Point2D; ids: string[] } | null>(null)
+  const firstChairOfBlock = new Map<string, LayoutObject>()
+  layoutObjects.forEach((o) => { if (o.ceremony && !firstChairOfBlock.has(o.ceremony.blockId)) firstChairOfBlock.set(o.ceremony.blockId, o) })
+  const renderBlockMarker = ([blockId, chair]: [string, LayoutObject]) => {
+    const { widthCm, depthCm } = dimsOf(chair)
+    const pose = poseOf(chair, widthCm, depthCm)
+    if (!pose) return null
+    const selected = !exporting && selectedObjectIds.includes(chair.id)
+    const size = cmToPixels(36, BASE_SCALE)
+    const toPx = (p: Point2D) => ({ x: cmToPixels(p.x, BASE_SCALE) + roomOffsetX, y: cmToPixels(p.y, BASE_SCALE) + roomOffsetY })
+    const nodeCm = (n: Konva.Node): Point2D => ({ x: pixelsToCm(n.x() - roomOffsetX, BASE_SCALE), y: pixelsToCm(n.y() - roomOffsetY, BASE_SCALE) })
+    const pick = () => { selectObject(null); setSelectedObjectIds(withWholeBlocks([chair.id])) }
+    return (
+      <Group
+        key={`marker-${blockId}`}
+        {...toPx(pose)}
+        rotation={pose.rotationDeg}
+        draggable={!isGuestMode && !zoneMode && !viewOnly}
+        listening={!zoneMode}
+        onClick={pick}
+        onTap={pick}
+        onDragStart={() => {
+          holdHistory(true)
+          const ids = withWholeBlocks([chair.id])
+          const objs = useLayoutStore.getState().layoutObjects
+          multiDragStartPositions.current.clear()
+          ids.forEach((id) => { const o = objs.find((x) => x.id === id); if (o) multiDragStartPositions.current.set(id, { ...o.positionCm }) })
+          blockMarkerStart.current = { pose: { x: pose.x, y: pose.y }, ids }
+        }}
+        onDragMove={(e) => {
+          const st = blockMarkerStart.current
+          if (!st) return
+          const cur = nodeCm(e.target)
+          const delta = { x: cur.x - st.pose.x, y: cur.y - st.pose.y }
+          const t = resolveGroupDelta(st.ids, multiDragStartPositions.current, delta)
+          const positions = new Map<string, Point2D>()
+          st.ids.forEach((id) => { const p0 = multiDragStartPositions.current.get(id); if (p0) positions.set(id, { x: p0.x + delta.x * t, y: p0.y + delta.y * t }) })
+          setPositions(positions)
+          e.target.position(toPx({ x: st.pose.x + delta.x * t, y: st.pose.y + delta.y * t }))
+        }}
+        onDragEnd={() => { blockMarkerStart.current = null; multiDragStartPositions.current.clear(); holdHistory(false) }}
+      >
+        {/* Invisible, larger hit area so the marker is easy to grab */}
+        <Circle radius={size} fill="transparent" />
+        <Rect width={size} height={size} offsetX={size / 2} offsetY={size / 2} rotation={45} fill={selected ? '#ede9fe' : '#ffffff'} stroke={selected ? '#7c3aed' : '#a78bfa'} strokeWidth={1.5} />
+        <Line points={[0, size * 0.9, 0, size * 1.6]} stroke={selected ? '#7c3aed' : '#a78bfa'} strokeWidth={1.5} dash={[3, 3]} />
       </Group>
     )
   }
@@ -1217,6 +1296,15 @@ export default function FloorPlanCanvas({
         </div>
       )}
 
+      {/* A group is selected: turn it in 15° steps (the handle on the canvas turns it freely) */}
+      {!isGuestMode && !zoneMode && !viewOnly && selectedObjectIds.length > 1 && (
+        <div className="absolute top-3 left-3 z-10 flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 shadow-sm">
+          <span className="px-1 text-xs text-gray-500">{t('selectedCount', { n: selectedObjectIds.length })}</span>
+          <button type="button" onClick={() => useLayoutStore.getState().rotateObjects(groupIds(selectedObjectIds), -15)} title={t('turnLeft')} aria-label={t('turnLeft')} className="h-7 rounded-md px-2 text-xs text-gray-600 hover:bg-gray-100">⟲ 15°</button>
+          <button type="button" onClick={() => useLayoutStore.getState().rotateObjects(groupIds(selectedObjectIds), 15)} title={t('turnRight')} aria-label={t('turnRight')} className="h-7 rounded-md px-2 text-xs text-gray-600 hover:bg-gray-100">⟳ 15°</button>
+        </div>
+      )}
+
       {/* Seating plan banner */}
       {isGuestMode && (
         <div className="absolute top-3 left-3 z-10 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
@@ -1308,6 +1396,7 @@ export default function FloorPlanCanvas({
               draftColor={zoneDraftColor}
             />
             {layoutObjects.map(renderObject)}
+            {[...firstChairOfBlock.entries()].map(renderBlockMarker)}
 
             {/* Drag-selection rectangle */}
             {selectionRect && !exporting && (

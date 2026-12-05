@@ -26,7 +26,9 @@ import { useLayoutStore } from '@/stores/layoutStore'
 import { useGuestStore } from '@/stores/guestStore'
 import { LayoutObject } from '@/types'
 import { DbCatalogItem, DbRoom, DbTableSettingTemplate } from '@/types/db'
-import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides, ceremonyChairPositions } from '@/lib/utils/seating'
+import { generateChairObjects, getTableChairConfig, calculateChairPositionsFromSides } from '@/lib/utils/seating'
+import { buildBlockChairs, defaultBlock, seatSpots } from '@/lib/ceremonyBlock'
+import CeremonyBlockPanel from '@/components/canvas/CeremonyBlockPanel'
 import { generateId } from '@/lib/utils/coordinates'
 import RoomCapacity from '@/components/canvas/RoomCapacity'
 import AreaPicker from '@/components/canvas/AreaPicker'
@@ -73,6 +75,7 @@ export default function EditorPage() {
 
   const {
     selectedObjectId,
+    selectedObjectIds,
     layoutObjects,
     isSaving,
     lastSaved,
@@ -440,22 +443,16 @@ export default function EditorPage() {
     const api = canvasApiRef.current
     const chair = catalogItems.find((i) => i.id === layout.chairItemId)
     if (!api || !chair) return false
-    const positions = ceremonyChairPositions({
-      center: api.viewCenterCm(),
-      rows: layout.rows,
-      perRow: layout.perRow,
-      aisleCm: layout.aisle ? 150 : 0,
-      shape: layout.shape,
-      chairWidthCm: chair.width_cm,
-      chairDepthCm: chair.depth_cm,
+    // One editable block: rows around a front marker, centred on the view (then moved to free floor if needed).
+    const cfg = defaultBlock(layout.rows, layout.perRow, layout.aisle, layout.shape === 'semicircle')
+    const spots = seatSpots(cfg, chair.width_cm, chair.depth_cm)
+    const xs = spots.map((p) => p.x)
+    const ys = [0, ...spots.map((p) => p.y)]
+    const c = api.viewCenterCm()
+    const pose = { x: c.x - (Math.min(...xs) + Math.max(...xs)) / 2, y: c.y - (Math.min(...ys) + Math.max(...ys)) / 2, rotationDeg: 0 }
+    const objects = buildBlockChairs({
+      blockId: generateId(), cfg, pose, chairItemId: chair.id, chairWidthCm: chair.width_cm, chairDepthCm: chair.depth_cm,
     })
-    const objects: LayoutObject[] = positions.map((p) => ({
-      id: generateId(),
-      catalogItemId: chair.id,
-      positionCm: { x: p.x, y: p.y },
-      rotationDeg: p.rotationDeg,
-      quantity: 1,
-    }))
     if (!api.placeGroup(objects)) return false
     setShowCeremony(false)
     return true
@@ -488,6 +485,16 @@ export default function EditorPage() {
   const liveObject = selectedObjectId
     ? layoutObjects.find((o) => o.id === selectedObjectId) ?? null
     : null
+
+  // The selection is exactly one ceremony block: its chairs, for the block panel.
+  const selectedBlockChairs = (() => {
+    if (selectedObjectIds.length === 0) return null
+    const first = layoutObjects.find((o) => o.id === selectedObjectIds[0])
+    const blockId = first?.ceremony?.blockId
+    if (!blockId) return null
+    const chairs = layoutObjects.filter((o) => o.ceremony?.blockId === blockId)
+    return chairs.length === selectedObjectIds.length && chairs.every((c) => selectedObjectIds.includes(c.id)) ? chairs : null
+  })()
 
   const assigningChair = assigningChairId
     ? layoutObjects.find((o) => o.id === assigningChairId)
@@ -703,6 +710,13 @@ export default function EditorPage() {
           </div>
 
           {/* Properties panel — only when an object is selected outside seating plan mode */}
+          {/* A ceremony block (all its chairs selected): rows, seats and curves */}
+          {!viewOnly && !isGuestMode && !zoneMode && !liveObject && selectedBlockChairs && (
+            <div className="flex-shrink-0">
+              <CeremonyBlockPanel chairs={selectedBlockChairs} catalogItems={catalogItems} />
+            </div>
+          )}
+
           {!viewOnly && !isGuestMode && !zoneMode && liveObject && (
             <div className="flex-shrink-0">
               <PropertiesPanel

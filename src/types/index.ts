@@ -115,6 +115,31 @@ export type LayoutObject = {
   tableNote?: string
   // Table setting (plates, glasses, candles…) — a snapshot, so editing one table never changes another
   tableSetting?: TableSetting
+  /** A chair of a ceremony block (rows around the front). Every chair of the block carries the block's settings. */
+  ceremony?: CeremonySeat
+}
+
+/** One row of a ceremony block: seats left and right of the aisle, and its own curve (unset = follows the first row). */
+export type CeremonyRow = { left: number; right: number; curve?: number }
+
+/** A ceremony block's settings. Curves run from 0 (straight) to 1 (about a half circle). */
+export type CeremonyBlockConfig = {
+  rows: CeremonyRow[]
+  curve: number
+  aisleCm: number
+  rowGapCm: number
+  seatGapCm: number
+  /** From the front marker (the altar) to the middle of the first row. */
+  frontCm: number
+}
+
+/** Where a chair sits in its block: row (0 = front), side, and seat (0 = next to the aisle). */
+export type CeremonySeat = {
+  blockId: string
+  row: number
+  side: 'L' | 'R'
+  seat: number
+  block: CeremonyBlockConfig
 }
 
 /** One line of a table's setting: a catalog item and how many (per seat or per table, per the item's scope). */

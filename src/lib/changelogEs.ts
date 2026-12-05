@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-ceremony-rows-group-turn': {
+    title: 'Plano: filas de ceremonia y girar grupos',
+    items: [
+      'Las sillas de ceremonia son ahora un bloque que puedes ajustar: haz clic en cualquiera de sus sillas para elegir los asientos a cada lado del pasillo en cada fila, añadir o quitar filas y curvar cada fila por separado. El pequeño rombo marca el frente; arrástralo para mover el bloque.',
+      'Selecciona varios elementos y gíralos juntos con el tirador, o de 15° en 15° con los botones de arriba a la izquierda. Las mesas conservan sus sillas.',
+    ],
+  },
   '2026-12-05-plan-editor-editing': {
     title: 'Plano: colocar y editar más rápido',
     items: [

@@ -1796,7 +1796,10 @@
     "zoneRect": "arrastra para dibujar un rectángulo",
     "zonePoly": "haz clic en las esquinas y doble clic para terminar",
     "zoneSelect": "haz clic en una zona para seleccionarla y arrástrala para moverla",
-    "guestBanner": "👥 Distribución de asientos: haz clic en una silla para asignar o arrastra desde la lista de invitados"
+    "guestBanner": "👥 Distribución de asientos: haz clic en una silla para asignar o arrastra desde la lista de invitados",
+    "selectedCount": "{n} seleccionados",
+    "turnLeft": "Girar 15° a la izquierda",
+    "turnRight": "Girar 15° a la derecha"
   },
   "Pdf": {
     "dateNotSet": "Fecha sin definir",
@@ -3074,5 +3077,26 @@
     "noRoom": "No hay suficiente espacio libre para estas sillas. Prueba con menos filas o sillas.",
     "cancel": "Cancelar",
     "place": "Colocar sillas"
+  },
+  "CeremonyBlock": {
+    "title": "Sillas de ceremonia",
+    "selected": "Seleccionado",
+    "summary": "{seats, plural, one {# asiento} other {# asientos}} · {rows, plural, one {# fila} other {# filas}}",
+    "curve": "Curva",
+    "aisle": "Pasillo (cm)",
+    "rowGap": "Espacio entre filas (cm)",
+    "turn": "Girar",
+    "rows": "Filas",
+    "left": "Izquierda",
+    "right": "Derecha",
+    "leftSide": "Asientos a la izquierda del pasillo",
+    "rightSide": "Asientos a la derecha del pasillo",
+    "removeRow": "Quitar fila",
+    "rowCurve": "Curva de la fila {n}",
+    "followsFirst": "Sigue la fila 1",
+    "matchFirst": "Igualar a la fila 1",
+    "touching": "Toca la fila de delante",
+    "addRow": "+ Añadir fila",
+    "remove": "Quitar del plano"
   }
 }

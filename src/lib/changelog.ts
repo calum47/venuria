@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-ceremony-rows-group-turn',
+    date: '2026-12-05',
+    title: 'Plan Editor: ceremony rows and turning groups',
+    roles: ['planner'],
+    items: [
+      'Ceremony chairs are now one block you can shape: click any of its chairs to set the seats left and right of the aisle on each row, add or remove rows, and bend each row on its own. The small diamond marks the front; drag it to move the block.',
+      'Select several items and turn them together with the handle, or 15° at a time with the buttons at the top left. Tables keep their chairs.',
+    ],
+  },
+  {
     id: '2026-12-05-plan-editor-editing',
     date: '2026-12-05',
     title: 'Plan Editor: faster placing and editing',

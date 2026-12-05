@@ -1796,7 +1796,10 @@
     "zoneRect": "drag to draw a rectangle",
     "zonePoly": "click corners, double-click to finish",
     "zoneSelect": "click a zone to select, drag to move",
-    "guestBanner": "👥 Seating plan — click a chair to assign, or drag from the guest list"
+    "guestBanner": "👥 Seating plan — click a chair to assign, or drag from the guest list",
+    "selectedCount": "{n} selected",
+    "turnLeft": "Turn left 15°",
+    "turnRight": "Turn right 15°"
   },
   "Pdf": {
     "dateNotSet": "Date not set",
@@ -3074,5 +3077,26 @@
     "noRoom": "There isn't enough free floor for these chairs. Try fewer rows or chairs.",
     "cancel": "Cancel",
     "place": "Place chairs"
+  },
+  "CeremonyBlock": {
+    "title": "Ceremony chairs",
+    "selected": "Selected",
+    "summary": "{seats, plural, one {# seat} other {# seats}} · {rows, plural, one {# row} other {# rows}}",
+    "curve": "Curve",
+    "aisle": "Aisle (cm)",
+    "rowGap": "Space between rows (cm)",
+    "turn": "Turn",
+    "rows": "Rows",
+    "left": "Left",
+    "right": "Right",
+    "leftSide": "Seats left of the aisle",
+    "rightSide": "Seats right of the aisle",
+    "removeRow": "Remove row",
+    "rowCurve": "Curve of row {n}",
+    "followsFirst": "Follows row 1",
+    "matchFirst": "Match row 1",
+    "touching": "Touches the row in front",
+    "addRow": "+ Add row",
+    "remove": "Remove from layout"
   }
 }

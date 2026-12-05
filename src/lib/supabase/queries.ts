@@ -225,6 +225,7 @@ export function mapDbObject(obj: DbLayoutObject): LayoutObject {
     tableNote:          (extra.tableNote as string | undefined)          ?? undefined,
     mirrorEnabled:      (extra.mirrorEnabled as boolean | undefined)     ?? undefined,
     tableSetting:       (extra.tableSetting as LayoutObject['tableSetting']) ?? undefined,
+    ceremony:           (extra.ceremony as LayoutObject['ceremony'])     ?? undefined,
   }
 }
 
@@ -255,6 +256,7 @@ export function buildSavePayload(
       tableNote:          obj.tableNote,
       mirrorEnabled:      obj.mirrorEnabled,
       tableSetting:       obj.tableSetting,
+      ceremony:           obj.ceremony,
     },
   }))
 }

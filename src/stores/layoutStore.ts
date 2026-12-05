@@ -27,9 +27,12 @@ type LayoutStore = {
   setSelectedObjectIds: (ids: string[]) => void
   addToSelection: (id: string) => void
   moveSelection: (deltaX: number, deltaY: number) => void
+  /** Swaps a ceremony block's chairs for a new set (same ids where a seat stayed) and selects the block. */
+  replaceBlock: (blockId: string, chairs: LayoutObject[]) => void
   /** Sets many positions in one update (a table and its chairs, a group drag). */
   setPositions: (positions: Map<string, { x: number; y: number }>) => void
-  rotateSelection: (deltaDeg: number) => void
+  /** Turns objects together around the middle of the group (their chairs must be in `ids` too). */
+  rotateObjects: (ids: string[], deltaDeg: number) => void
   deleteSelection: () => void
 
   // ── Undo / redo (per area: loading or switching area clears it) ──
@@ -160,29 +163,36 @@ export const useLayoutStore = create<LayoutStore>((set) => ({
       }),
     })),
 
-  rotateSelection: (deltaDeg) =>
+  replaceBlock: (blockId, chairs) =>
     set((state) => {
-      // Rotate all selected objects around their collective center
-      const selected = state.layoutObjects.filter((o) =>
-        state.selectedObjectIds.includes(o.id)
-      )
+      const first = state.layoutObjects.findIndex((o) => o.ceremony?.blockId === blockId)
+      const rest = state.layoutObjects.filter((o) => o.ceremony?.blockId !== blockId)
+      const at = first === -1 ? rest.length : Math.min(first, rest.length)
+      return {
+        layoutObjects: [...rest.slice(0, at), ...chairs, ...rest.slice(at)],
+        selectedObjectId: null,
+        selectedObjectIds: chairs.map((c) => c.id),
+      }
+    }),
+
+  rotateObjects: (ids, deltaDeg) =>
+    set((state) => {
+      const set = new Set(ids)
+      const selected = state.layoutObjects.filter((o) => set.has(o.id))
       if (selected.length === 0) return state
-
-      const cx = selected.reduce((s, o) => s + o.positionCm.x, 0) / selected.length
-      const cy = selected.reduce((s, o) => s + o.positionCm.y, 0) / selected.length
+      const xs = selected.map((o) => o.positionCm.x)
+      const ys = selected.map((o) => o.positionCm.y)
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+      const cy = (Math.min(...ys) + Math.max(...ys)) / 2
       const rad = (deltaDeg * Math.PI) / 180
-
       return {
         layoutObjects: state.layoutObjects.map((obj) => {
-          if (!state.selectedObjectIds.includes(obj.id)) return obj
+          if (!set.has(obj.id)) return obj
           const dx = obj.positionCm.x - cx
           const dy = obj.positionCm.y - cy
           return {
             ...obj,
-            positionCm: {
-              x: cx + dx * Math.cos(rad) - dy * Math.sin(rad),
-              y: cy + dx * Math.sin(rad) + dy * Math.cos(rad),
-            },
+            positionCm: { x: cx + dx * Math.cos(rad) - dy * Math.sin(rad), y: cy + dx * Math.sin(rad) + dy * Math.cos(rad) },
             rotationDeg: obj.rotationDeg + deltaDeg,
           }
         }),
