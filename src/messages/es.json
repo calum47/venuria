@@ -1483,9 +1483,7 @@
     "maxEnd": "Un bloque puede durar como máximo hasta las 06:00 del día siguiente.",
     "pageTitle": "Cronograma",
     "teamOnly": "visible solo para tu equipo",
-    "openRundown": "Abrir el guion del día →",
     "loadError": "No se ha podido cargar todo: {message}",
-    "backToTimetable": "← Cronograma",
     "rundownTitle": "Guion del día",
     "timesFromTimetable": "las horas proceden del cronograma",
     "somethingWrong": "Algo ha salido mal.",
@@ -1618,8 +1616,7 @@
     "zoomHint": "Arrastra para desplazar · Ctrl+arrastrar para seleccionar · Desplaza o pellizca para hacer zoom",
     "switchingRoom": "Cambiando de sala…",
     "saving": "Guardando…",
-    "saved": "Guardado {time}",
-    "backToProject": "← Proyecto"
+    "saved": "Guardado {time}"
   },
   "AutoArrange": {
     "selectOne": "Selecciona al menos una mesa para distribuir.",
@@ -2047,16 +2044,8 @@
     "subtitle": "Proyectos a los que un Planner te ha añadido. Puedes consultarlos, no modificarlos.",
     "none": "Todavía ningún Planner te ha añadido a un proyecto.",
     "noDate": "Sin fecha de evento",
-    "backToProjects": "← Proyectos",
     "readOnlyNote": "Puedes consultar este proyecto, pero no modificarlo. No se muestran invitados ni pagos. Los documentos aparecen solo cuando el Planner los comparte contigo.",
-    "map": "Plano 2D",
-    "mapHint": "Mira dónde está colocado todo en cada sala",
     "materials": "Materiales",
-    "materialsHint": "Todos los artículos que usa el proyecto, con sus cantidades",
-    "timetable": "Cronograma",
-    "timetableHint": "El día completo, hora a hora",
-    "rundown": "Guion del día",
-    "rundownHint": "El día en forma de lista que puedes imprimir",
     "materialsIntro": "Cuántas unidades de cada artículo usa el proyecto: las colocadas en los planos más las que piden los montajes de mesa.",
     "nothingPlaced": "Todavía no se ha colocado nada.",
     "unknownItem": "Artículo desconocido",
@@ -2069,10 +2058,11 @@
     "requestAccepted": "Aceptado",
     "requestAcceptedPart": "Has aceptado {granted} de {asked}",
     "requestDeclined": "Rechazado",
-    "documents": "Documentos y notas",
-    "documentsHint": "Propuestas, contratos y notas con el Planner",
     "furniturePage": "Mobiliario",
-    "stockPage": "Inventario"
+    "stockPage": "Inventario",
+    "materialsLine": "{count, plural, =0 {Todavía no se ha colocado nada} one {# artículo en los planos} other {# artículos en los planos}}",
+    "requestsWaiting": "{count, plural, one {# solicitud pendiente de tu respuesta} other {# solicitudes pendientes de tu respuesta}}",
+    "docsLine": "{count, plural, =0 {Nada compartido todavía} one {# documento compartido contigo} other {# documentos compartidos contigo}}"
   },
   "VendorSettings": {
     "title": "Ajustes",
@@ -2862,7 +2852,9 @@
     "viewPayments": "Pagos",
     "viewBudget": "Presupuesto",
     "collapse": "Contraer barra lateral",
-    "expand": "Expandir barra lateral"
+    "expand": "Expandir barra lateral",
+    "materials": "Materiales",
+    "documents": "Documentos"
   },
   "ProjectSettings": {
     "title": "Ajustes del proyecto",

@@ -4,10 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getAllLayoutObjectsForProject } from '@/lib/supabase/queries'
 import { tableSettingDemand } from '@/lib/tableSetting'
 import { categoryLabel } from '@/lib/categories'
-import { projectTitle } from '@/lib/projectTitle'
 import type { DbCatalogItem } from '@/types/db'
-import VendorShell from '@/components/vendor/VendorShell'
-import { loadVendorProject } from '../loadVendorProject'
+import { loadVendorProjectOnce } from '../loadVendorProject'
 
 /**
  * Materials for a vendor: how many of each item the project uses (placed on the plans plus what the
@@ -17,12 +15,10 @@ export default async function VendorMaterialsPage({ params }: { params: Promise<
   const { projectId } = await params
   const t = await getTranslations('VendorProjects')
   const tcat = await getTranslations('Categories')
-  const tc = await getTranslations('Common')
   const supabase = await createClient()
-  const vendorProject = await loadVendorProject(supabase, projectId)
-  if (!vendorProject) return <main className="p-8"><p className="text-sm text-gray-500">{t('noAccess')}</p></main>
-  const { ctx, project } = vendorProject
-  const title = projectTitle(project.couple_names, project.venueName ?? tc('unknownVenue'))
+  const vendorProject = await loadVendorProjectOnce(projectId)
+  if (!vendorProject) return null // the layout already says there is no access
+  const { ctx } = vendorProject
 
   const objects = await getAllLayoutObjectsForProject(projectId, supabase)
   const placed = new Map<string, number>()
@@ -60,12 +56,10 @@ export default async function VendorMaterialsPage({ params }: { params: Promise<
   }
 
   return (
-    <VendorShell ctx={ctx}>
-      <main className="px-4 sm:px-6 py-10">
+      <main className="px-4 sm:px-6 py-6">
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
-            <Link href={`/rental/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-            <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('materials')}</h1>
+            <h1 className="text-3xl font-semibold text-gray-900">{t('materials')}</h1>
             <p className="text-sm text-gray-500 mt-0.5">{t('materialsIntro')}</p>
           </div>
           {(asked ?? []).length > 0 && (
@@ -113,6 +107,5 @@ export default async function VendorMaterialsPage({ params }: { params: Promise<
           )}
         </div>
       </main>
-    </VendorShell>
   )
 }

@@ -11,6 +11,13 @@
 export type ChangelogText = { title: string; items: string[] }
 
 export const CHANGELOG_ES: Record<string, ChangelogText> = {
+  '2026-12-05-vendor-project-sidebar': {
+    title: 'Una barra lateral en cada proyecto',
+    items: [
+      'Los proyectos en los que participas tienen ahora una barra a la izquierda (Resumen, Plano, Materiales, Cronograma, Documentos), también en el plano, para llegar a todo con un clic.',
+      'El Resumen muestra cómo va todo: artículos en los planos, solicitudes pendientes de tu respuesta, el cronograma y los documentos compartidos.',
+    ],
+  },
   '2026-12-05-floor-plan-toolbar': {
     title: 'Barra del plano más limpia',
     items: [

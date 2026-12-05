@@ -5,27 +5,30 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { HubIcon, type HubIconName } from '@/components/brand/HubIcon'
-import { PROJECT_SECTIONS, SIDEBAR_COOKIE, activeSection } from '@/lib/projectNav'
+import { SIDEBAR_COOKIE, activeSection, sectionsFor, type ProjectSide } from '@/lib/projectNav'
 
 /**
  * A project's sections. Desktop: a sticky column beside the page that collapses to icons (label on hover).
  * Phone: a scrollable strip under the header. `rail` = always icons (the editor, which needs the width).
+ * `side` = whose sections: the planner's, or the vendor's read-only view of a project.
  */
 export default function ProjectSidebar({
   projectId,
   viewOnly,
   rail = false,
   initialCollapsed = false,
+  side = 'planner',
 }: {
   projectId: string
   viewOnly: boolean
   rail?: boolean
   initialCollapsed?: boolean
+  side?: ProjectSide
 }) {
   const t = useTranslations('ProjectNav')
   const pathname = usePathname()
-  const active = activeSection(pathname, projectId)
-  const sections = PROJECT_SECTIONS.filter((s) => !(viewOnly && s.editOnly))
+  const active = activeSection(pathname, projectId, side)
+  const sections = sectionsFor(side).filter((s) => !(viewOnly && s.editOnly))
   const [collapsed, setCollapsed] = useState(initialCollapsed)
 
   function toggle() {

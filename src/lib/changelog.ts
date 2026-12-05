@@ -30,6 +30,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-vendor-project-sidebar',
+    date: '2026-12-05',
+    title: 'A sidebar on each project',
+    roles: ['rental'],
+    items: [
+      'Projects you are on now have a bar on the left (Overview, Floor plan, Materials, Timetable, Documents), also in the floor plan, so every part is one click away.',
+      'The Overview shows where things stand: items on the plans, requests waiting for you, the timetable and shared documents.',
+    ],
+  },
+  {
     id: '2026-12-05-floor-plan-toolbar',
     date: '2026-12-05',
     title: 'A tidier floor plan bar',

@@ -1483,9 +1483,7 @@
     "maxEnd": "A block can run until 06:00 the next day at most.",
     "pageTitle": "Timetable",
     "teamOnly": "visible to your team only",
-    "openRundown": "Open the run-down list →",
     "loadError": "Could not load everything: {message}",
-    "backToTimetable": "← Timetable",
     "rundownTitle": "Run-down list",
     "timesFromTimetable": "times come from the timetable",
     "somethingWrong": "Something went wrong.",
@@ -1618,8 +1616,7 @@
     "zoomHint": "Drag to pan · Ctrl+drag to select · Scroll or pinch to zoom",
     "switchingRoom": "Switching room…",
     "saving": "Saving…",
-    "saved": "Saved {time}",
-    "backToProject": "← Project"
+    "saved": "Saved {time}"
   },
   "AutoArrange": {
     "selectOne": "Select at least one table to arrange.",
@@ -2047,16 +2044,8 @@
     "subtitle": "Projects a planner has added you to. You can look, not change.",
     "none": "No planner has added you to a project yet.",
     "noDate": "No event date",
-    "backToProjects": "← Projects",
     "readOnlyNote": "You can look at this project but not change it. Guests and payments are not shown. Documents appear only when the planner shares them with you.",
-    "map": "2D map",
-    "mapHint": "See where everything is placed in each room",
     "materials": "Materials",
-    "materialsHint": "Every item the project uses, with quantities",
-    "timetable": "Timetable",
-    "timetableHint": "The whole day, hour by hour",
-    "rundown": "Run-down list",
-    "rundownHint": "The day as a list you can print",
     "materialsIntro": "How many of each item the project uses: placed on the plans plus what the tables’ settings call for.",
     "nothingPlaced": "Nothing has been placed yet.",
     "unknownItem": "Unknown item",
@@ -2069,10 +2058,11 @@
     "requestAccepted": "You accepted",
     "requestAcceptedPart": "You accepted {granted} of {asked}",
     "requestDeclined": "You declined",
-    "documents": "Documents and notes",
-    "documentsHint": "Proposals, contracts and notes with the planner",
     "furniturePage": "Furniture",
-    "stockPage": "Stock"
+    "stockPage": "Stock",
+    "materialsLine": "{count, plural, =0 {Nothing placed yet} one {# item on the plans} other {# items on the plans}}",
+    "requestsWaiting": "{count, plural, one {# request waiting for you} other {# requests waiting for you}}",
+    "docsLine": "{count, plural, =0 {Nothing shared yet} one {# document shared with you} other {# documents shared with you}}"
   },
   "VendorSettings": {
     "title": "Settings",
@@ -2862,7 +2852,9 @@
     "viewPayments": "Payments",
     "viewBudget": "Budget",
     "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar"
+    "expand": "Expand sidebar",
+    "materials": "Materials",
+    "documents": "Documents"
   },
   "ProjectSettings": {
     "title": "Project settings",

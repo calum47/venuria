@@ -1,6 +1,8 @@
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getVendorContext, type VendorContext } from '@/lib/supabase/vendorContext'
+import { createClient } from '@/lib/supabase/server'
 
 export type VendorProject = {
   ctx: VendorContext
@@ -34,3 +36,6 @@ export async function loadVendorProject(supabase: SupabaseClient, projectId: str
     },
   }
 }
+
+/** The same, once per request: the project layout and the page below it both need it. */
+export const loadVendorProjectOnce = cache(async (projectId: string) => loadVendorProject(await createClient(), projectId))

@@ -36,3 +36,12 @@ export function moneyTabs(projectId: string, active: 'payments' | 'budget', t: (
     { key: 'budget', label: t('viewBudget'), href: `${base}/budget`, active: active === 'budget' },
   ]
 }
+
+/** Schedule | Run-down, on a vendor's two Timetable pages (vendors have no Live day). */
+export function vendorTimetableTabs(projectId: string, active: 'grid' | 'rundown', t: (k: 'viewGrid' | 'viewRundown') => string) {
+  const base = `/rental/projects/${projectId}`
+  return [
+    { key: 'grid', label: t('viewGrid'), href: `${base}/timetable`, active: active === 'grid' },
+    { key: 'rundown', label: t('viewRundown'), href: `${base}/rundown`, active: active === 'rundown' },
+  ]
+}

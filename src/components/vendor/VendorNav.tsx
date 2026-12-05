@@ -29,7 +29,7 @@ export default function VendorNav({ companyName, isPlanner, hasVendorStock, kind
   )
   return (
     <header className="border-b border-brand-100 bg-white">
-      <div className="mx-auto flex max-w-5xl 3xl:max-w-[100rem] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:px-6 md:h-14 md:flex-nowrap md:py-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 sm:px-6 md:h-14 md:flex-nowrap md:py-0">
         <Link href={isPlanner ? '/planner' : '/rental'} className="mr-2 flex items-center gap-2 text-gray-900 md:mr-4" aria-label="Venuria">
           <Rings className="h-5 w-7 text-brand-500" />
           <span className="font-serif text-2xl font-semibold leading-none tracking-tight">Venuria</span>

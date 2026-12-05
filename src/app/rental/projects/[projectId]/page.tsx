@@ -1,54 +1,62 @@
 import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import type { Locale } from '@/i18n/config'
+import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
-import { formatDate, countdownLabel } from '@/lib/projectDates'
-import { projectTitle } from '@/lib/projectTitle'
-import { HubTile } from '@/components/brand/HubCard'
-import VendorShell from '@/components/vendor/VendorShell'
-import { loadVendorProject } from './loadVendorProject'
+import { HubIcon, type HubIconName } from '@/components/brand/HubIcon'
+import { loadVendorProjectOnce } from './loadVendorProject'
 
-/** What a vendor sees of a project it was added to: four read-only views, plus the documents the planner shares. No guests or payments. */
-export default async function VendorProjectHubPage({ params }: { params: Promise<{ projectId: string }> }) {
+/** Overview of a project a vendor was added to: where things stand in each section, read-only. No guests or payments. */
+export default async function VendorProjectOverviewPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
+  const vendorProject = await loadVendorProjectOnce(projectId)
+  if (!vendorProject) return null // the layout already says there is no access
+  const { ctx } = vendorProject
   const t = await getTranslations('VendorProjects')
-  const tdates = await getTranslations('Dates')
-  const tc = await getTranslations('Common')
-  const locale = (await getLocale()) as Locale
+  const th = await getTranslations('Hub')
+  const tn = await getTranslations('ProjectNav')
   const supabase = await createClient()
-  const vendorProject = await loadVendorProject(supabase, projectId)
-  if (!vendorProject) {
-    return (
-      <main className="min-h-screen bg-gray-50 p-8">
-        <p className="text-sm text-gray-500">{t('noAccess')}</p>
-      </main>
-    )
-  }
-  const { ctx, project } = vendorProject
-  const venue = project.venueName ?? tc('unknownVenue')
+
+  const [{ data: placed }, { count: blockCount }, { count: pending }, { count: docCount }] = await Promise.all([
+    supabase.from('layout_objects').select('room_id, catalog_item_id').eq('project_id', projectId),
+    supabase.from('timetable_blocks').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
+    supabase.from('project_item_sources').select('catalog_item_id', { count: 'exact', head: true })
+      .eq('project_id', projectId).eq('rental_company_id', ctx.companyId).eq('status', 'pending'),
+    supabase.from('project_documents').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
+  ])
+  const areas = new Set((placed ?? []).map((o) => o.room_id as string)).size
+  const items = new Set((placed ?? []).map((o) => o.catalog_item_id as string)).size
+  const base = `/rental/projects/${projectId}`
+
+  const lines: { key: string; icon: HubIconName; title: string; hint: string; href: string; tone?: string }[] = [
+    { key: 'plan', icon: 'editor', title: tn('floorPlan'), hint: th('floorPlanHint', { count: areas }), href: `/editor/${projectId}` },
+    {
+      key: 'materials', icon: 'summary', title: tn('materials'),
+      hint: (pending ?? 0) > 0 ? `${t('materialsLine', { count: items })} · ${t('requestsWaiting', { count: pending ?? 0 })}` : t('materialsLine', { count: items }),
+      href: `${base}/materials`, tone: (pending ?? 0) > 0 ? 'text-amber-700' : undefined,
+    },
+    { key: 'timetable', icon: 'timetable', title: tn('timetable'), hint: !blockCount ? th('timetableEmpty') : th('blocksScheduled', { count: blockCount }), href: `${base}/timetable` },
+    { key: 'documents', icon: 'documents', title: tn('documents'), hint: t('docsLine', { count: docCount ?? 0 }), href: `${base}/documents` },
+  ]
 
   return (
-    <VendorShell ctx={ctx}>
-      <main className="px-4 sm:px-6 py-10">
-        <div className="max-w-5xl 3xl:max-w-[88rem] mx-auto space-y-7">
-          <div>
-            <Link href="/rental/projects" className="text-sm text-gray-500 hover:text-gray-900">{t('backToProjects')}</Link>
-            <h1 className="mt-3 text-4xl font-semibold text-gray-900">{projectTitle(project.couple_names, venue)}</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {project.couple_names?.trim() ? `${venue} · ` : ''}
-              {project.event_date ? `${formatDate(project.event_date, locale)} · ${countdownLabel(project.event_date, tdates)}` : t('noDate')}
-            </p>
-          </div>
-          <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{t('readOnlyNote')}</p>
-          <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <HubTile href={`/editor/${projectId}`} icon="editor" title={t('map')} hint={t('mapHint')} />
-            <HubTile href={`/rental/projects/${projectId}/materials`} icon="summary" title={t('materials')} hint={t('materialsHint')} />
-            <HubTile href={`/rental/projects/${projectId}/timetable`} icon="timetable" title={t('timetable')} hint={t('timetableHint')} />
-            <HubTile href={`/rental/projects/${projectId}/documents`} icon="documents" title={t('documents')} hint={t('documentsHint')} />
-            <HubTile href={`/rental/projects/${projectId}/rundown`} icon="rundown" title={t('rundown')} hint={t('rundownHint')} />
-          </div>
-        </div>
-      </main>
-    </VendorShell>
+    <main className="px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-5 3xl:max-w-[100rem]">
+        <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">{t('readOnlyNote')}</p>
+        <section className="max-w-3xl">
+          <h2 className="mb-2 font-serif text-xl font-semibold text-gray-900">{th('sectionsTitle')}</h2>
+          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            {lines.map((l) => (
+              <li key={l.key}>
+                <Link href={l.href} className="group flex items-center gap-3 px-4 py-3 text-sm hover:bg-gray-50">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600"><HubIcon name={l.icon} className="h-4 w-4" /></span>
+                  <span className="w-40 shrink-0 font-medium text-gray-900">{l.title}</span>
+                  <span className={`min-w-0 flex-1 truncate ${l.tone ?? 'text-gray-500'}`}>{l.hint}</span>
+                  <span aria-hidden className="text-gray-300 group-hover:text-gray-500">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </main>
   )
 }

@@ -1,43 +1,29 @@
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
-import { projectTitle } from '@/lib/projectTitle'
-import VendorShell from '@/components/vendor/VendorShell'
 import type { DbProjectDocument, DbThreadNote, DbVendorThread } from '@/types/db'
-import { loadVendorProject } from '../loadVendorProject'
+import { loadVendorProjectOnce } from '../loadVendorProject'
 import VendorDocuments from './VendorDocuments'
 
 /** The vendor's side of the document exchange: its request threads, notes chat, and files shared both ways. RLS limits it to the vendor's own company's threads and documents shared with it. */
 export default async function VendorDocumentsPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
   const t = await getTranslations('VendorDocs')
-  const tv = await getTranslations('VendorProjects')
-  const tc = await getTranslations('Common')
   const supabase = await createClient()
-  const vendorProject = await loadVendorProject(supabase, projectId)
-  if (!vendorProject) {
-    return (
-      <main className="min-h-screen bg-gray-50 p-8">
-        <p className="text-sm text-gray-500">{tv('noAccess')}</p>
-      </main>
-    )
-  }
-  const { ctx, project } = vendorProject
+  const vendorProject = await loadVendorProjectOnce(projectId)
+  if (!vendorProject) return null // the layout already says there is no access
+  const { ctx } = vendorProject
   const [{ data: teamRow }, { data: threads }, { data: documents }, { data: notes }] = await Promise.all([
     supabase.from('projects').select('team_id').eq('id', projectId).maybeSingle(),
     supabase.from('project_vendor_threads').select('id, project_id, rental_company_id, title, quantity').eq('project_id', projectId).order('created_at'),
     supabase.from('project_documents').select('*').eq('project_id', projectId).order('created_at', { ascending: false }),
     supabase.from('project_thread_notes').select('id, thread_id, side, kind, decision, author_name, body, document_id, created_at').eq('project_id', projectId).order('created_at'),
   ])
-  const title = projectTitle(project.couple_names, project.venueName ?? tc('unknownVenue'))
 
   return (
-    <VendorShell ctx={ctx}>
-      <main className="px-4 sm:px-6 py-10">
+      <main className="px-4 sm:px-6 py-6">
         <div className="mx-auto max-w-3xl space-y-5">
           <div>
-            <Link href={`/rental/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-            <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('title')}</h1>
+            <h1 className="text-3xl font-semibold text-gray-900">{t('title')}</h1>
             <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
             <details className="group mt-2 text-xs text-gray-500">
               <summary className="cursor-pointer select-none hover:text-gray-800">ⓘ {t('howItWorks')}</summary>
@@ -54,6 +40,5 @@ export default async function VendorDocumentsPage({ params }: { params: Promise<
           />
         </div>
       </main>
-    </VendorShell>
   )
 }

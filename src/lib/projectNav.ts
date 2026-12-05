@@ -2,7 +2,7 @@ import type { HubIconName } from '@/components/brand/HubIcon'
 
 /** One entry of a project's sidebar. `also` = other paths that light the same entry (a tab or view of it). */
 export type ProjectSection = {
-  key: 'overview' | 'floorPlan' | 'furniture' | 'guests' | 'rsvpPage' | 'timetable' | 'vendors' | 'money' | 'tasks' | 'inspo' | 'settings'
+  key: 'overview' | 'floorPlan' | 'furniture' | 'guests' | 'rsvpPage' | 'timetable' | 'vendors' | 'money' | 'tasks' | 'inspo' | 'settings' | 'materials' | 'documents'
   icon: HubIconName
   href: (projectId: string) => string
   also?: string[]
@@ -32,14 +32,31 @@ export const PROJECT_SECTIONS: ProjectSection[] = [
   { key: 'settings', icon: 'settings', href: p('/settings'), editOnly: true },
 ]
 
+const v = (rest: string) => (id: string) => `/rental/projects/${id}${rest}`
+
+/** A vendor's view of a project it was added to (read-only): the same sidebar, fewer sections. */
+export const VENDOR_PROJECT_SECTIONS: ProjectSection[] = [
+  { key: 'overview', icon: 'overview', href: v('') },
+  { key: 'floorPlan', icon: 'editor', href: (id) => `/editor/${id}` },
+  { key: 'materials', icon: 'summary', href: v('/materials'), sub: true },
+  { key: 'timetable', icon: 'timetable', href: v('/timetable'), also: ['/rundown'] },
+  { key: 'documents', icon: 'documents', href: v('/documents') },
+]
+
+export type ProjectSide = 'planner' | 'vendor'
+
+export function sectionsFor(side: ProjectSide): ProjectSection[] {
+  return side === 'vendor' ? VENDOR_PROJECT_SECTIONS : PROJECT_SECTIONS
+}
+
 /** Which section a pathname belongs to (the most specific match). */
-export function activeSection(pathname: string, projectId: string): ProjectSection['key'] | null {
+export function activeSection(pathname: string, projectId: string, side: ProjectSide = 'planner'): ProjectSection['key'] | null {
   if (pathname.startsWith(`/editor/${projectId}`)) return 'floorPlan'
-  const base = `/planner/projects/${projectId}`
+  const base = side === 'vendor' ? `/rental/projects/${projectId}` : `/planner/projects/${projectId}`
   if (!pathname.startsWith(base)) return null
   const rest = pathname.slice(base.length)
   if (rest === '' || rest === '/') return 'overview'
-  for (const s of PROJECT_SECTIONS) {
+  for (const s of sectionsFor(side)) {
     const own = s.href(projectId).slice(base.length)
     if (own && (rest === own || rest.startsWith(`${own}/`))) return s.key
     if (s.also?.some((a) => rest === a || rest.startsWith(`${a}/`))) return s.key

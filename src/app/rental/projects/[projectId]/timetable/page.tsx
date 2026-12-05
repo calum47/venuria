@@ -1,29 +1,21 @@
-import Link from 'next/link'
-import { getLocale, getTranslations } from 'next-intl/server'
-import type { Locale } from '@/i18n/config'
+import SectionTabs, { vendorTimetableTabs } from '@/components/project/SectionTabs'
+import { getTranslations } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
-import { formatDate } from '@/lib/projectDates'
-import { projectTitle } from '@/lib/projectTitle'
 import type { DbProjectDay, DbTeamVendor, DbTimetableBlock, DbTimetableShift } from '@/types/db'
 import TimetableApp from '@/app/planner/projects/[projectId]/timetable/TimetableApp'
 import LiveShiftBanner from '@/components/timetable/LiveShiftBanner'
 import ViewOnlyBanner from '@/components/ViewOnlyBanner'
-import VendorShell from '@/components/vendor/VendorShell'
-import { loadVendorProject } from '../loadVendorProject'
+import { loadVendorProjectOnce } from '../loadVendorProject'
 
 /** The whole day's timetable, read-only, for a vendor added to the project. */
 export default async function VendorTimetablePage({ params }: { params: Promise<{ projectId: string }> }) {
   const { projectId } = await params
   const t = await getTranslations('Timetable')
-  const tv = await getTranslations('VendorProjects')
-  const tc = await getTranslations('Common')
-  const locale = (await getLocale()) as Locale
+  const tn = await getTranslations('ProjectNav')
   const supabase = await createClient()
-  const vendorProject = await loadVendorProject(supabase, projectId)
-  if (!vendorProject) return <main className="p-8"><p className="text-sm text-gray-500">{tv('noAccess')}</p></main>
-  const { ctx, project } = vendorProject
-  const venueName = project.venueName ?? tc('unknownVenue')
-  const title = projectTitle(project.couple_names, venueName)
+  const vendorProject = await loadVendorProjectOnce(projectId)
+  if (!vendorProject) return null // the layout already says there is no access
+  const { project } = vendorProject
 
   const [daysRes, blocksRes, shiftsRes] = await Promise.all([
     supabase.from('project_days').select('*').eq('project_id', projectId).order('position').order('created_at'),
@@ -35,21 +27,11 @@ export default async function VendorTimetablePage({ params }: { params: Promise<
   const loadError = daysRes.error ?? blocksRes.error ?? vendorsRes.error
 
   return (
-    <VendorShell ctx={ctx}>
-      <main className="p-8">
+      <main className="px-4 py-6 sm:px-6">
         <div className="max-w-6xl 3xl:max-w-[100rem] mx-auto space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <Link href={`/rental/projects/${projectId}`} className="text-sm text-gray-500 hover:text-gray-900">← {title}</Link>
-              <h1 className="mt-2 text-3xl font-semibold text-gray-900">{t('pageTitle')}</h1>
-              <p className="text-sm text-gray-500 mt-0.5">
-                {venueName}{project.event_date ? ` · ${formatDate(project.event_date, locale)}` : ''}
-              </p>
-            </div>
-            <Link href={`/rental/projects/${projectId}/rundown`} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">
-              {t('openRundown')}
-            </Link>
-          </div>
+          {/* Same tabs as the planner's Timetable, without Live day. */}
+          <h1 className="sr-only">{t('pageTitle')}</h1>
+          <SectionTabs label={t('pageTitle')} tabs={vendorTimetableTabs(projectId, 'grid', tn)} />
           {loadError && (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{t('loadError', { message: loadError.message })}</p>
           )}
@@ -68,6 +50,5 @@ export default async function VendorTimetablePage({ params }: { params: Promise<
           />
         </div>
       </main>
-    </VendorShell>
   )
 }

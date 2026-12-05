@@ -3,7 +3,6 @@
 import CoupleChangesNotice from '@/components/couple/CoupleChangesNotice'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { INTL_TAG, type Locale } from '@/i18n/config'
 
@@ -467,8 +466,8 @@ export default function EditorPage() {
       {/* The couple's seat changes since this planner last looked (migration 080). */}
       {!viewOnly && <CoupleChangesNotice projectId={projectId} area="seating" floating />}
 
-      {/* Project sections, the same as on every project page, so Guests or Timetable is one click away. Planners only. */}
-      {!vendorMode && <ProjectSidebar projectId={projectId} viewOnly={viewOnly} rail />}
+      {/* Project sections, the same as on every project page, so Guests or Timetable is one click away (a vendor gets its own, shorter list). */}
+      <ProjectSidebar projectId={projectId} viewOnly={viewOnly} side={vendorMode ? 'vendor' : 'planner'} rail />
 
       {/* Left sidebar — item catalog (hidden in guest and zone modes) */}
       {!viewOnly && !isGuestMode && !zoneMode && (
@@ -479,16 +478,12 @@ export default function EditorPage() {
 
       <div className="flex-1 flex flex-col min-w-0">
 
-        {/* Toolbar: areas + capacity | tools (right). Planners move between sections with the rail on the left;
-            vendors have no rail, so they keep a link back to their project page. */}
+        {/* Toolbar: areas + capacity | tools (right). Moving between sections is the rail on the left. */}
         <div className="flex-shrink-0 h-12 bg-white border-b border-gray-200 flex items-center px-3 gap-2 lg:px-4 lg:gap-3 whitespace-nowrap">
-          {vendorMode && (
-            <Link href={`/rental/projects/${projectId}`} className="shrink-0 text-sm font-semibold text-gray-800 hover:text-gray-600">{te('backToProject')}</Link>
-          )}
           {viewOnly && (
             <span className="shrink-0 rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800" title={te('viewOnlyHint')}>{te('viewOnly')}</span>
           )}
-          {(vendorMode || viewOnly) && <Divider />}
+          {viewOnly && <Divider />}
           {/* Room tabs: scroll sideways when there are more areas than room */}
           <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-gray-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {rooms.map((room) => (
